@@ -1,0 +1,305 @@
+{% extends "layouts/base.html" %}
+
+{% block title %} لوحة التحكم الرئيسية {% endblock %} 
+
+{% block body_class %} sidebar-mini layout-fixed {% endblock body_class %} 
+
+{% block stylesheets %}
+  <!-- Google Font: Cairo -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Cairo:300,400,600,700,900&display=fallback">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="/static/assets/plugins/fontawesome-free/css/all.min.css">
+  <!-- Theme style -->
+  <link rel="stylesheet" href="/static/assets/css/adminlte.min.css">
+  
+  <style>
+    body {
+      font-family: 'Cairo', sans-serif !important;
+      background-color: #f4f6f9;
+    }
+    
+    /* تصميم بطاقات الإحصائيات العصرية */
+    .stat-card {
+      border: none;
+      border-radius: 16px;
+      overflow: hidden;
+      transition: all 0.3s ease;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.04);
+      background: #ffffff;
+      position: relative;
+    }
+    .stat-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 15px 35px rgba(0,0,0,0.08);
+    }
+    .stat-icon {
+      width: 55px;
+      height: 55px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      font-size: 24px;
+    }
+
+    /* تصميم الكروت والجدول الحديث */
+    .custom-card {
+      border: none;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.03);
+      background: #ffffff;
+    }
+    .custom-table th {
+      border-top: none;
+      border-bottom: 2px solid #edf2f7;
+      color: #718096;
+      font-weight: 700;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      background-color: #f8fafc;
+    }
+    .custom-table td {
+      vertical-align: middle;
+      color: #2d3748;
+      border-bottom: 1px solid #f1f5f9;
+      padding: 1rem;
+    }
+    .custom-table tbody tr {
+      transition: background-color 0.2s ease;
+    }
+    .custom-table tbody tr:hover {
+      background-color: #f8fafc;
+    }
+    .badge-modern {
+      padding: 0.5em 1em;
+      font-weight: 600;
+      border-radius: 50rem;
+      font-size: 0.8rem;
+    }
+  </style>
+{% endblock stylesheets %}
+
+{% block content %}
+  <div class="content-wrapper bg-transparent">
+
+    <!-- Content Header -->
+    <div class="content-header py-4">
+      <div class="container-fluid">
+        <div class="row align-items-center">
+          <div class="col-sm-6">
+            <h2 class="m-0 font-weight-bold text-dark" style="font-size: 1.8rem;">لوحة التحكم</h2>
+            <p class="text-muted mb-0 font-weight-semibold">مرحباً بك مجدداً، إليك مؤشرات الأداء وحركة القرارات الحالية.</p>
+          </div>
+          <div class="col-sm-6">
+            <ol class="breadcrumb float-sm-right bg-transparent p-0 mb-0">
+              <li class="breadcrumb-item"><a href="#" class="text-muted">الرئيسية</a></li>
+              <li class="breadcrumb-item active text-primary font-weight-bold">لوحة القيادة</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main content -->
+    <section class="content pb-2">
+      <div class="container-fluid">
+        
+        <!-- Stat Cards Row -->
+        <div class="row">
+          {% if request.user.is_staff %}
+          <div class="col-lg-3 col-md-6 col-12 mb-4">
+            <div class="stat-card p-4">
+              <div class="d-flex align-items-center justify-content-between">
+                <div>
+                  <span class="text-muted font-weight-bold text-xs d-block mb-1">إجمالي القرارات</span>
+                  <h2 class="font-weight-bold text-dark mb-0">{{reserv_all_count}}</h2>
+                </div>
+                <div class="stat-icon" style="background: rgba(0, 123, 255, 0.1); color: #007bff;">
+                  <i class="fas fa-database"></i>
+                </div>
+              </div>
+              <div class="mt-3 pt-3 border-top d-flex align-items-center text-xs text-primary font-weight-semibold">
+                <span><i class="fas fa-chart-line mr-1"></i> مسجلة بالكامل في النظام</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-3 col-md-6 col-12 mb-4">
+            <div class="stat-card p-4">
+              <div class="d-flex align-items-center justify-content-between">
+                <div>
+                  <span class="text-muted font-weight-bold text-xs d-block mb-1">قرارات اليوم</span>
+                  <h2 class="font-weight-bold text-dark mb-0">{{reserv_today_count}}</h2>
+                </div>
+                <div class="stat-icon" style="background: rgba(255, 193, 7, 0.1); color: #ffc107;">
+                  <i class="fas fa-calendar-day"></i>
+                </div>
+              </div>
+              <div class="mt-3 pt-3 border-top d-flex align-items-center text-xs font-weight-semibold" style="color: #d97706 !important;">
+                <span><i class="fas fa-clock mr-1"></i> تم تسجيلها خلال اليوم الحالي</span>
+              </div>
+            </div>
+          </div>
+          {% else %}
+          <div class="col-lg-3 col-md-6 col-12 mb-4">
+            <div class="stat-card p-4">
+              <div class="d-flex align-items-center justify-content-between">
+                <div>
+                  <span class="text-muted font-weight-bold text-xs d-block mb-1">إجمالي قراراتك</span>
+                  <h2 class="font-weight-bold text-dark mb-0">{{reserv_all_count}}</h2>
+                </div>
+                <div class="stat-icon" style="background: rgba(0, 123, 255, 0.1); color: #007bff;">
+                  <i class="fas fa-folder-open"></i>
+                </div>
+              </div>
+              <div class="mt-3 pt-3 border-top d-flex align-items-center text-xs text-primary font-weight-semibold">
+                <span><i class="fas fa-user mr-1"></i> إجمالي قراراتك المسجلة</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-3 col-md-6 col-12 mb-4">
+            <div class="stat-card p-4">
+              <div class="d-flex align-items-center justify-content-between">
+                <div>
+                  <span class="text-muted font-weight-bold text-xs d-block mb-1">قراراتك اليوم</span>
+                  <h2 class="font-weight-bold text-dark mb-0">{{reserv_today_count}}</h2>
+                </div>
+                <div class="stat-icon" style="background: rgba(255, 193, 7, 0.1); color: #ffc107;">
+                  <i class="fas fa-calendar-day"></i>
+                </div>
+              </div>
+              <div class="mt-3 pt-3 border-top d-flex align-items-center text-xs font-weight-semibold" style="color: #d97706 !important;">
+                <span><i class="fas fa-clock mr-1"></i> مسجلة اليوم باسمك</span>
+              </div>
+            </div>
+          </div>
+          {% endif %}
+
+          <div class="col-lg-3 col-md-6 col-12 mb-4">
+            <div class="stat-card p-4">
+              <div class="d-flex align-items-center justify-content-between">
+                <div>
+                  <span class="text-muted font-weight-bold text-xs d-block mb-1">غير المستلمة</span>
+                  <h2 class="font-weight-bold text-dark mb-0">{{notdone}}</h2>
+                </div>
+                <div class="stat-icon" style="background: rgba(220, 53, 69, 0.1); color: #dc3545;">
+                  <i class="fas fa-exclamation-circle"></i>
+                </div>
+              </div>
+              <div class="mt-3 pt-3 border-top d-flex align-items-center text-xs text-danger font-weight-semibold">
+                <span><i class="fas fa-hourglass-half mr-1"></i> بانتظار الاستلام</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-3 col-md-6 col-12 mb-4">
+            <div class="stat-card p-4">
+              <div class="d-flex align-items-center justify-content-between">
+                <div>
+                  <span class="text-muted font-weight-bold text-xs d-block mb-1">المستلمة بنجاح</span>
+                  <h2 class="font-weight-bold text-dark mb-0">{{done}}</h2>
+                </div>
+                <div class="stat-icon" style="background: rgba(40, 167, 69, 0.1); color: #28a745;">
+                  <i class="fas fa-check-circle"></i>
+                </div>
+              </div>
+              <div class="mt-3 pt-3 border-top d-flex align-items-center text-xs text-success font-weight-semibold">
+                <span><i class="fas fa-shield-alt mr-1"></i> تم تسليمها بالكامل</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Superuser Data Table Section -->
+    {% if request.user.is_staff %}
+    <section class="content pb-5">
+      <div class="container-fluid">
+        
+        <div class="card custom-card">
+          <div class="card-header bg-transparent py-4 px-4 border-0 d-flex align-items-center justify-content-between">
+            <div>
+              <h3 class="card-title font-weight-bold text-dark mb-1" style="font-size: 1.25rem;">
+                <i class="fas fa-list-ul text-primary mr-2"></i> قائمة متابعة القرارات غير المستلمة
+              </h3>
+              <p class="text-muted text-xs mb-0">بيانات تفصيلية للمستخدمين والقرارات التي لم يتم استلامها بعد.</p>
+            </div>
+            <div class="card-tools">
+              <button type="button" class="btn btn-light btn-sm text-secondary rounded-pill px-3 shadow-sm" data-card-widget="collapse">
+                <i class="fas fa-minus"></i> طي / إظهار
+              </button>
+            </div>
+          </div>
+
+          <div class="card-body px-0 pb-0">
+            <div class="table-responsive">
+              <table id="table_id" class="table custom-table mb-0">
+                <thead>
+                    <tr>
+                        <th class="px-4">اسم المستخدم</th>
+                        <th>عدد القرارات غير المستلمة</th>
+                        <th class="text-center px-4">الإجراءات المطلوبة</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in notdone_users %}
+                    <tr>
+                      <td class="px-4 font-weight-bold text-dark">
+                        <div class="d-flex align-items-center">
+                          <div class="rounded-circle text-primary d-flex align-items-center justify-content-center mr-3 font-weight-bold" style="width: 38px; height: 38px; background: #e2e8f0; color: #4a5568;">
+                            {{ item.first_name|slice:":1" }}
+                          </div>
+                          <span>{{item.first_name}}</span>
+                        </div>
+                      </td>
+                      <td>
+                        <span class="badge badge-modern badge-danger text-danger px-3 py-2" style="background: rgba(220, 53, 69, 0.1); font-size: 0.85rem;">
+                          <i class="fas fa-file-alt mr-1"></i> {{item.cou}} قرار معلق
+                        </span>
+                      </td>
+                      <td class="text-center px-4">
+                        <a href="{% url 'docmanag:detils_user' item.id %}" class="btn btn-sm btn-primary px-4 py-2 shadow-sm rounded-pill font-weight-semibold" target="_blank">
+                          <i class="fas fa-info-circle mr-1"></i> عرض التفاصيل
+                        </a>
+                      </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                      <td colspan="3" class="text-center py-5 text-muted">
+                        <i class="fas fa-check-circle fa-2x text-success mb-2 d-block"></i>
+                        لا توجد قرارات معلقة أو غير مستلمة حالياً
+                      </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          
+          <div class="card-footer bg-transparent border-0 py-4 px-4 text-muted text-xs d-flex justify-content-between align-items-center">
+            <span>نظام إدارة المستندات والقرارات الإلكتروني</span>
+            <span>شركة غرب الدلتا لإنتاج الكهرباء</span>
+          </div>
+        </div>
+
+      </div>
+    </section> 
+    {% endif %}
+
+  </div>
+{% endblock content %}
+
+{% block javascripts %}
+  <!-- jQuery -->
+  <script src="/static/assets/plugins/jquery/jquery.min.js"></script>
+  <!-- jQuery UI 1.11.4 -->
+  <script src="/static/assets/plugins/jquery-ui/jquery-ui.min.js"></script>
+  <!-- Bootstrap 4 -->
+  <script src="/static/assets/plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <!-- AdminLTE App -->
+  <script src="/static/assets/js/adminlte.min.js"></script>
+{% endblock javascripts %}

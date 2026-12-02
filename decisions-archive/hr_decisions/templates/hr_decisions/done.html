@@ -1,0 +1,27 @@
+{% comment %} <!DOCTYPE html><html dir="rtl"><body class="text-center mt-5">
+    <h1 class="text-success">تم التنفيذ بنجاح</h1>
+    <p>تم حفظ بيانات تنفيذ القرار للموظف: <strong>{{ detail.emp_name }}</strong></p>
+    <a href="javascript:window.close()" class="btn btn-primary">إغلاق</a>
+    </body></html> {% endcomment %}
+
+
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta charset="utf-8">
+        <title>تم التنفيذ</title>
+        <script>
+            window.addEventListener('load', function() {
+                if (window.parent !== window) {
+                    window.parent.location.reload();
+                }
+            });
+        </script>
+    </head>
+    <body>
+        <div style="padding:30px; text-align:center; font-family:Cairo; direction:rtl;">
+            <h3>✓ تم تنفيذ القرار بنجاح</h3>
+            <p>سيتم تحديث الصفحة تلقائيًا...</p>
+        </div>
+    </body>
+    </html>    

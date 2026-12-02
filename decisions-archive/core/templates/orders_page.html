@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>البحث في القرارات</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.0.13/dist/css/select2.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.3/font/bootstrap-icons.css">
+    <style>
+    
+   
+        :root {
+            --main-color: #6c5ce7;
+            --secondary-color: #a8a5e6;
+            --accent-color: #ffd700;
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f8f9fa;
+            padding: 0.5rem;
+        }
+
+        .container {
+            max-width: 100%;
+            padding: 0 0.3rem;
+        }
+
+        /* تصميم البطاقة مع انحناءات */
+        .card {
+            border: 1px solid #e2e8f0;
+            border-radius: 15px;
+            margin: 0.3rem 0;
+            box-shadow: 0 4px 20px rgba(108, 92, 231, 0.1);
+            overflow: hidden;
+        }
+
+        .card-header {
+            background: linear-gradient(45deg, var(--main-color), var(--secondary-color));
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 600;
+            padding: 1rem;
+            border-radius: 15px 15px 0 0;
+        }
+
+        /* تحسين حقول البحث */
+        .form-control, .select2-container--default .select2-selection--single {
+            border-radius: 10px;
+            border: 2px solid #e2e8f0;
+            height: 42px;
+            font-size: 0.95em;
+            padding: 0.4rem 1rem;
+        }
+
+        /* تصميم الجدول الرئيسي مع انحناءات */
+        .main-table {
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.05);
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        .main-table th {
+            background: var(--main-color);
+            color: white;
+            font-weight: 600;
+            padding: 0.8rem;
+            border-bottom: 3px solid var(--secondary-color);
+        }
+
+        .main-table td {
+            padding: 0.7rem;
+            vertical-align: middle;
+            background-color: white;
+            border-bottom: 2px solid #f8f9fa;
+        }
+
+        /* تحسين الجدول الفرعي */
+        .sub-table {
+            margin: 0.3rem;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 1px 6px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e2e8f0;
+            font-size: 12px; /* تصغير الخط */
+            width: 100%;
+        }
+
+        .sub-table th {
+            background-color: rgba(108, 92, 231, 0.1);
+            color: var(--main-color);
+            font-size: 0.95em;
+            padding: 0.6rem;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .sub-table td {
+            padding: 3px 5px; /* تقليل المسافات الداخلية */
+            max-width: 150px; /* ضبط عرض الخلية */
+            white-space: normal; /* السماح بلف النص */
+            word-wrap: break-word
+        }
+
+        /* تصميم التواريخ في سطر واحد */
+        .date-cell {
+            min-width: 120px;
+            white-space: nowrap;
+            font-size: 0.95em;
+        }
+
+        /* أزرار الإجراءات */
+        .action-buttons .btn {
+            min-width: 90px;
+            padding: 0.4rem 0.6rem;
+            margin: 0.2rem;
+            border-radius: 8px;
+            font-size: 0.9em;
+        }
+
+        /* مؤشر التحميل */
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.9);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 0 0.2rem;
+            }
+            
+            .card-header {
+                font-size: 1rem;
+            }
+            
+            .form-control {
+                font-size: 0.9em;
+            }
+            
+            .date-cell {
+                font-size: 0.85em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="loading-overlay">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">جاري التحميل...</span>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <div class="card-header">🔍 البحث في القرارات</div>
+            <div class="card-body p-2">
+                <form id="search-form" class="row g-2">
+                    <div class="col-md-2 col-6">
+                        <input type="text" class="form-control" name="order_code" placeholder="كود القرار">
+                    </div>
+                    <div class="col-md-2 col-6">
+                        <input type="text" class="form-control" name="order_year" placeholder="سنة القرار">
+                    </div>
+                    <div class="col-md-3 col-6">
+                        <select name="kind" class="form-control select2"  >
+                            <option value="">نوع القرار</option>
+                            {% for item in QararKind %}
+                            <option value="{{ item.help_name }}">{{ item.help_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2 col-6">
+                        <input type="date" class="form-control" name="from_date">
+                    </div>
+                    <div class="col-md-2 col-6">
+                        <input type="date" class="form-control" name="to_date">
+                    </div>
+                    <div class="col-md-9 col-12">
+                        <select id="emp_search" class="form-control select2" name="emp_id" style="width:100%;" multiple="multiple">
+                            <option value="">بحث بالموظف</option>
+                        </select>
+                    </div>
+                    <div class="col-12 text-center mt-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-search"></i> بحث
+                        </button>
+                        <button type="reset" class="btn btn-secondary">
+                            <i class="bi bi-x-circle"></i> إعادة
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table main-table">
+                <thead>
+                    <tr>
+                        <th>النوع</th>
+                        <th>الكود</th>
+                        <th>تاريخ القرار</th>
+                        <th>ساري من</th>
+                        <th>المنفذ عليهم</th>
+                        <th>ملاحظات</th>
+                        <th>الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody id="results-table">
+                    <tr>
+                        <td colspan="7">لا توجد بيانات للعرض</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <!-- Modal -->
+<div class="modal fade" id="orderDetailsModal" tabindex="-1" aria-labelledby="orderDetailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="orderDetailsModalLabel">تفاصيل القرار</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="orderDetailsContent">
+                    <p class="text-center">جاري تحميل التفاصيل...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.0.13/dist/js/select2.min.js"></script>
+
+    <script>
+        $(document).ready(function() {
+            // تهيئة البحث عن الموظفين
+            $('#emp_search').select2({
+                ajax: {
+                    url: '/api/employees/',
+                    dataType: 'json',
+                    delay: 300,
+                    data: function(params) {
+                        return { q: params.term };
+                    },
+                    processResults: function(data) {
+                        return {
+                            results: $.map(data, function(item) {
+                                return { 
+                                    id: item.id, 
+                                    text: `${item.id} - ${item.empname}`
+                                };
+                            })
+                        };
+                    }
+                },
+                placeholder: 'ابحث بالموظف',
+                minimumInputLength: 1,
+                language: 'ar'
+            });
+        
+            // إدارة حالة التحميل
+            $(document).ajaxStart(function(){
+                $('.loading-overlay').show();
+            }).ajaxStop(function(){
+                $('.loading-overlay').hide();
+            });
+        
+            // معالجة إرسال البحث
+            $('#search-form').on('submit', function(e) {
+                e.preventDefault();
+                let formData = $(this).serialize();
+        
+                $.ajax({
+                    url: '/search-orders/',
+                    method: 'GET',
+                    data: formData,
+                    success: function(response) {
+                        let rows = '';
+                        if (response.results && response.results.length > 0) {
+                            response.results.forEach(function(order) {
+                                rows += `
+                                <tr>
+                                    <td>${order.order_name}</td>
+                                    <td>${order.order_code}</td>
+                                    <td class="date-cell">${order.order_date}</td>
+                                    <td class="date-cell">${order.do_order_from_date}</td>
+                                    <td>
+                                        <table class="table sub-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>الاسم</th>
+                                                    <th>الكود</th>
+                                                    <th>الوظيفة</th>
+                                                    <th>تاريخ الدرجة</th>
+                                                    <th>تاريخ المؤقت</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="details-${order.id}">
+                                                <!-- سيتم ملء التفاصيل هنا -->
+                                            </tbody>
+                                        </table>
+                                    </td>
+                                    <td>${order.notes || ''}</td>
+                                    <td class="action-buttons">
+                                        <button class="btn btn-info btn-sm view-order-details" data-id="${order.id}">
+                                            تفاصيل
+                                        </button>
+                                        
+                                        <a href="/edit/${order.id}" class="btn btn-warning btn-sm">
+                                            <i class="bi bi-pencil"></i> تعديل
+                                        </a>
+                                    </td>
+                                </tr>`;
+        
+                                // جلب التفاصيل الإضافية
+                                $.ajax({
+                                    url: `/get-qrar-details/${order.id}/`,
+                                    method: 'GET',
+                                    success: function(detailResponse) {
+                                        $(`#details-${order.id}`).html(detailResponse.details_html);
+                                    },
+                                    error: function() {
+                                        console.error('خطأ في جلب التفاصيل');
+                                    }
+                                });
+                            });
+                        } else {
+                            rows = '<tr><td colspan="7">لا توجد نتائج مطابقة</td></tr>';
+                        }
+                        $('#results-table').html(rows);
+                    },
+                    error: function(xhr) {
+                        $('#results-table').html('<tr><td colspan="7">حدث خطأ أثناء جلب البيانات</td></tr>');
+                    }
+                });
+            });
+        
+            // تحميل تفاصيل الطلب في المودال عند الضغط على "تفاصيل"
+            $(document).on("click", ".view-order-details", function() {
+                let orderId = $(this).data("id");
+                let modalBody = $("#orderDetailsContent");
+                let modal = new bootstrap.Modal(document.getElementById("orderDetailsModal"));
+            
+                // تحميل البيانات عبر AJAX
+                $.ajax({
+                    url: `/order/details/${orderId}/`,
+                    method: "GET",
+                    success: function(data) {
+                        modalBody.html(data);
+                        modal.show(); // فتح المودال بعد تحميل البيانات
+                    },
+                    error: function() {
+                        modalBody.html("<p class='text-danger'>حدث خطأ أثناء تحميل البيانات!</p>");
+                    }
+                });
+            });                  
+        });        
+        </script>
+        <script>
+            // Initialize Select2 Elements
+            $('.select2').select2();
+
+            // Initialize Select2 Elements with Bootstrap 4 theme
+            $('.select2bs4').select2({
+                theme: 'bootstrap4'
+            });
+            
+        </script>
+        
+</body>
+</html>

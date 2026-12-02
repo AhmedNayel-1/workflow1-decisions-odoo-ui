@@ -1,0 +1,320 @@
+{% extends "layouts/base.html" %}
+{% load qrar_detils %}
+{% block title %}كشوف تسليم البوسطه{% endblock %} 
+
+{% block body_class %} sidebar-mini sidebar-collapse {% endblock body_class %}
+
+{% block stylesheets %}
+  <style>
+    .icon-success { color: #5CB85C; }
+    .dataTables_wrapper { font-family: "Cairo"; direction: rtl; }
+    .table td:nth-child(6) { width: 30%; white-space: normal; text-align: right; } /* تعديل الترتيب ليناسب العمود الجديد */
+    .table th, .table td { text-align: right; }
+    
+    /* تنسيق خاص لعمود الاختيار */
+    table.dataTable tbody td.select-checkbox:before {
+        margin-top: 0;
+        border: 2px solid #aaa;
+        border-radius: 3px;
+        content: ' ';
+        display: block;
+        height: 18px;
+        width: 18px;
+        margin-right: auto;
+        margin-left: auto;
+    }
+    table.dataTable tr.selected td.select-checkbox:after {
+        content: '\2713';
+        margin-top: -10px;
+        margin-right: auto;
+        margin-left: auto;
+        text-align: center;
+        text-shadow: 1px 1px #B0BED9;
+        font-size: 18px;
+        color: #007bff;
+    }
+    table.dataTable tbody tr.selected {
+        background-color: #e9ecef !important; /* لون خفيف جداً للصف المختار */
+    }
+    /* إخفاء العمود الثاني (الفارغ) تماماً من الشاشة */
+    #table_id th:nth-child(2), 
+    #table_id td:nth-child(2) {
+        display: none !important;
+    }
+  </style>
+ 
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700&display=fallback">
+  <link rel="stylesheet" href="/static/assets/plugins/fontawesome-free/css/all.min.css">
+  <link rel="stylesheet" href="/static/assets/css/adminlte.min.css">
+  
+  <!-- روابط الداتا تيبل الأساسية -->
+  <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/v/dt/jszip-2.5.0/dt-1.10.18/af-2.3.0/b-1.5.2/b-colvis-1.5.2/b-flash-1.5.2/b-html5-1.5.2/b-print-1.5.2/cr-1.5.0/fh-3.1.4/r-2.2.2/datatables.min.css"/>
+  
+  <!-- رابط مكتبة الاختيار CSS (ضروري جداً) -->
+  <link rel="stylesheet" href="https://cdn.datatables.net/select/1.3.3/css/select.dataTables.min.css">
+
+{% endblock stylesheets %}
+
+{% block content %}  
+
+  <div class="content-wrapper" dir="rtl">
+    <section class="content-header">
+      <div class="container-fluid">
+        <div class="row mb-2">
+          <div class="col-sm-6"><h4>كشوف تسليم الوارد</h4></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="content">
+      <div class="card">
+        <div class="card-header">
+          <form method="GET" action="" class="form-inline">
+            <div class="form-group mx-sm-3 mb-2">
+              <label for="report_date" class="ml-2">اختر التاريخ: </label>
+              <input type="date" name="report_date" id="report_date" class="form-control" value="{{ selected_date }}">
+            </div>
+            <button type="submit" class="btn btn-primary mb-2">عرض التقرير</button>
+            <a href="{% url 'docmanag:delivery_report' %}" class="btn btn-secondary mb-2 mr-2">اليوم</a>
+          </form>
+        </div>
+
+        <div class="card-body">
+          <table id="table_id" class="table table-bordered table-hover" dir="rtl">
+                <thead>
+                    <tr>
+                        <th style="width: 40px; text-align: center;">تحديد الطباعه<input type="checkbox" id="select-all"></th>
+                        <th></th>
+                        <th>رقم القرار</th>
+                        <th>نوع القرار</th>
+                        <th>تاريخ القرار</th>
+                        <th>اعتبارا من</th>
+                        <th>ملاحظات القرار</th>
+                        <th>المنفذ عليهم القرار</th>
+                        <th>التوقيع</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in all_orders %}
+                    <tr>
+                        <td></td>
+                        <td></td>
+                        <td>{{item.order_code}}/{{item.order_date|date:" Y"}}</td>
+                        <td>{{item.id_help.help_name}}</td>
+                        <td>{{item.order_date|date:"Y/m/d"}}</td>
+                        <td>{{item.do_order_from_date|date:"Y/m/d"}}</td>               
+                        <td>{{item.order_note_1}}</td>
+                        <td>{% get_qrar_detils item.id %}</td>
+                        <td>
+                          <ul style="list-style: none; padding: 0;">
+                            {% get_qrar_resevers_names item.id as names_detils_list %}
+                            {% for i in names_detils_list %}
+                              <li style="white-space: nowrap;"> {{i.reserver_name}}.............................</li>
+                            {% endfor %}
+                          </ul>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+{% endblock content %}
+
+{% block javascripts %}
+  <!-- تحميل المكتبات بالترتيب الصحيح -->
+  <script src="/static/assets/plugins/jquery/jquery.min.js"></script>
+  <script src="/static/assets/plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/assets/js/adminlte.min.js"></script>
+
+  <!-- الداتا تيبل و أزرار الطباعة -->
+  <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.36/pdfmake.min.js"></script>
+  <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.36/vfs_fonts.js"></script>
+  <script type="text/javascript" src="https://cdn.datatables.net/v/dt/jszip-2.5.0/dt-1.10.18/af-2.3.0/b-1.5.2/b-colvis-1.5.2/b-flash-1.5.2/b-html5-1.5.2/b-print-1.5.2/cr-1.5.0/fh-3.1.4/r-2.2.2/datatables.min.js"></script>
+  
+  <!-- مكتبة الاختيار JS (ضروري جداً) -->
+  <script type="text/javascript" src="https://cdn.datatables.net/select/1.3.3/js/dataTables.select.min.js"></script>
+
+  <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.8.4/moment.min.js"></script>
+  <script type="text/javascript" src="https://cdn.datatables.net/plug-ins/1.10.19/sorting/datetime-moment.js"></script>
+
+  <script>
+    $(document).ready(function() {
+        $.fn.dataTable.moment('MMM D, YYYY');
+        $.fn.dataTable.moment('D-MMM-YY');
+    
+        var table = $('#table_id').DataTable({
+            dom: 'B<"clear">lfrtip',
+            autoWidth: true,
+            select: {
+                style: 'multi',
+                selector: 'td:first-child'
+            },
+            columnDefs: [{
+                targets: 0,
+                className: 'select-checkbox',
+                orderable: false,
+                render: function (data, type, full, meta){ return ''; }
+            }],
+            initComplete: function(settings, json) {
+                this.api().rows().select(); 
+                $('#select-all').prop('checked', true);
+            },
+            buttons: [
+                {
+                    extend: 'print',
+                    text: '<i class="fas fa-print"></i> طباعة المختارة',
+                    className: 'btn btn-success',
+                    title: '', 
+                    exportOptions: {
+                        modifier: { selected: true },
+                        columns: ':not(:first-child)' // يستثني أول عمود (مربعات الاختيار) بشكل مضمون
+                    },
+                    customize: function (win) {
+                        // استخراج الجدول بعد استبعاد العمود الأول تلقائيًا عبر exportOptions
+                        var tableHtml = $(win.document.body).find('table').prop('outerHTML');
+                        
+                        // مسح المحتوى الافتراضي
+                        $(win.document.body).html('');
+                
+                        var reportDate = $('#report_date').val() || '---';
+                        var style = `
+                            <style>
+                                @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap');
+                                body { 
+                                    direction: rtl !important; 
+                                    font-family: 'Cairo', sans-serif !important; 
+                                    padding: 20px !important;
+                                    margin: 0;
+                                }
+                                
+                                /* إخفاء أي أثر لمربعات الاختيار (احتياطي) */
+                                .select-checkbox, 
+                                .select-checkbox:before, 
+                                .select-checkbox:after,
+                                table.dataTable tbody td.select-checkbox {
+                                    display: none !important;
+                                    visibility: hidden !important;
+                                }
+                
+                                .header-container {
+                                    width: 100%;
+                                    margin-bottom: 30px;
+                                    border-bottom: 2px solid #000;
+                                    padding-bottom: 10px;
+                                }
+                                .header-table { 
+                                    width: 100%; 
+                                    border: none !important; 
+                                    border-collapse: collapse;
+                                }
+                                .header-table td { 
+                                    border: none !important; 
+                                    vertical-align: middle; 
+                                    padding: 5px;
+                                }
+                                
+                                table { 
+                                    width: 100% !important; 
+                                    border-collapse: collapse !important; 
+                                    table-layout: fixed; 
+                                    margin-top: 20px;
+                                }
+                                th, td { 
+                                    border: 1px solid #000 !important; 
+                                    padding: 10px 8px !important; 
+                                    text-align: right !important;
+                                    font-size: 18pt !important;
+                                    vertical-align: top !important;
+                                    word-wrap: break-word;
+                                    line-height: 1.4;
+                                }
+                                th { 
+                                    background-color: #f5f5f5 !important; 
+                                    font-weight: bold; 
+                                    font-size: 18pt !important;
+                                }
+                
+                                ul { 
+                                    list-style: none !important; 
+                                    padding: 0 !important; 
+                                    margin: 0 !important; 
+                                }
+                                li { 
+                                    display: block !important;
+                                    margin-bottom: 35px !important; 
+                                    border-bottom: 1px dotted #777; 
+                                    padding-bottom: 3px;
+                                    font-size: 11.5pt !important;
+                                }
+                                
+                                /* تحديد عرض عمود رقم القرار (أول عمود فعلي بعد الإخفاء) */
+                                th:first-child, td:first-child { 
+                                    width: 14% !important; 
+                                    min-width: 120px;
+                                }
+                                /* تحسين عرض الأعمدة الأخرى */
+                                th:nth-child(1), td:nth-child(1) { width: 12% !important; }
+                                th:nth-child(2), td:nth-child(2) { width: 12% !important; }
+                                th:nth-child(3), td:nth-child(3) { width: 11% !important; }
+                                th:nth-child(4), td:nth-child(4) { width: 11% !important; }
+                                th:nth-child(5), td:nth-child(5) { width: 22% !important; }
+                                th:nth-child(6), td:nth-child(6) { width: 18% !important; }
+                                th:nth-child(7), td:nth-child(7) { width: 12% !important; }
+                            </style>
+                        `;
+                        $(win.document.head).append(style);
+                
+                        var content = `
+                            <div class="header-container">
+                                <table class="header-table">
+                                    <tr>
+                                        <td style="width: 25%; text-align: right; padding-right: 15px;">
+                                            <img src="/static/assets/img/logo.png" style="height: 85px; width: auto; margin-top: 5px;" />
+                                        </td>
+                                        <td style="width: 50%; text-align: center;">
+                                            <h2 style="margin: 8px 0; font-size: 22pt; font-weight: bold;">كشوف تسليم البوسطه لاداره التسويات</h2>
+                                            <h4 style="margin: 8px 0; font-size: 16pt; color: #333;">تاريخ التقرير: ${reportDate}</h4>
+                                        </td>
+                                        <td style="width: 25%;"></td>
+                                    </tr>
+                                </table>
+                            </div>
+                            <div class="table-container">
+                                ${tableHtml}
+                            </div>
+                            <div style="margin-top: 50px; display: flex; justify-content: space-between; font-weight: bold; font-size: 14pt; padding: 0 30px;">
+                             
+                            </div>
+                        `;
+                
+                        $(win.document.body).append(content);
+                        
+                        // تنظيف نهائي: إزالة أي خلية قد تحتوي على عناصر اختيار
+                        $(win.document.body).find('td.select-checkbox, th.select-checkbox').remove();
+                    }
+                }
+            ],
+            language: {
+                "sSearch": "بحث:",
+                "select": { "rows": { "_": "مختار %d صف", "0": "", "1": "صف واحد" } }
+            }
+        });
+    
+        // سكريبت "تحديد الكل"
+        $('#select-all').on('click', function() {
+            if (this.checked) { table.rows().select(); } 
+            else { table.rows().deselect(); }
+        });
+    
+        table.on('select deselect', function() {
+            var allRows = table.rows().count();
+            var selectedRows = table.rows({selected: true}).count();
+            $('#select-all').prop('checked', (selectedRows === allRows));
+        });
+    });
+    </script>
+{% endblock javascripts %}

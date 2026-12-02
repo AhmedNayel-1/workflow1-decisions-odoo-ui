@@ -1,0 +1,184 @@
+{% extends "layouts/base.html" %}
+{% load qrar_detils %}
+{% block title %}سجل القرارات{% endblock %} 
+
+<!-- Element injected in the BODY element -->
+{% block body_class %} sidebar-mini sidebar-collapse  {% endblock body_class %}
+
+<!-- Specific Page CSS goes HERE  -->
+{% block stylesheets %}
+
+  <!-- Google Font: Source Sans Pro -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700&display=fallback">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="/static/assets/plugins/fontawesome-free/css/all.min.css">
+  <!-- pace-progress -->
+  <link rel="stylesheet" href="/static/assets/plugins/pace-progress/themes/black/pace-theme-flat-top.css">
+  <!-- adminlte-->
+  <link rel="stylesheet" href="/static/assets/css/adminlte.min.css">
+  <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.10.19/js/jquery.dataTables.js"></script>
+{% endblock stylesheets %}
+
+{% block content %}  
+
+  <div class="content-wrapper" dir="rtl">
+    <!-- Content Header (Page header) -->
+    <section class="content-header">
+      <div class="container-fluid">
+        <div class="row mb-2">
+          <div class="col-sm-6">
+            <h4>كل القرارات  المستلمه اليكترونيا الخاصه  ب{{ request.user.username }} </h4>
+          </div>
+          
+        </div>
+      </div><!-- /.container-fluid -->
+    </section>
+
+    <!-- Main content -->
+    <section class="content">
+
+      <!-- Default box -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Title</h3>
+
+          <div class="card-tools">
+            <button type="button" class="btn btn-tool" data-card-widget="collapse" title="Collapse">
+              <i class="fas fa-minus"></i>
+            </button>
+            <button type="button" class="btn btn-tool" data-card-widget="remove" title="Remove">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+        </div>
+        <div class="card-body">
+          <table id="table_id" class="table table-bordered table-hover">
+                <thead>
+                    <tr>
+                        <th>رقم القرار</th>
+                        <th>نوع القرار</th>
+                        <th>تاريخ القرار</th>
+                        <th>اعتبارا من</th>
+                        <th>ملاحظات القرار</th>
+                        <th>المنفذ عليهم القرار</th>
+                        <th>ترقيات</th>
+                        <th>تقارير</th>
+                        <th>علاوات</th>
+                        <th>اسقاط فتره</th>
+                       <th>تفاصيل</th>
+                        
+                        {% comment %} <th>تفاصيل</th>
+                        <th>تفاصيل</th> {% endcomment %}
+
+
+                    </tr>
+                </thead>
+                <tbody>
+                    {%for item in qrarat%}
+              <tr>
+                <td>{{item.order_code}}/{{item.order_date|date:" Y"}}</td>
+                <td>{{item.help_name}}</td>
+                <td>{{item.order_date|date:"Y/m/d"}}</td>
+                <td>{{item.do_order_from_date|date:"Y/m/d"}}</td>
+                <td>{{item.order_note_1}}
+                 <td>{% get_qrar_detils item.id %} </td>
+                 </td>
+                 {%if  item.efect_tarkea == 1%}
+                <td><i class="fas fa-check fa-2x icon-success pr-2"></i></td>
+                {% else %}
+                <td>-------</td>
+                {% endif %}
+                
+                {%if  item.efect_tqarer == 1%}
+                <td><i class="fas fa-check fa-2x icon-success pr-2"></i></td>
+                {% else %}
+                <td>-------</td>
+                {% endif %}
+                
+                {%if  item.efect_alwat == 1%}
+                <td><i class="fas fa-check fa-2x icon-success pr-2"></i></td>
+                {% else %}
+                <td>-------</td>
+                {% endif %}
+                
+                {%if  item.eskat_moda == 1%}
+                <td><i class="fas fa-check fa-2x icon-success pr-2"></i></td>
+                {% else %}
+                <td>-------</td>
+                {% endif %}
+                 {% comment %} <td>{% get_qrar_detils item.id %}</td> {% endcomment %}
+                {% comment %}<td>{% get_qrar_resevers item.id %}</td> {% endcomment %}
+               
+
+                
+                
+                <td class="no-print"><a href="{% url 'docmanag:order_details' item.id %}" class="btn btn-success btn-sm" target="_blank">تفاصيل</a></td>
+                
+              </tr>
+            {%endfor%}
+                </tbody>
+            </table>
+        </div>
+        <!-- /.card-body -->
+        <div class="card-footer">
+          Footer
+        </div>
+        <!-- /.card-footer-->
+      </div>
+      <!-- /.card -->
+
+    </section>
+    <!-- /.content -->
+  </div>
+
+          <!-- /.modal-content -->
+        </div>
+        <!-- /.modal-dialog -->
+      </div>
+      <!-- /.modal -->
+</div>
+{% endblock content %}
+
+<!-- Specific Page JS goes HERE  -->
+{% block javascripts %}
+
+  <!-- jQuery -->
+  <script src="/static/assets/plugins/jquery/jquery.min.js"></script>
+  <!-- Bootstrap 4 -->
+  <script src="/static/assets/plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <!-- pace-progress -->
+  <script src="/static/assets/plugins/pace-progress/pace.min.js"></script>
+  <!-- AdminLTE App -->
+  <script src="/static/assets/js/adminlte.min.js"></script>
+  <!-- AdminLTE for demo purposes -->
+  <script src="/static/assets/js/demo.js"></script>
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
+  <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/v/dt/jszip-2.5.0/dt-1.10.18/af-2.3.0/b-1.5.2/b-colvis-1.5.2/b-flash-1.5.2/b-html5-1.5.2/b-print-1.5.2/cr-1.5.0/fh-3.1.4/r-2.2.2/datatables.min.css"/>
+  <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.36/pdfmake.min.js"></script>
+  <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.36/vfs_fonts.js"></script>
+  <script type="text/javascript" src="https://cdn.datatables.net/v/dt/jszip-2.5.0/dt-1.10.18/af-2.3.0/b-1.5.2/b-colvis-1.5.2/b-flash-1.5.2/b-html5-1.5.2/b-print-1.5.2/cr-1.5.0/fh-3.1.4/r-2.2.2/datatables.min.js"></script>
+  <!-- needed to use moment.js for our date sorting-->
+  <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.8.4/moment.min.js"></script>
+  <script type="text/javascript" src="https://cdn.datatables.net/plug-ins/1.10.19/sorting/datetime-moment.js"></script>
+
+
+
+  <!-- the second way to do it to integrate our buttons for export-->
+
+  <script>
+      $(document).ready( function () {
+
+      $.fn.dataTable.moment( 'MMM D, YYYY' );
+      $.fn.dataTable.moment( 'D-MMM-YY' );
+      $('#table_id').DataTable({
+
+      dom: 'B<"clear">lfrtip',
+      buttons: {
+          name: 'primary',
+          buttons: [ 'copy', 'csv', 'excel', 'pdf','print' ]
+
+          }}
+      );
+  } );
+  </script>
+{% endblock javascripts %}

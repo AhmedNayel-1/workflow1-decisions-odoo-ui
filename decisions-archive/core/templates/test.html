@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+table {
+  font-family: arial, sans-serif;
+  border-collapse: collapse;
+  width: 100%;
+}
+
+td, th {
+  border: 1px solid #dddddd;
+  text-align: left;
+  padding: 8px;
+}
+
+tr:nth-child(even) {
+  background-color: #dddddd;
+}
+</style>
+</head>
+<body>
+
+<h2>HTML Table</h2>
+
+{% comment %} <table>
+  <tr>
+    <th>Company</th>
+    <th>Contact</th>
+    <th>Country</th>
+  </tr>
+   {% for item in all_orders %}
+  <tr>
+    <td>{{ item.order_note_1 }}</td>
+    <td>{{ item.id }}</td>
+    <td>
+     {% for ar in item.id.all %}
+      <table>
+      <td>{{ar.emptid}}  </td>
+      </table>
+      {% endfor %}
+    </td>
+  </tr>
+  {%endfor%} 
+</table> {% endcomment %}
+
+{% for skill in skills %}
+<table>
+    <td>{{skill.id}}:
+    {% for subskill in skill.id__OrderDetails_set.all %}
+        {{subskill.emptid}}
+    {% endfor %}</td>
+    </table>
+{% endfor %}
+</body>
+</html>
+
+{% regroup events_list by id as letter_list %}
+<ul> 
+{% for letter in letter_list %}
+  <li>{{ letter.grouper }}
+    <ul>
+        {% for item in letter.list %}
+        <li>{{ item.first_name }}</li>
+        {% endfor %}
+    </ul>
+  </li>
+{% endfor %}
+</ul>
+
+
+
+{% regroup events_list by order_date|date:"m/d/Y" as date_list %}
+    <ul>  
+    {% for date in date_list %}
+     <li> {{ date.grouper }}
+      <ul>
+         {% regroup date.list by order_note_1 as order_note_1_list %}
+
+        {% for order_note_1 in order_note_1_list %}
+            <li> {{ order_note_1.grouper }}
+                     {% for item in order_note_1_list %}
+                       <li>{{ item.reserver_name }}</li>
+                      {% endfor %}
+        
+        {% endfor %}
+        </ul>
+     {% endfor %}
+     </ul>
