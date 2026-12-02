@@ -7,5 +7,8 @@ if [ -n "$DATABASE_URL" ]; then
   python manage.py create_unmanaged_tables
 fi
 python manage.py migrate --noinput
+if [ -n "$DATABASE_URL" ]; then
+  python manage.py shell -c "from django.db import connection as c; cur=c.cursor(); [cur.execute('ALTER TABLE docmanag_qararkinds ADD COLUMN IF NOT EXISTS %s text' % n) for n in ('fields_config','subtypes_config')]"
+fi
 python manage.py bootstrap_demo
 exec waitress-serve --port="${PORT:-10000}" --threads=8 config.wsgi:application
