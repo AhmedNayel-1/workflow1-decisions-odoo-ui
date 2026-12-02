@@ -12,5 +12,9 @@ python manage.py migrate --noinput
 if [ -n "$DATABASE_URL" ]; then
   python manage.py shell -c "from django.db import connection as c; cur=c.cursor(); [cur.execute('ALTER TABLE docmanag_qararkinds ADD COLUMN IF NOT EXISTS %s text' % n) for n in ('fields_config','subtypes_config')]"
 fi
+if [ -n "$DATABASE_URL" ]; then
+  # id في AllDataForUser = رقم القرار وقد يتكرر لكل مستخدم: نزيل قيد المفتاح الأساسي (آمن للتكرار)
+  python manage.py shell -c "from django.db import connection as c; cur=c.cursor(); cur.execute('ALTER TABLE \"AllDataForUser\" DROP CONSTRAINT IF EXISTS \"AllDataForUser_pkey\"')"
+fi
 python manage.py bootstrap_demo
 exec waitress-serve --port="${PORT:-10000}" --threads=8 config.wsgi:application

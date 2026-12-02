@@ -1000,7 +1000,7 @@ def remove_resever(request, id , user_re_id ):
     rid = qs.reserver_id
     qs.delete()
     from .models import Alldataforuser
-    Alldataforuser.objects.filter(id=rid).delete()
+    Alldataforuser.objects.filter(id=id, user_re_id=user_re_id).delete()
     sync_order(id)
     return redirect('docmanag:get_qrar_detils', id=id)   
 

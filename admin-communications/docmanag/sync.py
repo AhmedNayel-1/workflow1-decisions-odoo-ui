@@ -39,15 +39,16 @@ def sync_order(order_id):
 
     # --- الاستلامات (Alldataforuser): المفتاح = reserver_id ---
     recs = list(EmpReservers.objects.filter(id=op.id))
-    keep = [r.reserver_id for r in recs]
     users = {u.id: u for u in User.objects.filter(id__in=[r.user_re_id for r in recs if r.user_re_id])}
+    # عمود id في هذا الجدول = رقم القرار (مثل الـ view القديم) وقد يتكرر لكل مستخدم
+    Alldataforuser.objects.filter(id=op.id).delete()
+    rows = []
     for r in recs:
         u = users.get(r.user_re_id)
-        Alldataforuser.objects.update_or_create(
-            id=r.reserver_id,
-            defaults=dict(common, user_re_id=r.user_re_id, expr1=0, reserver_name=r.reserver_name,
+        rows.append(Alldataforuser(**dict(common, id=op.id, user_re_id=r.user_re_id, expr1=0, reserver_name=r.reserver_name,
                           first_name=(u.first_name if u else "") or (u.username if u else ""),
-                          done=r.done, reserved_date=r.reserved_data))
+                          done=r.done, reserved_date=r.reserved_data)))
+    Alldataforuser.objects.bulk_create(rows)
 
     # --- لم يُستلم بعد (NotReseved) ---
     NotReseved.objects.filter(order_code=op.order_code, order_date=op.order_date).delete()
