@@ -102,7 +102,26 @@ ASGI_APPLICATION = "config.asgi.application"
 # إعداد قاعدة البيانات (SQLite للتطوير المحلي / SQL Server للإنتاج)
 DB_ENGINE = os.environ.get("DB_ENGINE", "sqlite").lower()
 
-if DB_ENGINE == "mssql":
+_database_url = os.environ.get("DATABASE_URL", "").strip()
+
+if _database_url:
+    # PostgreSQL عبر DATABASE_URL (مثلا قاعدة Render). مثال: postgresql://user:pass@host:5432/dbname
+    from urllib.parse import urlparse, unquote
+
+    _u = urlparse(_database_url)
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": unquote(_u.path.lstrip("/")),
+            "USER": unquote(_u.username or ""),
+            "PASSWORD": unquote(_u.password or ""),
+            "HOST": _u.hostname or "",
+            "PORT": str(_u.port or 5432),
+            "CONN_MAX_AGE": 60,
+            "OPTIONS": {"sslmode": os.environ.get("DB_SSLMODE", "require")},
+        }
+    }
+elif DB_ENGINE == "mssql":
     DATABASES = {
         "default": {
             "ENGINE": "mssql",

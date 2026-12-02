@@ -1,3 +1,5 @@
+import os
+
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
 
@@ -15,4 +17,8 @@ class Command(BaseCommand):
         call_command("seed_org_excel")
         call_command("seed_org_step2")
         # بيانات أرشيف القرارات التجريبية (وهمية بالكامل، تُعاد عند كل تشغيل على SQLite)
+        if os.environ.get("REAL_DATA") == "1":
+            # وضع البيانات الحقيقية: لا نزرع مستخدمي الأرشيف الوهميين لأنهم يتعارضون مع الأرقام الحقيقية.
+            self.stdout.write("REAL_DATA=1: تم تخطي بيانات الأرشيف التجريبية.")
+            return
         call_command("seed_demo")

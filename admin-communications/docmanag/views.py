@@ -647,7 +647,7 @@ def destroy(request, id):
     orders.delete()
     return redirect('docmanag:data_filter')#, messages.success(request, 'Order was successfully deleted.', 'alert-success'))
 
-@login_required(login_url="/login/")
+@login_required
 def test(request):
 
     today = datetime.today()    

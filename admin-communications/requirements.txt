@@ -21,3 +21,6 @@ python-dateutil>=2.9
 pandas>=2.2
 numpy>=1.26
 gunicorn>=21.2
+
+# PostgreSQL (عند ضبط DATABASE_URL)
+psycopg2-binary>=2.9
