@@ -293,10 +293,10 @@
                     }
                 }
             ],
-            language: {
+            language: Object.assign({}, window.ARCH_DT, {
                 "sSearch": "بحث:",
                 "select": { "rows": { "_": "مختار %d صف", "0": "", "1": "صف واحد" } }
-            }
+            })
         });
     
         // سكريبت "تحديد الكل"
