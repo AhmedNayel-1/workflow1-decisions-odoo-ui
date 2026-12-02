@@ -1,0 +1,26 @@
+{% load static %}<style>
+#arch-top{position:sticky;top:0;z-index:2000;direction:rtl;font-family:Tajawal,Cairo,Tahoma,Arial,sans-serif;font-size:14px;background:#714B67;color:#fff;display:flex;align-items:center;gap:4px;padding:0 12px;height:46px;box-shadow:0 1px 0 rgba(0,0,0,.15);margin:0 0 12px}
+#arch-top a,#arch-top summary{color:#fff;text-decoration:none;padding:0 12px;height:46px;display:flex;align-items:center;cursor:pointer;list-style:none;white-space:nowrap}
+#arch-top a:hover,#arch-top summary:hover{background:rgba(255,255,255,.12)}
+#arch-top summary::-webkit-details-marker{display:none}
+#arch-top summary::after{content:"";margin-inline-start:6px;border:4px solid transparent;border-top-color:#fff}
+#arch-top .brand{font-weight:700;margin-inline-end:8px}
+#arch-top details{position:relative}
+#arch-top .list{position:absolute;top:46px;right:0;min-width:230px;background:#fff;border:1px solid #d8dadd;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.18);padding:4px 0}
+#arch-top .list a{color:#212529;height:auto;padding:8px 14px}
+#arch-top .list a:hover{background:#f1e9ef;color:#714B67}
+@media print{#arch-top{display:none}}
+</style>
+<div id="arch-top" class="no-print">
+  <a href="/apps/" aria-label="كل التطبيقات">&#9783;</a>
+  <a class="brand" href="/archive/">أرشيف القرارات</a>
+  <a href="/archive/">لوحة التحكم</a>
+  <a href="{% url 'docmanag:order-event' %}">التقويم</a>
+  <details><summary>القرارات</summary><div class="list">
+    {% if request.user.is_staff or request.user.is_superuser %}<a href="{% url 'docmanag:order_entry' id=2 %}">تسجيل قرار جديد (قطاع 2)</a><a href="{% url 'docmanag:order_entry2' id=1 %}">تسجيل قرار جديد (قطاع 1)</a>{% endif %}
+    <a href="{% url 'docmanag:all_orders' %}">كل القرارات</a><a href="/archive/ordersearch/">بحث في القرارات</a><a href="/archive/datafilter">تصفية القرارات</a><a href="/archive/empfilter">قرارات الموظفين</a><a href="{% url 'docmanag:delivery_report' %}">تقرير التسليم</a></div></details>
+  <details><summary>قراراتي</summary><div class="list">
+    <a href="{% url 'docmanag:all_orders_user' %}">كل قراراتي</a><a href="{% url 'docmanag:notdone' %}">لم تُستلم بعد</a><a href="{% url 'docmanag:qrardone' %}">المستلمة</a></div></details>
+  <details><summary>التقارير</summary><div class="list">
+    <a href="/archive/hr/dashboard/">لوحة الموارد البشرية</a><a href="/archive/hr/reports/order">تقرير القرارات</a><a href="/archive/hr/performance/">تقييم الأداء</a><a href="/archive/hr/parallel-scores/">الدرجات المتوازية</a><a href="/archive/hr/budget-report/">تقرير الموازنة</a><a href="/archive/hr/top-management-report/">تقرير الإدارة العليا</a><a href="/archive/date_calc/">حاسبة التواريخ</a></div></details>
+</div>

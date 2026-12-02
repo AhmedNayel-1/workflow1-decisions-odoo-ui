@@ -362,7 +362,7 @@
   <!-- page script -->
   <script>
     $(function () {
-      $("#example1").DataTable({
+      $("#example1").DataTable({language: window.ARCH_DT, 
         "paging": false,
         "lengthChange": true,
         "searching": true,
@@ -371,7 +371,7 @@
         "autoWidth": false,
         "responsive": false,
       });
-      $('#example2').DataTable({
+      $('#example2').DataTable({language: window.ARCH_DT, 
         "paging": true,
         "lengthChange": false,
         "searching": false,

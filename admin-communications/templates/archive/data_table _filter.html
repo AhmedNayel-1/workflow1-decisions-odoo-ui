@@ -188,7 +188,7 @@
     $(document).ready(function() {
       $.fn.dataTable.moment('YYYY/MM/DD');
       
-      $('#table_id').DataTable({
+      $('#table_id').DataTable({language: window.ARCH_DT, 
         dom: 'Bfrtip',
         buttons: [
           { extend: 'copy', text: 'نسخ' },

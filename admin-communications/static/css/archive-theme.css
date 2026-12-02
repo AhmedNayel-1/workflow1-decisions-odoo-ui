@@ -48,3 +48,26 @@
 .modal-backdrop.fade{opacity:0}.modal-backdrop.show{opacity:.5}
 body.odoo-ui{padding:0!important;background:var(--bg)!important;font-size:14px}
 body.odoo-ui.modal-open{overflow:hidden}
+/* نموذج التسجيل وعناصر مشتركة */
+.arch{padding-bottom:88px}
+.arch .card-tools .btn-tool{background:transparent;border:0;color:var(--muted)}
+.arch .card-header .card-tools{float:left}
+.arch label{font-weight:600;color:var(--ink-2);margin-bottom:4px}
+.arch .custom-control.custom-switch{padding-inline-start:2.6rem}
+.arch .row.center{display:flex;flex-wrap:wrap;gap:6px 24px;margin:8px 0 12px}
+.arch .container{max-width:100%;width:100%}
+.arch .bootstrap-duallistbox-container{margin-bottom:12px}
+.arch .bootstrap-duallistbox-container .box1,.arch .bootstrap-duallistbox-container .box2{width:49%;float:right}
+.arch .bootstrap-duallistbox-container select.form-control{height:220px}
+.arch .bootstrap-duallistbox-container .btn-group{width:100%;display:flex}
+.arch .bootstrap-duallistbox-container .btn-group .btn{flex:1}
+.arch input[type=file]{padding:6px 0;max-width:100%}
+.arch button[type=submit],.arch input[type=submit]{background:var(--brand);border-color:var(--brand);color:#fff;border-radius:4px;padding:6px 18px}
+.arch .input-group{display:flex;flex-wrap:nowrap;align-items:stretch;width:100%}
+.arch .input-group>.form-control{flex:1 1 auto;width:1%;min-width:0}
+.arch .input-group-append,.arch .input-group-prepend{display:flex}
+.arch .input-group-text{display:flex;align-items:center;padding:0 10px;background:var(--panel-2);border:1px solid var(--line)}
+.arch textarea.form-control{width:100%}
+.arch form>.container>.card-body>.row:first-child{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.arch form>.container>.card-body>.row:first-child>[class*="col-"]{max-width:none;width:auto;flex:none;padding:0}
+@media(max-width:768px){.arch form>.container>.card-body>.row:first-child{grid-template-columns:1fr 1fr}}
