@@ -189,6 +189,27 @@
         }
         
 
+
+        /* ===== modern polish (same icons/colors) ===== */
+        .card-header h5{display:flex;align-items:center;gap:8px;font-size:1.05rem}
+        .row.g-2{align-items:stretch}
+        .card{box-shadow:0 1px 3px rgba(16,24,40,.08)}
+        .meta-grid .meta{background:#f6f8fb;border:1px solid #e8ebf0;border-radius:8px;padding:8px 10px}
+        .section-title{display:flex;align-items:center;gap:8px}
+        .section-title .btn{margin-inline-start:auto}
+        .chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:.8rem;font-weight:700;white-space:nowrap}
+        .chip-ok{background:#d9f2e3;color:#146c3a}
+        .chip-no{background:#fde2e4;color:#b02a37}
+        .employee-section .table-responsive{margin:0;overflow-x:auto}
+        .employee-section .table{margin-bottom:0}
+        .employee-section .table td,.employee-section .table th{vertical-align:middle}
+        .emp-apply td,.emp-apply th{white-space:nowrap}
+        .emp-apply td:nth-child(3){white-space:normal;min-width:150px}
+        .attach-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#8b95a5;border:2px dashed #dfe3ea;border-radius:10px;padding:30px 10px;margin:4px 0;min-height:160px}
+        .attach-empty i{font-size:2rem;color:#c3c9d3}
+        .image-container{max-height:62vh;display:flex;align-items:center;justify-content:center}
+        .product-image{max-height:62vh;height:auto}
+        .upload-box{background:#f6f8fb;border:1px solid #e8ebf0;border-radius:8px;padding:10px;margin-top:8px}
     </style>
 </head>
 <body>
@@ -197,28 +218,28 @@
     <div class="row g-2">
         <!-- قسم بيانات القرار -->
         <div class="col-lg-6">
-            <div class="card">
+            <div class="card h-100">
                 <div class="card-header">
                     <h5 class="mb-0"><i class="fas fa-file-contract me-2"></i>تفاصيل القرار الإداري</h5>
                 </div>
                 <div class="card-body p-2">
                     <!-- معلومات القرار -->
-                    <div class="row g-2 mb-2">
-                        <div class="col-6 col-md-3">
+                    <div class="row g-2 mb-2 meta-grid">
+                        <div class="col-6 col-md-3"><div class="meta">
                             <div class="text-secondary small">رقم القرار:</div>
-                            <div class="fw-bold text-primary">{{master.order_code}}</div>
+                            <div class="fw-bold text-primary">{{master.order_code}}</div></div>
                         </div>
-                        <div class="col-6 col-md-3">
+                        <div class="col-6 col-md-3"><div class="meta">
                             <div class="text-secondary small">النوع:</div>
-                            <div class="fw-bold text-success">{{master.id_help.help_name}}</div>
+                            <div class="fw-bold text-success">{{master.id_help.help_name}}</div></div>
                         </div>
-                        <div class="col-6 col-md-3">
+                        <div class="col-6 col-md-3"><div class="meta">
                             <div class="text-secondary small">تاريخ الإصدار:</div>
-                            <div class="fw-bold">{{master.order_date|date:'Y-m-d'}}</div>
+                            <div class="fw-bold">{{master.order_date|date:'Y-m-d'}}</div></div>
                         </div>
-                        <div class="col-6 col-md-3">
+                        <div class="col-6 col-md-3"><div class="meta">
                             <div class="text-secondary small">تاريخ التنفيذ:</div>
-                            <div class="fw-bold">{{master.do_order_from_date|date:'Y-m-d'}}</div>
+                            <div class="fw-bold">{{master.do_order_from_date|date:'Y-m-d'}}</div></div>
                         </div>
                     </div>
 
@@ -257,9 +278,9 @@
                                         <td>{{ person.reserver_name }}</td>
                                         <td>
                                             {% if person.done %}
-                                                <span style="color: green; font-weight: bold;">تم الاستلام</span>
+                                                <span class="chip chip-ok"><i class="fas fa-check-circle"></i>تم الاستلام</span>
                                             {% else %}
-                                                <span style="color: red; font-weight: bold;">لم يتم الاستلام</span>
+                                                <span class="chip chip-no"><i class="fas fa-clock"></i>لم يتم الاستلام</span>
                                             {% endif %}
                                         </td>
                                         
@@ -276,7 +297,7 @@
                     <div class="employee-section">
                         <h6 class="section-title"><i class="fas fa-users-cog me-2"></i>الموظفون المطبق عليهم</h6>
                         <div class="table-responsive">
-                            <table class="table table-striped text-center mt-0">
+                            <table class="table table-striped text-center mt-0 emp-apply">
                                 <thead class="table-dark">
                                     <tr>
                                         <th>م</th>
@@ -392,8 +413,11 @@
             </div>
             {% endfor %} 
 
+            {% if not firstfile %}
+            <div class="attach-empty"><i class="fas fa-image"></i><div>لا توجد مرفقات لهذا القرار</div></div>
+            {% endif %}
             <!-- الصور المصغرة هنا ↓ -->
-            <div class="product-image-thumbs mt-2">
+            {% if firstfile %}<div class="product-image-thumbs mt-2">
                 {% for i in firstfile %}
                 <div class="product-image-thumb active">
                     <img src="{{ i.files.url }}" alt="صورة مصغرة">
@@ -404,25 +428,25 @@
                     <img src="{{ i.files.url }}" alt="صورة مصغرة">
                 </div>
                 {% endfor %}
-            </div>
+            </div>{% endif %}
             {% if request.user.is_superuser %}
-            <div>
+            <div class="upload-box">
                 <form method="POST" enctype="multipart/form-data">
                     {% csrf_token %}
-                    <label>إضافة صورة للقرار:</label>
+                    <label class="fw-bold small mb-1"><i class="fas fa-upload me-1"></i>إضافة صورة للقرار:</label>
                     <input type="file" name="uploadFiles" required class="form-control" multiple>
                     <button type="submit" name="upload_image_btn" class="btn btn-primary mt-2">رفع الصورة</button>
                 </form>
             </div>
             {% endif %}
             <!-- أزرار الطباعة -->
-            <div class="d-flex gap-2 mt-2">
+            <div class="d-flex gap-2 mt-auto pt-2">
                 <button class="btn btn-print w-100" onclick="window.print()">
                     <i class="fas fa-print me-2"></i>طباعة الصفحة
                 </button>
-                <button class="btn btn-print-image w-100" onclick="printImage()">
+                {% if firstfile %}<button class="btn btn-print-image w-100" onclick="printImage()">
                     <i class="fas fa-camera me-2"></i>طباعة الصورة
-                </button>
+                </button>{% endif %}
                 
             </div>
         </div>
@@ -454,9 +478,7 @@
                         </div>
                     </div>
                 </div>
-<script>
-
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
 <script>
         // دالة طباعة الصورة المعدلة
