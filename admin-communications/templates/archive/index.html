@@ -1,301 +1,128 @@
 {% extends "archive/layouts/base.html" %}
-
-{% block title %} لوحة التحكم الرئيسية {% endblock %} 
-
-{% block body_class %} sidebar-mini layout-fixed {% endblock body_class %} 
-
+{% block title %} لوحة التحكم الرئيسية {% endblock %}
+{% block body_class %} sidebar-mini layout-fixed {% endblock body_class %}
 {% block stylesheets %}
-  <!-- Google Font: Cairo -->
-  <!-- Font Awesome -->
   <link rel="stylesheet" href="/static/assets/plugins/fontawesome-free/css/all.min.css">
-  <!-- Theme style -->
   <style>
-    body {
-      font-family: 'Cairo', sans-serif !important;
-      background-color: #f4f6f9;
-    }
-    
-    /* تصميم بطاقات الإحصائيات العصرية */
-    .stat-card {
-      border: none;
-      border-radius: 16px;
-      overflow: hidden;
-      transition: all 0.3s ease;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.04);
-      background: #ffffff;
-      position: relative;
-    }
-    .stat-card:hover {
-      transform: translateY(-5px);
-      box-shadow: 0 15px 35px rgba(0,0,0,0.08);
-    }
-    .stat-icon {
-      width: 55px;
-      height: 55px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 12px;
-      font-size: 24px;
-    }
-
-    /* تصميم الكروت والجدول الحديث */
-    .custom-card {
-      border: none;
-      border-radius: 16px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.03);
-      background: #ffffff;
-    }
-    .custom-table th {
-      border-top: none;
-      border-bottom: 2px solid #edf2f7;
-      color: #718096;
-      font-weight: 700;
-      font-size: 0.85rem;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      background-color: #f8fafc;
-    }
-    .custom-table td {
-      vertical-align: middle;
-      color: #2d3748;
-      border-bottom: 1px solid #f1f5f9;
-      padding: 1rem;
-    }
-    .custom-table tbody tr {
-      transition: background-color 0.2s ease;
-    }
-    .custom-table tbody tr:hover {
-      background-color: #f8fafc;
-    }
-    .badge-modern {
-      padding: 0.5em 1em;
-      font-weight: 600;
-      border-radius: 50rem;
-      font-size: 0.8rem;
-    }
+    .dash{max-width:1240px;margin:0 auto;padding:4px 0 28px}
+    .dash-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px}
+    .dash-head h2{margin:0;font-size:24px;font-weight:800;color:#1f2937}
+    .dash-head p{margin:6px 0 0;color:#6b7280;font-size:14px}
+    .dash-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:24px}
+    .dk{display:flex;align-items:center;gap:16px;background:#fff;border:1px solid #e8ebf0;border-radius:14px;padding:18px 20px;min-height:104px;box-shadow:0 2px 10px rgba(16,24,40,.04);border-inline-start:5px solid var(--c)}
+    .dk-blue{--c:#2f80ed;--cs:rgba(47,128,237,.12)}.dk-amber{--c:#f2a900;--cs:rgba(242,169,0,.14)}
+    .dk-red{--c:#dc3545;--cs:rgba(220,53,69,.12)}.dk-green{--c:#28a745;--cs:rgba(40,167,69,.12)}
+    .dk-ico{flex:0 0 52px;height:52px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;background:var(--cs);color:var(--c)}
+    .dk-body{display:flex;flex-direction:column;gap:2px;min-width:0}
+    .dk-lbl{font-size:13px;font-weight:700;color:#6b7280}
+    .dk-num{font-size:30px;line-height:1.15;font-weight:800;color:#111827}
+    .dk-note{font-size:12px;color:var(--c);font-weight:600;white-space:nowrap}
+    .dash-panel{background:#fff;border:1px solid #e8ebf0;border-radius:14px;box-shadow:0 2px 10px rgba(16,24,40,.04);overflow:hidden}
+    .dash-panel-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;border-bottom:1px solid #eef1f5}
+    .dash-panel-h h3{margin:0;font-size:17px;font-weight:800;color:#1f2937}
+    .dash-panel-h p{margin:4px 0 0;font-size:12.5px;color:#6b7280}
+    .dash-toggle{border:1px solid #dfe3ea;background:#fff;color:#4b5563;border-radius:8px;padding:6px 12px;font-size:12.5px;cursor:pointer}
+    .dash-toggle:hover{background:#f6f7f9}
+    .dash-table{width:100%;border-collapse:collapse;table-layout:fixed}
+    .dash-table th{position:sticky;top:0;background:#f8fafc;color:#6b7280;font-size:12.5px;font-weight:700;padding:11px 22px;text-align:start;white-space:nowrap;border-bottom:1px solid #eef1f5}
+    .dash-table td{padding:12px 22px;border-bottom:1px solid #f1f4f8;vertical-align:middle;color:#1f2937}
+    .dash-table tbody tr:hover{background:#fafbfd}
+    .dash-table .c-user{width:46%}.dash-table .c-count{width:30%}.dash-table .c-act{width:24%;text-align:end}
+    .dash-table th.c-act{text-align:end}
+    .du{display:flex;align-items:center;gap:12px;font-weight:700}
+    .du-av{flex:0 0 38px;height:38px;border-radius:50%;background:#e8edf5;color:#4a5568;display:flex;align-items:center;justify-content:center;font-weight:800}
+    .dbadge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
+    .dbadge-hi{background:rgba(220,53,69,.12);color:#c62f3e}
+    .dbadge-mid{background:rgba(242,140,0,.14);color:#b45f00}
+    .dbadge-lo{background:#eef1f5;color:#556070}
+    .dash-table .btn-d{display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:7px 16px;font-size:13px;font-weight:700}
+    .dash-empty{text-align:center;color:#6b7280;padding:40px 0}
+    .dash-empty i{display:block;font-size:30px;color:#28a745;margin-bottom:8px}
+    .dash-foot{display:flex;justify-content:space-between;padding:14px 22px;font-size:12px;color:#8a93a0;border-top:1px solid #eef1f5}
+    @media(max-width:1100px){.dash-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:560px){.dash-kpis{grid-template-columns:1fr}.dash-table .c-count{width:34%}.dash-table th,.dash-table td{padding:10px 12px}}
   </style>
 {% endblock stylesheets %}
-
 {% block content %}
-  <div data-no-pg class="arch content-wrapper bg-transparent">
-
-    <!-- Content Header -->
-    <div class="content-header py-4">
-      <div class="container-fluid">
-        <div class="row align-items-center">
-          <div class="col-sm-6">
-            <h2 class="m-0 font-weight-bold text-dark" style="font-size: 1.8rem;">لوحة التحكم</h2>
-            <p class="text-muted mb-0 font-weight-semibold">مرحباً بك مجدداً، إليك مؤشرات الأداء وحركة القرارات الحالية.</p>
-          </div>
-          <div class="col-sm-6">
-            <ol class="breadcrumb float-sm-right bg-transparent p-0 mb-0">
-              <li class="breadcrumb-item"><a href="#" class="text-muted">الرئيسية</a></li>
-              <li class="breadcrumb-item active text-primary font-weight-bold">لوحة القيادة</li>
-            </ol>
-          </div>
-        </div>
+  <div data-no-pg class="arch dash">
+    <div class="dash-head">
+      <div>
+        <h2>لوحة التحكم</h2>
+        <p>مرحباً بك مجدداً، إليك مؤشرات الأداء وحركة القرارات الحالية.</p>
       </div>
     </div>
 
-    <!-- Main content -->
-    <section class="content pb-2">
-      <div class="container-fluid">
-        
-        <!-- Stat Cards Row -->
-        <div class="row">
-          {% if request.user.is_staff %}
-          <div class="col-lg-3 col-md-6 col-12 mb-4">
-            <div class="stat-card p-4">
-              <div class="d-flex align-items-center justify-content-between">
-                <div>
-                  <span class="text-muted font-weight-bold text-xs d-block mb-1">إجمالي القرارات</span>
-                  <h2 class="font-weight-bold text-dark mb-0">{{reserv_all_count}}</h2>
-                </div>
-                <div class="stat-icon" style="background: rgba(0, 123, 255, 0.1); color: #007bff;">
-                  <i class="fas fa-database"></i>
-                </div>
-              </div>
-              <div class="mt-3 pt-3 border-top d-flex align-items-center text-xs text-primary font-weight-semibold">
-                <span><i class="fas fa-chart-line mr-1"></i> مسجلة بالكامل في النظام</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="col-lg-3 col-md-6 col-12 mb-4">
-            <div class="stat-card p-4">
-              <div class="d-flex align-items-center justify-content-between">
-                <div>
-                  <span class="text-muted font-weight-bold text-xs d-block mb-1">قرارات اليوم</span>
-                  <h2 class="font-weight-bold text-dark mb-0">{{reserv_today_count}}</h2>
-                </div>
-                <div class="stat-icon" style="background: rgba(255, 193, 7, 0.1); color: #ffc107;">
-                  <i class="fas fa-calendar-day"></i>
-                </div>
-              </div>
-              <div class="mt-3 pt-3 border-top d-flex align-items-center text-xs font-weight-semibold" style="color: #d97706 !important;">
-                <span><i class="fas fa-clock mr-1"></i> تم تسجيلها خلال اليوم الحالي</span>
-              </div>
-            </div>
-          </div>
-          {% else %}
-          <div class="col-lg-3 col-md-6 col-12 mb-4">
-            <div class="stat-card p-4">
-              <div class="d-flex align-items-center justify-content-between">
-                <div>
-                  <span class="text-muted font-weight-bold text-xs d-block mb-1">إجمالي قراراتك</span>
-                  <h2 class="font-weight-bold text-dark mb-0">{{reserv_all_count}}</h2>
-                </div>
-                <div class="stat-icon" style="background: rgba(0, 123, 255, 0.1); color: #007bff;">
-                  <i class="fas fa-folder-open"></i>
-                </div>
-              </div>
-              <div class="mt-3 pt-3 border-top d-flex align-items-center text-xs text-primary font-weight-semibold">
-                <span><i class="fas fa-user mr-1"></i> إجمالي قراراتك المسجلة</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="col-lg-3 col-md-6 col-12 mb-4">
-            <div class="stat-card p-4">
-              <div class="d-flex align-items-center justify-content-between">
-                <div>
-                  <span class="text-muted font-weight-bold text-xs d-block mb-1">قراراتك اليوم</span>
-                  <h2 class="font-weight-bold text-dark mb-0">{{reserv_today_count}}</h2>
-                </div>
-                <div class="stat-icon" style="background: rgba(255, 193, 7, 0.1); color: #ffc107;">
-                  <i class="fas fa-calendar-day"></i>
-                </div>
-              </div>
-              <div class="mt-3 pt-3 border-top d-flex align-items-center text-xs font-weight-semibold" style="color: #d97706 !important;">
-                <span><i class="fas fa-clock mr-1"></i> مسجلة اليوم باسمك</span>
-              </div>
-            </div>
-          </div>
-          {% endif %}
-
-          <div class="col-lg-3 col-md-6 col-12 mb-4">
-            <div class="stat-card p-4">
-              <div class="d-flex align-items-center justify-content-between">
-                <div>
-                  <span class="text-muted font-weight-bold text-xs d-block mb-1">غير المستلمة</span>
-                  <h2 class="font-weight-bold text-dark mb-0">{{notdone}}</h2>
-                </div>
-                <div class="stat-icon" style="background: rgba(220, 53, 69, 0.1); color: #dc3545;">
-                  <i class="fas fa-exclamation-circle"></i>
-                </div>
-              </div>
-              <div class="mt-3 pt-3 border-top d-flex align-items-center text-xs text-danger font-weight-semibold">
-                <span><i class="fas fa-hourglass-half mr-1"></i> بانتظار الاستلام</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="col-lg-3 col-md-6 col-12 mb-4">
-            <div class="stat-card p-4">
-              <div class="d-flex align-items-center justify-content-between">
-                <div>
-                  <span class="text-muted font-weight-bold text-xs d-block mb-1">المستلمة بنجاح</span>
-                  <h2 class="font-weight-bold text-dark mb-0">{{done}}</h2>
-                </div>
-                <div class="stat-icon" style="background: rgba(40, 167, 69, 0.1); color: #28a745;">
-                  <i class="fas fa-check-circle"></i>
-                </div>
-              </div>
-              <div class="mt-3 pt-3 border-top d-flex align-items-center text-xs text-success font-weight-semibold">
-                <span><i class="fas fa-shield-alt mr-1"></i> تم تسليمها بالكامل</span>
-              </div>
-            </div>
-          </div>
+    <div class="dash-kpis">
+      {% if request.user.is_staff %}
+        <div class="dk dk-blue">
+          <div class="dk-ico"><i class="fas fa-database"></i></div>
+          <div class="dk-body"><span class="dk-lbl">إجمالي القرارات</span><b class="dk-num">{{reserv_all_count}}</b><span class="dk-note"><i class="fas fa-chart-line"></i> مسجلة بالكامل في النظام</span></div>
         </div>
+        <div class="dk dk-amber">
+          <div class="dk-ico"><i class="fas fa-calendar-day"></i></div>
+          <div class="dk-body"><span class="dk-lbl">قرارات اليوم</span><b class="dk-num">{{reserv_today_count}}</b><span class="dk-note"><i class="fas fa-clock"></i> تم تسجيلها خلال اليوم الحالي</span></div>
+        </div>
+      {% else %}
+        <div class="dk dk-blue">
+          <div class="dk-ico"><i class="fas fa-folder-open"></i></div>
+          <div class="dk-body"><span class="dk-lbl">إجمالي قراراتك</span><b class="dk-num">{{reserv_all_count}}</b><span class="dk-note"><i class="fas fa-user"></i> إجمالي قراراتك المسجلة</span></div>
+        </div>
+        <div class="dk dk-amber">
+          <div class="dk-ico"><i class="fas fa-calendar-day"></i></div>
+          <div class="dk-body"><span class="dk-lbl">قراراتك اليوم</span><b class="dk-num">{{reserv_today_count}}</b><span class="dk-note"><i class="fas fa-clock"></i> مسجلة اليوم باسمك</span></div>
+        </div>
+      {% endif %}
+        <div class="dk dk-red">
+          <div class="dk-ico"><i class="fas fa-exclamation-circle"></i></div>
+          <div class="dk-body"><span class="dk-lbl">غير المستلمة</span><b class="dk-num">{{notdone}}</b><span class="dk-note"><i class="fas fa-hourglass-half"></i> بانتظار الاستلام</span></div>
+        </div>
+        <div class="dk dk-green">
+          <div class="dk-ico"><i class="fas fa-check-circle"></i></div>
+          <div class="dk-body"><span class="dk-lbl">المستلمة بنجاح</span><b class="dk-num">{{done}}</b><span class="dk-note"><i class="fas fa-shield-alt"></i> تم تسليمها بالكامل</span></div>
+        </div>
+    </div>
 
-      </div>
-    </section>
-
-    <!-- Superuser Data Table Section -->
     {% if request.user.is_staff %}
-    <section class="content pb-5">
-      <div class="container-fluid">
-        
-        <div class="card custom-card">
-          <div class="card-header bg-transparent py-4 px-4 border-0 d-flex align-items-center justify-content-between">
-            <div>
-              <h3 class="card-title font-weight-bold text-dark mb-1" style="font-size: 1.25rem;">
-                <i class="fas fa-list-ul text-primary mr-2"></i> قائمة متابعة القرارات غير المستلمة
-              </h3>
-              <p class="text-muted text-xs mb-0">بيانات تفصيلية للمستخدمين والقرارات التي لم يتم استلامها بعد.</p>
-            </div>
-            <div class="card-tools">
-              <button type="button" class="btn btn-light btn-sm text-secondary rounded-pill px-3 shadow-sm" data-card-widget="collapse">
-                <i class="fas fa-minus"></i> طي / إظهار
-              </button>
-            </div>
-          </div>
-
-          <div class="card-body px-0 pb-0">
-            <div class="table-responsive">
-              <table id="table_id" class="table custom-table mb-0">
-                <thead>
-                    <tr>
-                        <th class="px-4">اسم المستخدم</th>
-                        <th>عدد القرارات غير المستلمة</th>
-                        <th class="text-center px-4">الإجراءات المطلوبة</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for item in notdone_users %}
-                    <tr>
-                      <td class="px-4 font-weight-bold text-dark">
-                        <div class="d-flex align-items-center">
-                          <div class="rounded-circle text-primary d-flex align-items-center justify-content-center mr-3 font-weight-bold" style="width: 38px; height: 38px; background: #e2e8f0; color: #4a5568;">
-                            {{ item.first_name|slice:":1" }}
-                          </div>
-                          <span>{{item.first_name}}</span>
-                        </div>
-                      </td>
-                      <td>
-                        <span class="badge badge-modern badge-danger text-danger px-3 py-2" style="background: rgba(220, 53, 69, 0.1); font-size: 0.85rem;">
-                          <i class="fas fa-file-alt mr-1"></i> {{item.cou}} قرار معلق
-                        </span>
-                      </td>
-                      <td class="text-center px-4">
-                        <a href="{% url 'docmanag:detils_user' item.id %}" class="btn btn-sm btn-primary px-4 py-2 shadow-sm rounded-pill font-weight-semibold" target="_blank">
-                          <i class="fas fa-info-circle mr-1"></i> عرض التفاصيل
-                        </a>
-                      </td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                      <td colspan="3" class="text-center py-5 text-muted">
-                        <i class="fas fa-check-circle fa-2x text-success mb-2 d-block"></i>
-                        لا توجد قرارات معلقة أو غير مستلمة حالياً
-                      </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-              </table>
-            </div>
-          </div>
-          
-          <div class="card-footer bg-transparent border-0 py-4 px-4 text-muted text-xs d-flex justify-content-between align-items-center">
-            <span>نظام إدارة المستندات والقرارات الإلكتروني</span>
-            <span>شركة غرب الدلتا لإنتاج الكهرباء</span>
-          </div>
+    <section class="dash-panel">
+      <div class="dash-panel-h">
+        <div>
+          <h3><i class="fas fa-list-ul" style="color:var(--brand);margin-inline-end:8px"></i>قائمة متابعة القرارات غير المستلمة</h3>
+          <p>بيانات تفصيلية للمستخدمين والقرارات التي لم يتم استلامها بعد.</p>
         </div>
-
+        <button type="button" class="dash-toggle" id="dash-toggle"><i class="fas fa-minus"></i> طي / إظهار</button>
       </div>
-    </section> 
+      <div id="dash-body">
+        <table id="table_id" class="dash-table">
+          <thead>
+            <tr><th class="c-user">اسم المستخدم</th><th class="c-count">عدد القرارات غير المستلمة</th><th class="c-act">الإجراءات المطلوبة</th></tr>
+          </thead>
+          <tbody>
+            {% for item in notdone_users %}
+            <tr>
+              <td><div class="du"><span class="du-av">{{ item.first_name|slice:":1" }}</span><span>{{item.first_name}}</span></div></td>
+              <td><span class="dbadge {% if item.cou >= 10 %}dbadge-hi{% elif item.cou >= 3 %}dbadge-mid{% else %}dbadge-lo{% endif %}"><i class="fas fa-file-alt"></i> {{item.cou}} قرار معلق</span></td>
+              <td class="c-act"><a href="{% url 'docmanag:detils_user' item.id %}" class="btn btn-sm btn-primary btn-d" target="_blank"><i class="fas fa-info-circle"></i> عرض التفاصيل</a></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="3"><div class="dash-empty"><i class="fas fa-check-circle"></i>لا توجد قرارات معلقة أو غير مستلمة حالياً</div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="dash-foot"><span>نظام إدارة المستندات والقرارات الإلكتروني</span><span>شركة غرب الدلتا لإنتاج الكهرباء</span></div>
+    </section>
     {% endif %}
-
   </div>
 {% endblock content %}
 
 {% block javascripts %}
-  <!-- jQuery -->
   <script src="/static/assets/plugins/jquery/jquery.min.js"></script>
-  <!-- jQuery UI 1.11.4 -->
   <script src="/static/assets/plugins/jquery-ui/jquery-ui.min.js"></script>
-  <!-- Bootstrap 4 -->
   <script src="/static/assets/plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
-  <!-- AdminLTE App -->
-  {% endblock javascripts %}
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      var b = document.getElementById('dash-toggle'), body = document.getElementById('dash-body');
+      if (b && body) b.addEventListener('click', function () { body.style.display = body.style.display === 'none' ? '' : 'none'; });
+    });
+  </script>
+{% endblock javascripts %}

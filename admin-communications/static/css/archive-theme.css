@@ -71,3 +71,7 @@ body.odoo-ui.modal-open{overflow:hidden}
 .arch form>.container>.card-body>.row:first-child{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .arch form>.container>.card-body>.row:first-child>[class*="col-"]{max-width:none;width:auto;flex:none;padding:0}
 @media(max-width:768px){.arch form>.container>.card-body>.row:first-child{grid-template-columns:1fr 1fr}}
+
+/* أزرار الحذف والاستلام بعد تحويلها لنماذج POST: نفس شكل الرابط الأصلي */
+.arch form[action*="/delet/"] button[type=submit],.arch form[action*="/done/"] button[type=submit]{background:#fff;color:#444;border:1px solid var(--line);padding:6px 12px;border-radius:4px;font-weight:400}
+.arch form[action*="/delet/"] button[type=submit]:hover,.arch form[action*="/done/"] button[type=submit]:hover{background:#f6f7f9}
