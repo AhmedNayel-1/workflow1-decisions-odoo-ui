@@ -245,6 +245,7 @@ from PIL import Image
 from datetime import datetime
 from django.utils import timezone
 import re
+from .sync import sync_order, remove_order, refresh_counts, settlements_users
 try:
     import cv2
 except ImportError:
@@ -399,6 +400,8 @@ def EventCreateView_new(request, id):
                 last_drga=emp_details.last_drga,
             )
 
+        if request.POST.get('resevers_all_settlements'):
+            users = (users | settlements_users()).distinct()
         for re in users:
             EmpReservers.objects.create(
                 user_re=re,
@@ -406,6 +409,7 @@ def EventCreateView_new(request, id):
                 reserved_data=timezone.now(),
                 id=obj
             )
+        sync_order(obj.id)
 
         for f in myfile:
             uploadfile.objects.create(order=obj, files=f)
@@ -568,6 +572,8 @@ def EventCreateView_new_2(request, id):
                 responsible_user=responsible_user
             )
 
+        if request.POST.get('resevers_all_settlements'):
+            users = (users | settlements_users()).distinct()
         for re in users:
             EmpReservers.objects.create(
                 user_re=re,
@@ -575,6 +581,7 @@ def EventCreateView_new_2(request, id):
                 reserved_data=timezone.now(),
                 id=obj
             )
+        sync_order(obj.id)
 
         for f in myfile:
             uploadfile.objects.create(order=obj, files=f)
@@ -644,7 +651,9 @@ import sys
 
 def destroy(request, id):
     orders = get_object_or_404(OrdersPost, id=id)
+    _code = orders.order_code
     orders.delete()
+    remove_order(id, _code)
     return redirect('docmanag:data_filter')#, messages.success(request, 'Order was successfully deleted.', 'alert-success'))
 
 @login_required
@@ -906,6 +915,7 @@ def done(requset,id):
     a=get_object_or_404(EmpReservers, id=id,user_re=requset.user)
     a.done = 1
     a.save()
+    sync_order(a.id_id)
     return redirect('/archive/qrarnotdone')    
 
 
@@ -987,7 +997,11 @@ def remove_emp(request, id , empid ):
 
 def remove_resever(request, id , user_re_id ):
     qs=get_object_or_404(EmpReservers, id=id,user_re_id=user_re_id) 
+    rid = qs.reserver_id
     qs.delete()
+    from .models import Alldataforuser
+    Alldataforuser.objects.filter(id=rid).delete()
+    sync_order(id)
     return redirect('docmanag:get_qrar_detils', id=id)   
 
 
@@ -1026,12 +1040,20 @@ def Reservers_add(request,id):
         emps=EmpReservers.objects.filter(id=id)
         all_users=User.objects.all()
         #re=User.objects.filter(id=id)
+        if request.method=='POST' and request.POST.get('all_settlements'):
+           have = set(EmpReservers.objects.filter(id=obj.id).values_list('user_re_id', flat=True))
+           for su in settlements_users():
+               if su.id not in have:
+                   EmpReservers.objects.create(user_re=su, reserver_name=su.first_name, reserved_data=datetime.now(), id=obj)
+           sync_order(obj.id)
+           return redirect('docmanag:get_qrar_detils', id=id)
         if request.method=='POST' :
            u_id = request.POST.get('emp_in') 
            #re=User.objects.filter(pk=u_id)
            user = User.objects.get(id=u_id)
            print(user)
            obj4=EmpReservers.objects.create(user_re_id=u_id,reserver_name=user.first_name,reserved_data=datetime.now(),id=OrdersPost.objects.get(id=obj.id))
+           sync_order(obj.id)
            return redirect('docmanag:get_qrar_detils', id=id)
 
         else:

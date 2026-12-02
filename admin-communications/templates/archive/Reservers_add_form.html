@@ -72,7 +72,12 @@
                 <option value="{{item.pk}}">{{item.first_name}}</option>
                 {% endfor %} 
               </select>
-              <input type="submit" value="Submit">
+              <input type="submit" value="إضافة المستخدم" class="btn btn-primary">
+          </form>
+          <form method="post" class="mt-2">
+            {% csrf_token %}
+            <input type="hidden" name="all_settlements" value="1">
+            <input type="submit" value="توزيع على كل مستخدمي قسم التسويات" class="btn btn-success">
           </form>
 
        <ul class="list-group">
