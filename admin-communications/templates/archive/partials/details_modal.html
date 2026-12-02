@@ -48,8 +48,8 @@
                 <td>{{ forloop.counter }}</td>
                 <td>{{ person.emptid }}</td>
                 <td>{{ person.emp_name }}</td>
-                <td>{{ person.job_name }}</td>
-                <td>{{ person.department_text }}</td>
+                <td>{{ person.job_name|blank }}</td>
+                <td>{{ person.department_text|blank }}</td>
                 <td>
                   {% if person.audit_1 == 1 %}
                     <span class="pill ok">تم التنفيذ</span>
