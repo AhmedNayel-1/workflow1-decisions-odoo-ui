@@ -144,3 +144,13 @@ def notice_count(user):
     return qs  
 
    
+
+@register.filter
+def blank(value):
+    """يرجع فراغ بدل None أو النص "None"/"NULL" القادم من البيانات القديمة."""
+    if value is None:
+        return ""
+    txt = str(value).strip()
+    if txt.lower() in ("none", "null", "nan", "-"):
+        return ""
+    return txt

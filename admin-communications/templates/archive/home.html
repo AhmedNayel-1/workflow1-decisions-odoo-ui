@@ -58,133 +58,126 @@
           <!-- /.card-header -->
           <div class="card-body">
             
-              <form method = "post"  enctype="multipart/form-data" >
+              <form method="post" enctype="multipart/form-data">
                 {% csrf_token %}
-                <form>
-                  <div class="container">
-                  <div class="card-body">
                 <div class="row">
-                  <div class="col-3">
-                  <label >رقم القرار</label>
-                    <input type="text" name="order_code" class="form-control" placeholder="رقم القرار">
+                  <div class="col-12 col-md-6 col-lg-3">
+                    <div class="form-group">
+                      <label>رقم القرار</label>
+                      <input type="text" name="order_code" class="form-control" placeholder="رقم القرار">
+                    </div>
                   </div>
-                  <div class="col-3">
-                  <label >تاريخ القرار</label>
-                    <div class="input-group date" id="datetimepicker8" data-target-input="nearest">
+                  <div class="col-12 col-md-6 col-lg-3">
+                    <div class="form-group">
+                      <label>تاريخ القرار</label>
+                      <div class="input-group date" id="datetimepicker8" data-target-input="nearest">
                         <input type="text" name="order_date" class="form-control datetimepicker-input" data-target="#datetimepicker8"/>
                         <div class="input-group-append" data-target="#datetimepicker8" data-toggle="datetimepicker">
-                            <div class="input-group-text"><i class="fa fa-calendar"></i></div>
+                          <div class="input-group-text"><i class="fa fa-calendar"></i></div>
                         </div>
+                      </div>
                     </div>
                   </div>
-                  <div class="col-3">
-                  <label >اعتبارا من</label>
-                    <div class="input-group date" id="datetimepicker7" data-target-input="nearest">
+                  <div class="col-12 col-md-6 col-lg-3">
+                    <div class="form-group">
+                      <label>اعتبارا من</label>
+                      <div class="input-group date" id="datetimepicker7" data-target-input="nearest">
                         <input type="text" name="do_order_from_date" class="form-control datetimepicker-input" data-target="#datetimepicker7"/>
                         <div class="input-group-append" data-target="#datetimepicker7" data-toggle="datetimepicker">
-                            <div class="input-group-text"><i class="fa fa-calendar"></i></div>
+                          <div class="input-group-text"><i class="fa fa-calendar"></i></div>
                         </div>
+                      </div>
                     </div>
                   </div>
-                  <div class="col-3">
-                  <label >نوع القرار</label>
+                  <div class="col-12 col-md-6 col-lg-3">
                     <div class="form-group">
-                    
-                    <select name="kind" class="form-control select2" >
-                      {% for item in QararKinds%}
-                      <option value={{item.id}}>{{item.help_name}}</option>
-                      {%endfor%}
-                    </select>
-                    
-                  </div>
+                      <label>نوع القرار</label>
+                      <select name="kind" class="form-control select2">
+                        {% for item in QararKinds%}
+                        <option value={{item.id}}>{{item.help_name}}</option>
+                        {%endfor%}
+                      </select>
+                    </div>
                   </div>
                 </div>
+
                 <div class="form-group">
-                    <label for="exampleFormControlTextarea1">ملاحظات القرار</label>
-                    <textarea name="order_note_1" class="form-control" id="exampleFormControlTextarea1" rows="3"></textarea>
+                  <label for="order_note_1">ملاحظات القرار</label>
+                  <textarea name="order_note_1" class="form-control" id="order_note_1" rows="3"></textarea>
                 </div>
-                <div class="row center">
-                  <div class="form-group">
-                    <div class="custom-control custom-switch">
+
+                <div class="form-block">
+                  <div class="form-block-title">تأثيرات القرار</div>
+                  <div class="row center">
+                    <div class="form-group"><div class="custom-control custom-switch">
                       <input type="checkbox" name="customSwitch" value="True" class="custom-control-input" id="customSwitch">
                       <label class="custom-control-label" for="customSwitch">يوثر فى الترقيات</label>
-                    </div>
-                  </div>
-                  <br>
-                    <div class="form-group">
-                    <div class="custom-control custom-switch">
+                    </div></div>
+                    <div class="form-group"><div class="custom-control custom-switch">
                       <input type="checkbox" name="customSwitch1" value="True" class="custom-control-input" id="customSwitch1">
                       <label class="custom-control-label" for="customSwitch1">يؤثر فى العلاوات</label>
-                    </div>
-                  </div>
-                    <div class="form-group">
-                    <div class="custom-control custom-switch">
+                    </div></div>
+                    <div class="form-group"><div class="custom-control custom-switch">
                       <input type="checkbox" name="customSwitch2" value="True" class="custom-control-input" id="customSwitch2">
                       <label class="custom-control-label" for="customSwitch2">يؤثر فى التقارير</label>
-                    </div>
-                  </div>
-                    <div class="form-group">
-                    <div class="custom-control custom-switch">
+                    </div></div>
+                    <div class="form-group"><div class="custom-control custom-switch">
                       <input type="checkbox" name="customSwitch3" value="True" class="custom-control-input" id="customSwitch3">
                       <label class="custom-control-label" for="customSwitch3">اسقاط مده</label>
-                    </div>
-                  </div>
-                   <div class="form-group">
-                    <div class="custom-control custom-switch">
+                    </div></div>
+                    <div class="form-group"><div class="custom-control custom-switch">
                       <input type="checkbox" name="customSwitch4" value="True" class="custom-control-input" id="customSwitch4">
                       <label class="custom-control-label" for="customSwitch4">يؤثر فى قطاع الاسكندريه</label>
-                    </div>
-                  </div>
-                   <div class="form-group">
-                    <div class="custom-control custom-switch">
+                    </div></div>
+                    <div class="form-group"><div class="custom-control custom-switch">
                       <input type="checkbox" name="customSwitch5" value="True" class="custom-control-input" id="customSwitch5">
                       <label class="custom-control-label" for="customSwitch5">يؤثر فى قطاع البحيره</label>
+                    </div></div>
+                  </div>
+                </div>
+
+                <div id="hidden_div">
+                  <div class="row">
+                    <div class="col-12 col-lg-6">
+                      <div class="form-group">
+                        <label>ملفات القرار</label>
+                        <input type="file" multiple name="uploadfoles" class="form-control-file">
+                      </div>
+                    </div>
+                  </div>
+                  <div class="row">
+                    <div class="col-12 col-lg-6">
+                      <div class="form-group">
+                        <label>الموظفين داخل القرار</label>
+                        <select name="emp_in" class="duallistbox" multiple="multiple">
+                          {% for item in emps_data%}
+                          <option value={{item.id}}>{{item.id}}__{{item.empname}}__{{item.mgal}}</option>
+                          {%endfor%}
+                        </select>
+                        {% if not emps_data %}<p class="form-hint">قائمة الموظفين فاضية حالياً، هتتملى لما بيانات البحث (v_search) تتحمل.</p>{% endif %}
+                      </div>
+                    </div>
+                    <div class="col-12 col-lg-6">
+                      <div class="form-group">
+                        <label>موظفي القسم المختصين بتنفيذ القرار</label>
+                        <select name="resevers" class="duallistbox" multiple="multiple">
+                          {% for person in users_list %}
+                          <option  value={{person.pk}}>{{person.first_name}}</option>
+                          {%endfor%}
+                        </select>
+                        <div class="form-check mt-2">
+                          <input class="form-check-input" type="checkbox" name="resevers_all_settlements" value="1" id="resevers_all_settlements">
+                          <label class="form-check-label" for="resevers_all_settlements">توزيع القرار على كل مستخدمي قسم التسويات</label>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
-              <div class="col-12" id="hidden_div">
-              <input type="file" multiple name="uploadfoles" >
-              </div>
-              
-              
-                <div class="col-12" id="hidden_div">
-                    <div class="form-group">
-                    <label>الموظفين داخل القرار</label>
-                    <select name="emp_in" class="duallistbox" multiple="multiple">
-                        {% for item in emps_data%}
-                        <option value={{item.id}}>{{item.id}}__{{item.empname}}__{{item.mgal}}</option>
-                        {%endfor%}  
-                        
-                        
-                    </select>
-                    </div>
-                    <!-- /.form-group -->
+
+                <div class="mt-2">
+                  <button type="submit" class="btn btn-primary px-4">تسجيل القرار</button>
                 </div>
-                <div class="col-12" id="hidden_div">
-                    <div class="form-group">
-                    <label>موظفي القسم المختصين بتنفيذ القرار</label>
-                    <select name="resevers" class="duallistbox" multiple="multiple">
-                        {% for person in users_list %} 
-                        <option  value={{person.pk}}>{{person.first_name}}</option>
-                        {%endfor%} 
-                        
-                        
-                    </select>
-                    <div class="form-check mt-2">
-                      <input class="form-check-input" type="checkbox" name="resevers_all_settlements" value="1" id="resevers_all_settlements">
-                      <label class="form-check-label" for="resevers_all_settlements">توزيع القرار على كل مستخدمي قسم التسويات</label>
-                    </div>
-                    </div>
-                    <!-- /.form-group -->
-                     
-              
-                   
-                      
-                    <div>
-                        <br>
-                    <button type="submit" class="btn btn-primary">تسجيل القرار</button>
-                     </div>
-                  </form>                
+              </form>                
             </div>
           </div>
             <!-- /.row -->

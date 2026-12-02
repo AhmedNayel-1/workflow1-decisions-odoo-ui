@@ -1,4 +1,5 @@
 {% extends "archive/layouts/base.html" %}
+{% load qrar_detils %}
 
 {% block title %} تفاصيل القرار {% endblock %} 
 
@@ -183,9 +184,10 @@
       <div class="card card-solid" >
         <div class="card-body">
           <div class="row">
-            <div class="col-12 col-sm-6">
-             
-              <button class="print-button" onclick="printImage()">طباعة الصورة</button>
+            <div class="col-12 col-lg-5">
+              <div class="d-flex align-items-center mb-3">
+                <button class="print-button" onclick="printImage()"><i class="fas fa-print mr-1"></i> طباعة الصورة</button>
+              </div>
               <div class="col-12">
               {% for i in firstfile %}
                 <img src="{{ i.files.url }}" class="product-image" alt="Product Image">
@@ -201,8 +203,7 @@
                 
               </div>
             </div>
-            <div class="col-12 col-sm-6">
-              
+            <div class="col-12 col-lg-7">
               <div class="row invoice-info" dir="rtl">
                 <div class="col-sm-12 invoice-col" dir="rtl">
                  <table class="table table-bordered" align="right">
@@ -350,7 +351,7 @@
               {% comment %} <h4 class="mt-3"> <small>_________________________تأثيرات القرار</small></h4> {% endcomment %}
               <div class="container">
                 <div class="section-title">تفاصيل الموظفين</div>
-                <div class="btn-group btn-group-toggle" data-toggle="buttons">
+                <div class="btn-group arch-chips">
                     {% for person in emp_detils %}
                         <label class="btn btn-default text-center">
                             {% if request.user.is_superuser %}
@@ -367,13 +368,8 @@
                 </div>
         
                 {% if request.user.is_superuser %}
-                    <div class="bg-gray">
-                        <h2 class="mb-0">
-                            <a href="{% url 'docmanag:Reservers_add' master.pk %}">تعديل</a>
-                        </h2>
-                        <h4 class="mt-0">
-                            <small>الموظفين</small>
-                        </h4>
+                    <div class="mt-3">
+                        <a class="arch-edit-link" href="{% url 'docmanag:Reservers_add' master.pk %}"><i class="fas fa-user-edit"></i> تعديل الموظفين</a>
                     </div>
                 {% endif %}
             </div>
@@ -402,11 +398,11 @@
                       <td>{{ person.code_order }}</td>
                       <td>{{ person.emp_name }}</td>
                       <td>{{ person.job_name }}</td>
-                      <td>{{ person.num_drga_text }}</td>
-                      <td>{{ person.num_mgal_text }}</td>
-                      <td>{{ person.department_text }}</td>
-                      <td>{{ person.last_drga|date:"Y/m/d"}}</td>
-                      <td>{{ person.date1|date:"Y/m/d"}}</td>
+                      <td>{{ person.num_drga_text|blank }}</td>
+                      <td>{{ person.num_mgal_text|blank }}</td>
+                      <td>{{ person.department_text|blank }}</td>
+                      <td>{{ person.last_drga|date:"Y/m/d"|blank }}</td>
+                      <td>{{ person.date1|date:"Y/m/d"|blank }}</td>
                         {% comment %} <td><a href="{% url 'docmanag:update'  person.emptid master.id   %} "class="btn ink-reaction btn-floating-action btn-primary"  > تحديث</i> </a></td>  {% endcomment %}
                     </tr>
                     {%endfor%}
@@ -466,8 +462,6 @@
   <!-- AdminLTE App -->
   <!-- AdminLTE for demo purposes -->
   <script src="/static/assets/js/elevatezoom.min.js"></script> 
-  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/elevatezoom/3.0.8/jquery.elevatezoom.min.js"></script>
   <script>
     $(document).ready(function() {
       $('.product-image').each(function() {
