@@ -38,3 +38,13 @@
 .arch .stat-card{border:1px solid var(--line-2);box-shadow:none;border-radius:6px}
 .arch .content-header .breadcrumb{justify-content:flex-start}
 .arch table td .img-circle,.arch table td .avatar{max-width:40px}
+/* .modal في app.css لها معنى آخر: نعيد مودال bootstrap داخل الأرشيف */
+.arch .modal{position:fixed;top:0;left:0;right:0;bottom:0;z-index:1050;display:none;width:100%;height:100%;max-height:none;overflow-x:hidden;overflow-y:auto;background:transparent;border:0;border-radius:0;box-shadow:none;animation:none;flex-direction:row}
+.arch .modal.show{display:block}
+.arch .modal-dialog{position:relative;width:auto;max-width:500px;margin:1.75rem auto;pointer-events:none}
+.arch .modal-dialog.modal-lg{max-width:800px}
+.arch .modal-content{pointer-events:auto;background:#fff;border:1px solid var(--line);border-radius:6px}
+.modal-backdrop{position:fixed;top:0;left:0;z-index:1040;width:100vw;height:100vh;background:#000}
+.modal-backdrop.fade{opacity:0}.modal-backdrop.show{opacity:.5}
+body.odoo-ui{padding:0!important;background:var(--bg)!important;font-size:14px}
+body.odoo-ui.modal-open{overflow:hidden}
