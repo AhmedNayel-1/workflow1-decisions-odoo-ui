@@ -1,115 +1,168 @@
 /* مظهر أرشيف القرارات: يعيد استخدام نظام تصميم الاتصالات الإدارية (odoo) فوق صفحات الأرشيف القديمة.
    يُحمَّل بعد archive-adminlte.scoped.css و archive-theme.css من قالب الأرشيف المشترك. */
 
-.arch, body.sidebar-mini { font-family: var(--font); color: var(--ink); font-size: 14px; }
+.arch, body.odoo-ui { font-family: var(--font); color: var(--ink); font-size: 14px; }
 
 /* مساحة المحتوى داخل هيكل التطبيق */
-body.sidebar-mini .content-wrapper,
-body.sidebar-mini .arch.content-wrapper { background: transparent !important; margin: 0 !important; padding: 0 !important; min-height: 0 !important; }
-body.sidebar-mini .content { padding: 0 0 28px; }
-body.sidebar-mini .container-fluid { padding: 0; }
+body.odoo-ui .content-wrapper,
+body.odoo-ui .arch.content-wrapper { background: transparent !important; margin: 0 !important; padding: 0 !important; min-height: 0 !important; }
+body.odoo-ui .content { padding: 0 0 28px; }
+body.odoo-ui .container-fluid { padding: 0; }
 
 /* استعادة شبكة بوتستراب (app.css يعرّف .row بدون flex-wrap فتتكسر الأعمدة) */
-body.sidebar-mini .row, .arch .row { flex-wrap: wrap; align-items: normal; gap: 0; margin-left: -7.5px; margin-right: -7.5px; }
-body.sidebar-mini .row > [class*="col-"], .arch .row > [class*="col-"] { padding-left: 7.5px; padding-right: 7.5px; min-width: 0; }
-body.sidebar-mini .row.center, .arch .row.center { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 10px 0 14px; }
+body.odoo-ui .row, .arch .row { flex-wrap: wrap; align-items: normal; gap: 0; margin-left: -7.5px; margin-right: -7.5px; }
+body.odoo-ui .row > [class*="col-"], .arch .row > [class*="col-"] { padding-left: 7.5px; padding-right: 7.5px; min-width: 0; }
+body.odoo-ui .row.center, .arch .row.center { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 10px 0 14px; }
 
 /* رأس الصفحة */
-body.sidebar-mini .content-header { padding: 0 0 14px; }
-body.sidebar-mini .content-header h1,
-body.sidebar-mini .content-header h2,
-body.sidebar-mini .content-header h3,
-body.sidebar-mini .content-header h4 { font-size: 20px; font-weight: 800; color: var(--ink); margin: 0; }
-body.sidebar-mini .content-header p { color: var(--muted); font-size: 13px; margin: 4px 0 0; }
-body.sidebar-mini ol.breadcrumb { list-style: none; display: flex; gap: 6px; padding: 0; margin: 0; background: transparent; }
-body.sidebar-mini ol.breadcrumb li + li::before { content: "/"; padding: 0 6px; color: var(--soft); }
+body.odoo-ui .content-header { padding: 0 0 14px; }
+body.odoo-ui .content-header h1,
+body.odoo-ui .content-header h2,
+body.odoo-ui .content-header h3,
+body.odoo-ui .content-header h4 { font-size: 20px; font-weight: 800; color: var(--ink); margin: 0; }
+body.odoo-ui .content-header p { color: var(--muted); font-size: 13px; margin: 4px 0 0; }
+body.odoo-ui ol.breadcrumb { list-style: none; display: flex; gap: 6px; padding: 0; margin: 0; background: transparent; }
+body.odoo-ui ol.breadcrumb li + li::before { content: "/"; padding: 0 6px; color: var(--soft); }
 
 /* البطاقات = لوحات التطبيق */
-body.sidebar-mini .card, .arch .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--sh-1); margin-bottom: 16px; overflow: hidden; }
-body.sidebar-mini .card-header, .arch .card-header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 14px 18px; }
-body.sidebar-mini .card-title, .arch .card-title { font-size: 15px; font-weight: 800; color: var(--ink); margin: 0; }
-body.sidebar-mini .card-body, .arch .card-body { padding: 18px; }
-body.sidebar-mini .card-footer, .arch .card-footer { background: var(--panel-2); border-top: 1px solid var(--line); padding: 12px 18px; color: var(--muted); font-size: 12px; }
-body.sidebar-mini .card-tools .btn-tool, .arch .card-tools .btn-tool { background: transparent; border: 0; color: var(--soft); padding: 4px 8px; }
-body.sidebar-mini .card-tools .btn-tool:hover { color: var(--brand); background: var(--brand-soft); border-radius: var(--r-sm); }
+body.odoo-ui .card, .arch .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--sh-1); margin-bottom: 16px; overflow: hidden; }
+body.odoo-ui .card-header, .arch .card-header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 14px 18px; }
+body.odoo-ui .card-title, .arch .card-title { font-size: 15px; font-weight: 800; color: var(--ink); margin: 0; }
+body.odoo-ui .card-body, .arch .card-body { padding: 18px; }
+body.odoo-ui .card-footer, .arch .card-footer { background: var(--panel-2); border-top: 1px solid var(--line); padding: 12px 18px; color: var(--muted); font-size: 12px; }
+body.odoo-ui .card-tools .btn-tool, .arch .card-tools .btn-tool { background: transparent; border: 0; color: var(--soft); padding: 4px 8px; }
+body.odoo-ui .card-tools .btn-tool:hover { color: var(--brand); background: var(--brand-soft); border-radius: var(--r-sm); }
 
 /* الجداول */
-body.sidebar-mini .table, .arch .table { width: 100%; border-collapse: collapse; margin: 0; background: transparent; }
-body.sidebar-mini .table thead th, .arch .table thead th { background: var(--panel-2); color: var(--muted); font-weight: 700; font-size: 12.5px; padding: 11px 14px; border-bottom: 1px solid var(--line); border-top: 0; white-space: nowrap; text-align: start; }
-body.sidebar-mini .table tbody td, .arch .table tbody td { padding: 11px 14px; border-bottom: 1px solid var(--line); border-top: 0; color: var(--ink-2); vertical-align: middle; }
-body.sidebar-mini .table tbody tr:hover, .arch .table tbody tr:hover { background: var(--hover); }
-body.sidebar-mini .table-striped tbody tr:nth-of-type(odd) { background: transparent; }
-body.sidebar-mini .table-bordered, body.sidebar-mini .table-bordered td, body.sidebar-mini .table-bordered th { border: 1px solid var(--line); }
+body.odoo-ui .table, .arch .table { width: 100%; border-collapse: collapse; margin: 0; background: transparent; }
+body.odoo-ui .table thead th, .arch .table thead th { background: var(--panel-2); color: var(--muted); font-weight: 700; font-size: 12.5px; padding: 11px 14px; border-bottom: 1px solid var(--line); border-top: 0; white-space: nowrap; text-align: start; }
+body.odoo-ui .table tbody td, .arch .table tbody td { padding: 11px 14px; border-bottom: 1px solid var(--line); border-top: 0; color: var(--ink-2); vertical-align: middle; }
+body.odoo-ui .table tbody tr:hover, .arch .table tbody tr:hover { background: var(--hover); }
+body.odoo-ui .table-striped tbody tr:nth-of-type(odd) { background: transparent; }
+body.odoo-ui .table-bordered, body.odoo-ui .table-bordered td, body.odoo-ui .table-bordered th { border: 1px solid var(--line); }
 
 /* الأزرار */
-body.sidebar-mini .btn, .arch .btn { border-radius: var(--r-sm); font-weight: 600; font-size: 13px; padding: 7px 14px; border: 1px solid var(--line-2); background: var(--panel); color: var(--ink-2); box-shadow: none; }
-body.sidebar-mini .btn:hover, .arch .btn:hover { background: var(--hover); color: var(--ink); }
-body.sidebar-mini .btn-primary, body.sidebar-mini .btn-info, .arch .btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
-body.sidebar-mini .btn-primary:hover, body.sidebar-mini .btn-info:hover, .arch .btn-primary:hover { background: var(--brand-h); border-color: var(--brand-h); color: #fff; }
-body.sidebar-mini .btn-success { background: var(--ok); border-color: var(--ok); color: #fff; }
-body.sidebar-mini .btn-danger { background: var(--bad); border-color: var(--bad); color: #fff; }
-body.sidebar-mini .btn-warning { background: var(--warn); border-color: var(--warn); color: #fff; }
-body.sidebar-mini .btn-light, body.sidebar-mini .btn-default { background: var(--panel-2); border-color: var(--line-2); color: var(--ink-2); }
-body.sidebar-mini .btn-sm, .arch .btn-sm { padding: 5px 10px; font-size: 12px; }
-body.sidebar-mini .btn.rounded-pill { border-radius: 999px; }
+body.odoo-ui .btn, .arch .btn { border-radius: var(--r-sm); font-weight: 600; font-size: 13px; padding: 7px 14px; border: 1px solid var(--line-2); background: var(--panel); color: var(--ink-2); box-shadow: none; }
+body.odoo-ui .btn:hover, .arch .btn:hover { background: var(--hover); color: var(--ink); }
+body.odoo-ui .btn-primary, body.odoo-ui .btn-info, .arch .btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+body.odoo-ui .btn-primary:hover, body.odoo-ui .btn-info:hover, .arch .btn-primary:hover { background: var(--brand-h); border-color: var(--brand-h); color: #fff; }
+body.odoo-ui .btn-success { background: var(--ok); border-color: var(--ok); color: #fff; }
+body.odoo-ui .btn-danger { background: var(--bad); border-color: var(--bad); color: #fff; }
+body.odoo-ui .btn-warning { background: var(--warn); border-color: var(--warn); color: #fff; }
+body.odoo-ui .btn-light, body.odoo-ui .btn-default { background: var(--panel-2); border-color: var(--line-2); color: var(--ink-2); }
+body.odoo-ui .btn-sm, .arch .btn-sm { padding: 5px 10px; font-size: 12px; }
+body.odoo-ui .btn.rounded-pill { border-radius: 999px; }
 
 /* الحقول */
-body.sidebar-mini label, .arch label { font-weight: 600; color: var(--ink-2); margin-bottom: 5px; font-size: 12.5px; display: inline-block; }
-body.sidebar-mini .form-control, .arch .form-control { border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 8px 11px; height: auto; font-size: 13.5px; color: var(--ink); background: var(--panel); }
-body.sidebar-mini .form-control:focus, .arch .form-control:focus { border-color: var(--brand); box-shadow: var(--ring); outline: 0; }
-body.sidebar-mini select.form-control { padding-inline-end: 26px; }
-body.sidebar-mini .input-group-text { background: var(--panel-2); border: 1px solid var(--line-2); color: var(--muted); }
-body.sidebar-mini .custom-control-label { font-weight: 600; color: var(--ink-2); }
-body.sidebar-mini .form-check-label { font-weight: 600; color: var(--ink-2); }
+body.odoo-ui label, .arch label { font-weight: 600; color: var(--ink-2); margin-bottom: 5px; font-size: 12.5px; display: inline-block; }
+body.odoo-ui .form-control, .arch .form-control { border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 8px 11px; height: auto; font-size: 13.5px; color: var(--ink); background: var(--panel); }
+body.odoo-ui .form-control:focus, .arch .form-control:focus { border-color: var(--brand); box-shadow: var(--ring); outline: 0; }
+body.odoo-ui select.form-control { padding-inline-end: 26px; }
+body.odoo-ui .input-group-text { background: var(--panel-2); border: 1px solid var(--line-2); color: var(--muted); }
+body.odoo-ui .custom-control-label { font-weight: 600; color: var(--ink-2); }
+body.odoo-ui .form-check-label { font-weight: 600; color: var(--ink-2); }
 
 /* البادجات والشرائح */
-body.sidebar-mini .badge, .arch .badge { border-radius: 999px; padding: .38em .75em; font-weight: 700; font-size: 11.5px; }
-body.sidebar-mini .badge-info, body.sidebar-mini .badge-primary { background: var(--brand-soft); color: var(--brand); }
-body.sidebar-mini .badge-danger { background: var(--bad-soft); color: var(--bad); }
-body.sidebar-mini .badge-success { background: var(--ok-soft); color: var(--ok); }
-body.sidebar-mini .badge-warning { background: var(--warn-soft); color: var(--warn); }
+body.odoo-ui .badge, .arch .badge { border-radius: 999px; padding: .38em .75em; font-weight: 700; font-size: 11.5px; }
+body.odoo-ui .badge-info, body.odoo-ui .badge-primary { background: var(--brand-soft); color: var(--brand); }
+body.odoo-ui .badge-danger { background: var(--bad-soft); color: var(--bad); }
+body.odoo-ui .badge-success { background: var(--ok-soft); color: var(--ok); }
+body.odoo-ui .badge-warning { background: var(--warn-soft); color: var(--warn); }
 
 /* بطاقات المؤشرات القديمة */
-body.sidebar-mini .small-box, body.sidebar-mini .info-box, .arch .small-box, .arch .info-box { border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--sh-1); background: var(--panel); color: var(--ink); }
-body.sidebar-mini .small-box .inner h3 { color: var(--brand); font-weight: 800; }
-body.sidebar-mini .small-box .small-box-footer { background: var(--brand-soft) !important; color: var(--brand) !important; }
+body.odoo-ui .small-box, body.odoo-ui .info-box, .arch .small-box, .arch .info-box { border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--sh-1); background: var(--panel); color: var(--ink); }
+body.odoo-ui .small-box .inner h3 { color: var(--brand); font-weight: 800; }
+body.odoo-ui .small-box .small-box-footer { background: var(--brand-soft) !important; color: var(--brand) !important; }
 
 /* المودال */
-body.sidebar-mini .modal-content, .arch .modal-content { border-radius: var(--r); border: 1px solid var(--line); box-shadow: var(--sh-3); }
-body.sidebar-mini .modal-header { border-bottom: 1px solid var(--line); padding: 14px 18px; }
-body.sidebar-mini .modal-body { padding: 18px; }
-body.sidebar-mini .modal-footer { border-top: 1px solid var(--line); padding: 12px 18px; gap: 8px; }
+body.odoo-ui .modal-content, .arch .modal-content { border-radius: var(--r); border: 1px solid var(--line); box-shadow: var(--sh-3); }
+body.odoo-ui .modal-header { border-bottom: 1px solid var(--line); padding: 14px 18px; }
+body.odoo-ui .modal-body { padding: 18px; }
+body.odoo-ui .modal-footer { border-top: 1px solid var(--line); padding: 12px 18px; gap: 8px; }
 
 /* عناوين الأقسام داخل صفحة التفاصيل */
-body.sidebar-mini .section-title, .arch .section-title { font-weight: 800; font-size: 13.5px; color: var(--ink); margin: 18px 0 10px; padding-bottom: 7px; border-bottom: 1px solid var(--line); }
-body.sidebar-mini .print-button { background: var(--brand); border: 1px solid var(--brand); border-radius: var(--r-sm); color: #fff; padding: 8px 16px; font-size: 13px; font-weight: 600; }
-body.sidebar-mini .print-button:hover { background: var(--brand-h); }
-body.sidebar-mini .arch-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-body.sidebar-mini .arch-chips .btn-default { background: var(--panel); border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 8px 12px; margin: 0; display: inline-flex; align-items: center; gap: 6px; }
-body.sidebar-mini .arch-edit-link { display: inline-flex; align-items: center; gap: 8px; background: var(--brand-soft); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px 14px; color: var(--brand); font-weight: 700; text-decoration: none; }
+body.odoo-ui .section-title, .arch .section-title { font-weight: 800; font-size: 13.5px; color: var(--ink); margin: 18px 0 10px; padding-bottom: 7px; border-bottom: 1px solid var(--line); }
+body.odoo-ui .print-button { background: var(--brand); border: 1px solid var(--brand); border-radius: var(--r-sm); color: #fff; padding: 8px 16px; font-size: 13px; font-weight: 600; }
+body.odoo-ui .print-button:hover { background: var(--brand-h); }
+body.odoo-ui .arch-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+body.odoo-ui .arch-chips .btn-default { background: var(--panel); border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 8px 12px; margin: 0; display: inline-flex; align-items: center; gap: 6px; }
+body.odoo-ui .arch-edit-link { display: inline-flex; align-items: center; gap: 8px; background: var(--brand-soft); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px 14px; color: var(--brand); font-weight: 700; text-decoration: none; }
 
 /* صناديق النماذج */
-body.sidebar-mini .form-block, .arch .form-block { border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; margin-bottom: 16px; background: var(--panel-2); }
-body.sidebar-mini .form-block-title { font-weight: 800; font-size: 12.5px; color: var(--ink-2); margin-bottom: 10px; }
-body.sidebar-mini .form-hint, .arch .form-hint { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
-body.sidebar-mini .form-control-file { display: block; width: 100%; padding: 10px 12px; border: 1px dashed var(--line-2); border-radius: var(--r-sm); background: var(--panel); }
+body.odoo-ui .form-block, .arch .form-block { border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; margin-bottom: 16px; background: var(--panel-2); }
+body.odoo-ui .form-block-title { font-weight: 800; font-size: 12.5px; color: var(--ink-2); margin-bottom: 10px; }
+body.odoo-ui .form-hint, .arch .form-hint { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
+body.odoo-ui .form-control-file { display: block; width: 100%; padding: 10px 12px; border: 1px dashed var(--line-2); border-radius: var(--r-sm); background: var(--panel); }
 
 /* قوائم اختيار الموظفين */
-body.sidebar-mini .bootstrap-duallistbox-container, .arch .bootstrap-duallistbox-container { margin-bottom: 12px; }
-body.sidebar-mini .bootstrap-duallistbox-container .box1, body.sidebar-mini .bootstrap-duallistbox-container .box2 { width: 49%; float: right; }
-body.sidebar-mini .bootstrap-duallistbox-container select.form-control { height: 220px; }
-body.sidebar-mini .bootstrap-duallistbox-container .btn-group { width: 100%; display: flex; }
-body.sidebar-mini .bootstrap-duallistbox-container .btn-group .btn { flex: 1; }
-body.sidebar-mini .bootstrap-duallistbox-container .info { font-size: 12px; color: var(--muted); }
+body.odoo-ui .bootstrap-duallistbox-container, .arch .bootstrap-duallistbox-container { margin-bottom: 12px; }
+body.odoo-ui .bootstrap-duallistbox-container .box1, body.odoo-ui .bootstrap-duallistbox-container .box2 { width: 49%; float: right; }
+body.odoo-ui .bootstrap-duallistbox-container select.form-control { height: 220px; }
+body.odoo-ui .bootstrap-duallistbox-container .btn-group { width: 100%; display: flex; }
+body.odoo-ui .bootstrap-duallistbox-container .btn-group .btn { flex: 1; }
+body.odoo-ui .bootstrap-duallistbox-container .info { font-size: 12px; color: var(--muted); }
 
 /* DataTables */
-body.sidebar-mini .dataTables_wrapper, .arch .dataTables_wrapper { direction: rtl; }
-body.sidebar-mini .dataTables_wrapper .dataTables_filter input,
-body.sidebar-mini .dataTables_wrapper .dataTables_length select { border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 6px 10px; }
-body.sidebar-mini .page-item.active .page-link, .arch .page-item.active .page-link { background: var(--brand); border-color: var(--brand); color: #fff; }
-body.sidebar-mini .dt-buttons .btn, body.sidebar-mini .dt-button { background: var(--panel-2); border: 1px solid var(--line-2); color: var(--ink-2); }
+body.odoo-ui .dataTables_wrapper, .arch .dataTables_wrapper { direction: rtl; }
+body.odoo-ui .dataTables_wrapper .dataTables_filter input,
+body.odoo-ui .dataTables_wrapper .dataTables_length select { border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 6px 10px; }
+body.odoo-ui .page-item.active .page-link, .arch .page-item.active .page-link { background: var(--brand); border-color: var(--brand); color: #fff; }
+body.odoo-ui .dt-buttons .btn, body.odoo-ui .dt-button { background: var(--panel-2); border: 1px solid var(--line-2); color: var(--ink-2); }
 
 @media (max-width: 768px) {
-  body.sidebar-mini .content-header { padding: 0 0 10px; }
-  body.sidebar-mini .card-body, .arch .card-body { padding: 14px; }
+  body.odoo-ui .content-header { padding: 0 0 10px; }
+  body.odoo-ui .card-body, .arch .card-body { padding: 14px; }
 }
+
+/* مكونات صفحة تفاصيل القرار */
+.arch-chip-list{display:inline-flex;flex-wrap:wrap;gap:4px}
+.arch-doc-img{display:block;width:100%;max-height:520px;object-fit:contain;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel-2)}
+.arch-thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.arch-thumbs img{width:64px;height:64px;object-fit:cover;border:1px solid var(--line);border-radius:var(--r-sm);cursor:pointer}
+.arch-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:6px}
+.arch-kv>div{background:var(--panel-2);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.arch-kv span{font-size:12px;color:var(--muted)}
+.arch-kv b{font-size:14px;color:var(--ink)}
+.arch-note{background:var(--panel-2);border:1px solid var(--line);border-radius:var(--r-sm);padding:12px 14px;color:var(--ink-2);line-height:1.8;margin:0}
+.arch-chips .pill a{color:var(--bad);text-decoration:none;margin-inline-start:6px;font-weight:800}
+
+/* ضبط قوائم اختيار الموظفين ونموذج التسجيل */
+body.odoo-ui .form-group{margin-bottom:14px;width:100%}
+body.odoo-ui textarea.form-control{width:100%;min-height:90px}
+body.odoo-ui .bootstrap-duallistbox-container{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;margin-bottom:6px}
+body.odoo-ui .bootstrap-duallistbox-container .box1,
+body.odoo-ui .bootstrap-duallistbox-container .box2{width:auto;flex:1 1 44%;float:none;min-width:220px}
+body.odoo-ui .bootstrap-duallistbox-container .box1::after,
+body.odoo-ui .bootstrap-duallistbox-container .box2::after{content:"";display:block;clear:both}
+body.odoo-ui .bootstrap-duallistbox-container select.form-control{width:100%!important;height:200px}
+body.odoo-ui .bootstrap-duallistbox-container .btn-group{width:100%;display:flex;gap:8px;margin-top:6px}
+body.odoo-ui .bootstrap-duallistbox-container .btn-group .btn{flex:1}
+body.odoo-ui .bootstrap-duallistbox-container .info{margin:4px 0}
+body.odoo-ui .bootstrap-duallistbox-container .filter{width:100%;margin:4px 0}
+
+/* صف مفاتيح التأثيرات ونمط حقول التاريخ */
+body.odoo-ui .row.center .form-group{width:auto;margin:0;flex:0 0 auto}
+body.odoo-ui .row.center .custom-control{margin:0;min-width:170px}
+body.odoo-ui .input-group{display:flex;align-items:stretch;width:100%}
+body.odoo-ui .input-group>.form-control{flex:1 1 auto;width:1%;min-width:0}
+body.odoo-ui .input-group-append,.body.odoo-ui .input-group-prepend{display:flex}
+body.odoo-ui .input-group-text{display:flex;align-items:center;padding:0 10px;background:var(--panel-2);border:1px solid var(--line-2);border-radius:var(--r-sm) 0 0 var(--r-sm)}
+
+/* تخطيط قوائم الاختيار المزدوجة (إصلاح نهائي) */
+body.odoo-ui .bootstrap-duallistbox-container{display:block;overflow:hidden;width:100%}
+body.odoo-ui .bootstrap-duallistbox-container .box1,
+body.odoo-ui .bootstrap-duallistbox-container .box2{float:right;width:48%;min-width:0;flex:none}
+body.odoo-ui .bootstrap-duallistbox-container .btn-group{width:100%;display:flex;clear:both;margin:8px 0}
+body.odoo-ui .bootstrap-duallistbox-container select.form-control{height:180px!important;width:100%!important;overflow-y:auto}
+body.odoo-ui .bootstrap-duallistbox-container .info{clear:both}
+
+/* قوائم اختيار متعددة بسيطة */
+body.odoo-ui .arch-multiselect{padding:6px 8px;line-height:1.6}
+body.odoo-ui .arch-multiselect option{padding:4px 6px;border-radius:4px}
+body.odoo-ui .arch-multiselect option:checked{background:var(--brand-soft);color:var(--brand)}
+
+/* ضمانات تخطيط عامة لصفحات الأرشيف */
+.row{flex-wrap:wrap !important}
+.form-group{display:block !important}
+.form-group>label{display:block !important;order:-1}
+select.arch-multiselect{height:auto !important;min-height:0 !important;overflow-y:auto !important;background:var(--panel) !important;border:1px solid var(--line-2) !important;border-radius:var(--r-sm) !important}

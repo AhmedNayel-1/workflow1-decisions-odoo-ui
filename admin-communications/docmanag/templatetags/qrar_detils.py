@@ -50,34 +50,17 @@ register = template.Library()
 
 @register.simple_tag
 def get_qrar_detils(id):
+    from django.utils.html import escape
     qrar_details = OrderDetails.objects.filter(id=id)
-
-    # إنشاء الجدول الداخلي
-    rows = ""
+    chips = []
     for i in qrar_details:
-        d1x = i.date1.strftime("%Y/%m/%d") if i.date1 else ""
-        last_drgax = i.last_drga.strftime("%Y/%m/%d") if i.last_drga else ""
-
-        rows += f"""
-        <tr>
-            <td style="width: 20%; padding: 2px;">{i.emp_name}</td>
-            <td style="width: 10%; padding: 2px;">{i.emptid}</td>
-            <td style="width: 25%; padding: 2px;">{i.job_name}</td>
-            <td style="width: 15%; padding: 2px;">{last_drgax}</td>
-            <td style="width: 15%; padding: 2px;">{d1x}</td>
-        </tr>
-        """
-
-    inner_table = f"""
-    <table style="width:100%; border-collapse: collapse; font-size: 12px; text-align: center;" border="1">
-        
-        <tbody>
-            {rows}
-        </tbody>
-    </table>
-    """
-
-    return mark_safe(inner_table)
+        name = (i.emp_name or "").strip() or str(i.emptid or "")
+        job = (i.job_name or "").strip()
+        tip = " - ".join(x for x in [name, job, str(i.emptid or "")] if x)
+        chips.append('<span class="pill" title="%s">%s</span>' % (escape(tip), escape(name)))
+    if not chips:
+        return mark_safe('<span class="muted">—</span>')
+    return mark_safe('<span class="arch-chip-list">' + "".join(chips) + '</span>')
 
 
 
