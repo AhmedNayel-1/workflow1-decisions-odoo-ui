@@ -151,9 +151,9 @@
 
                   {% if request.user.is_superuser %}
                   <td class="no-print">
-                    <a href="{% url 'docmanag:delet' item.id %}" class="btn btn-outline-danger btn-action" onclick="return confirm('هل تريد حذف القرار؟')">
+                    <form method="post" action="{% url 'docmanag:delet' item.id %}" style="display:inline" onsubmit="return confirm('هل تريد حذف القرار؟')">{% csrf_token %}<button type="submit" class="btn btn-outline-danger btn-action">
                       <i class="fas fa-trash-alt"></i>
-                    </a>
+                    </button></form>
                   </td>
                   <td class="no-print">
                     <a href="{% url 'docmanag:edit' item.id %}" class="btn btn-outline-warning btn-action" target="_blank">

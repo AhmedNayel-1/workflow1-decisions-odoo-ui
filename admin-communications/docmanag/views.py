@@ -15,6 +15,26 @@ from django.shortcuts import render
 from .forms import OrdersPostForm,EmpReserversForm
 from datetime import datetime ,date
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
+from django.contrib import messages
+
+
+def _is_archive_admin(user):
+    return bool(user.is_authenticated and (user.is_staff or user.is_superuser or getattr(user, 'is_system_admin', False)))
+
+
+def archive_admin_required(view):
+    from functools import wraps
+
+    @wraps(view)
+    @login_required
+    def wrapper(request, *args, **kwargs):
+        if not _is_archive_admin(request.user):
+            raise PermissionDenied
+        return view(request, *args, **kwargs)
+    return wrapper
 from .filter import EventsFilter,Empqrarat_Filter
 from django.views.generic import TemplateView, View, DeleteView
 from django.core.exceptions import ObjectDoesNotExist , MultipleObjectsReturned
@@ -83,6 +103,7 @@ def update(self,emptid,id):
 
 
 
+@archive_admin_required
 def my_view(request, id):
     users_list= User.objects.all() 
     detailsdata=OrderDetails.objects.filter(id=id)
@@ -90,8 +111,9 @@ def my_view(request, id):
     instance = get_object_or_404(OrdersPost, id=id)
     form = OrdersPostForm(request.POST or None , instance=instance)
     if form.is_valid():
-          form.save(commit=False)
-          form.save()
+          with transaction.atomic():
+              form.save()
+              sync_order(id)
         #   us=request.POST.get('resevers') 
         #   if us  is not None :
         #     emp_users_list    = request.POST.getlist('resevers',None)  
@@ -310,8 +332,6 @@ def extract_text_between_madda(image_path):
         # دمج الأرقام والتواريخ في سلسلة واحدة (اختياري)
         numbers_string = ', '.join(numbers_found)
         dates_string = ', '.join(dates_found)
-        print(f"تم العثور على الأرقام: {numbers_string}")
-        print(f"تم العثور على التواريخ: {dates_string}")
 
         return relevant_text
     else:
@@ -352,7 +372,7 @@ def EventCreateView_new(request, id):
                 relevant_text = extract_text_between_madda(extracted_text)
                 order_note_1 = relevant_text
             except Exception as e:
-                print(f"Error processing image: {e}")
+                pass
                 order_note_1 = ""
         else:
             order_note_1 = ""
@@ -469,7 +489,6 @@ def extract_text_between_madda(text):
 
         # Join the dates found into a single string (optional step)
         dates_string = ', '.join(dates_found)
-        print(f"تم العثور على التواريخ: {dates_string}")
 
         return relevant_text
     else:
@@ -483,7 +502,6 @@ def EventCreateView_new_2(request, id):
     emp = VSearch.objects.all()
     resevers = EmpReservers.objects.all()
     users_list = User.objects.all()
-    print(QararKind)
     if request.method == 'POST':
         order_code = request.POST.get('order_code')
         order_date = request.POST['order_date']
@@ -512,7 +530,7 @@ def EventCreateView_new_2(request, id):
                 relevant_text = extract_text_between_madda(extracted_text)
                 order_note_1 = relevant_text
             except Exception as e:
-                print(f"Error processing image: {e}")
+                pass
                 order_note_1 = ""
         else:
             order_note_1 = ""
@@ -649,12 +667,16 @@ import sys
 
 
 
+@archive_admin_required
+@require_POST
 def destroy(request, id):
     orders = get_object_or_404(OrdersPost, id=id)
     _code = orders.order_code
-    orders.delete()
-    remove_order(id, _code)
-    return redirect('docmanag:data_filter')#, messages.success(request, 'Order was successfully deleted.', 'alert-success'))
+    with transaction.atomic():
+        orders.delete()
+        remove_order(id, _code)
+    messages.success(request, 'تم حذف القرار')
+    return redirect('docmanag:data_filter')
 
 @login_required
 def test(request):
@@ -910,6 +932,8 @@ def qrar_for_users_done(request):
 
 
 
+@login_required
+@require_POST
 def done(requset,id):
     #a = get_object_or_404 (EmpReservers, id=id,user_re=requset.user)
     a=get_object_or_404(EmpReservers, id=id,user_re=requset.user)
@@ -1051,7 +1075,6 @@ def Reservers_add(request,id):
            u_id = request.POST.get('emp_in') 
            #re=User.objects.filter(pk=u_id)
            user = User.objects.get(id=u_id)
-           print(user)
            obj4=EmpReservers.objects.create(user_re_id=u_id,reserver_name=user.first_name,reserved_data=datetime.now(),id=OrdersPost.objects.get(id=obj.id))
            sync_order(obj.id)
            return redirect('docmanag:get_qrar_detils', id=id)
@@ -1092,17 +1115,18 @@ def lookups_search(request):
 
 
 
+@archive_admin_required
 def up_file(request):
-    if  request.method == "POST":
-                    myfile            = request.FILES.getlist("uploadfiles")
-                    emp               = request.POST['emp']
-                    #uploadfile_record
-                    for f in myfile:
-                     obj5=uploadfile.objects.create(order=123,files=f)  
-    print(request)              
+    if request.method == "POST":
+        order_id = request.POST.get('order_id')
+        order = OrdersPost.objects.filter(id=order_id).first() if order_id and str(order_id).isdigit() else None
+        if order is None:
+            messages.error(request, 'اختر القرار أولا قبل رفع الملفات')
+            return redirect("/archive/lookups_search")
+        for f in request.FILES.getlist("uploadfiles"):
+            uploadfile.objects.create(order=order, files=f)
+        messages.success(request, 'تم رفع الملفات')
     return redirect("/archive/lookups_search")
-
-
 
 
 def detils_user(request,id):
@@ -1169,6 +1193,7 @@ from .models import Employee
 
 
 
+@archive_admin_required
 def edit_order_note(request, id):
     if request.method == 'POST':
         order_note = request.POST.get('order_note')
@@ -1179,6 +1204,7 @@ def edit_order_note(request, id):
         # تعديل حقل order_note_1
         order.order_note_1 = order_note
         order.save()
+        sync_order(id)
         
         # إعادة توجيه المستخدم بعد الحفظ
         return redirect('docmanag:get_qrar_detils', id)  # أو اسم ال URL الخاص بالعرض الذي تريد العودة إليه

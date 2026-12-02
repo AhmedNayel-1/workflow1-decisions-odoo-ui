@@ -105,7 +105,7 @@
                 {% else %}
                 <td>-------</td>
                 {% endif %}
-                <td><a href="{% url 'docmanag:delet' item.id %}" class="btn ink-reaction btn-floating-action btn-danger" onclick="return confirm('هل تريد حذف القرار يا سماح؟')"><i class="md md-delete"> حذف</i> </a></td>
+                <td><form method="post" action="{% url 'docmanag:delet' item.id %}" style="display:inline" onsubmit="return confirm('هل تريد حذف القرار؟')">{% csrf_token %}<button type="submit" class="btn ink-reaction btn-floating-action btn-danger"><i class="md md-delete"> حذف</i> </button></form></td>
                 
                  <td><a href="{% url 'docmanag:get_qrar_detils' item.id %}" class="btn ink-reaction btn-floating-action btn-success" target="_blank"> تفاصيل</i> </a></td>
                  <td><a href="{% url 'docmanag:edit'   item.id  %} "class="btn ink-reaction btn-floating-action btn-warning" target="_blank" > تعديل</i> </a></td> 

@@ -111,7 +111,7 @@
                 {%if item.done == 1%}
                 <td><i class="fas fa-check fa-2x icon-success pr-2"></i></td>
                 {% else %}
-                <td><a class="btn btn-warning" href="{% url 'docmanag:done'  item.id %}">استلم </a> </td>
+                <td><form method="post" action="{% url 'docmanag:done' item.id %}" style="display:inline" onsubmit="return confirm('تأكيد استلام القرار؟')">{% csrf_token %}<button type="submit" class="btn btn-warning">استلم </button></form> </td>
                 {% endif %}
                 </td>
                 <td class="no-print"><a href="{% url 'docmanag:order_details' item.id %}" class="btn btn-success btn-sm" target="_blank">تفاصيل</a></td>

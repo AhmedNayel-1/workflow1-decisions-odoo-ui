@@ -112,7 +112,7 @@
                
                 
                 </td>
-                 <td><a class="btn btn-warning" href="{% url 'docmanag:done'  item.id %}">استلام</a> </td>
+                 <td><form method="post" action="{% url 'docmanag:done' item.id %}" style="display:inline" onsubmit="return confirm('تأكيد استلام القرار؟')">{% csrf_token %}<button type="submit" class="btn btn-warning">استلام</button></form> </td>
                 </td>
                 <td class="no-print"><a href="{% url 'docmanag:order_details' item.id %}" class="btn btn-success btn-sm" target="_blank">تفاصيل</a></td>
                 <td>
