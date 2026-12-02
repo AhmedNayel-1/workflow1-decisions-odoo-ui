@@ -5,7 +5,6 @@
 {% block body_class %} sidebar-mini sidebar-collapse {% endblock body_class %}
 
 {% block stylesheets %}
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700&display=fallback">
   <link rel="stylesheet" href="/static/assets/plugins/fontawesome-free/css/all.min.css">
   <link rel="stylesheet" href="/static/assets/plugins/daterangepicker/daterangepicker.css">
   <link rel="stylesheet" href="/static/assets/plugins/icheck-bootstrap/icheck-bootstrap.min.css">
@@ -14,9 +13,7 @@
   <link rel="stylesheet" href="/static/assets/plugins/select2/css/select2.min.css">
   <link rel="stylesheet" href="/static/assets/plugins/select2-bootstrap4-theme/select2-bootstrap4.min.css">
   <link rel="stylesheet" href="/static/assets/plugins/bootstrap4-duallistbox/bootstrap-duallistbox.min.css">
-  <link rel="stylesheet" href="/static/assets/css/adminlte.min.css">
   <!-- Optional: Add RTL support if needed -->
-  <link rel="stylesheet" href="/static/assets/plugins/bootstrap-rtl\css\bootstrap.min.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
 
@@ -25,7 +22,7 @@
 {% block content %}    
 
   <!-- Content Wrapper. Contains page content -->
-  <div class="content-wrapper">
+  <div data-no-pg class="arch content-wrapper">
     <!-- Content Header (Page header) -->
     <section class="content-header">
       <div class="container-fluid">
@@ -239,9 +236,7 @@
     <!-- Bootstrap Switch -->
     <script src="/static/assets/plugins/bootstrap-switch/js/bootstrap-switch.min.js"></script>
     <!-- AdminLTE App -->
-    <script src="/static/assets/js/adminlte.min.js"></script>
     <!-- AdminLTE for demo purposes -->
-    <script src="/static/assets/js/demo.js"></script>
     <!-- Page script -->
     <script>
         $(function () {

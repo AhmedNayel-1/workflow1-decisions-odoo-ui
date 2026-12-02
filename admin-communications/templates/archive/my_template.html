@@ -9,7 +9,6 @@
 {% block stylesheets %}
 
   <!-- Google Font: Source Sans Pro -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700&display=fallback">
   <!-- Font Awesome -->
   <link rel="stylesheet" href="/static/assets/plugins/fontawesome-free/css/all.min.css">
   <!-- daterange picker -->
@@ -26,14 +25,12 @@
   <!-- Bootstrap4 Duallistbox -->
   <link rel="stylesheet" href="/static/assets/plugins/bootstrap4-duallistbox/bootstrap-duallistbox.min.css">
   <!-- Theme style -->
-  <link rel="stylesheet" href="/static/assets/css/adminlte.min.css">
-
-{% endblock stylesheets %}
+  {% endblock stylesheets %}
 
 {% block content %}    
 
   <!-- Content Wrapper. Contains page content -->
-  <div class="content-wrapper">
+  <div data-no-pg class="arch content-wrapper">
     <!-- Content Header (Page header) -->
     <section class="content-header">
       <div class="container-fluid">
@@ -354,9 +351,7 @@
   <!-- Bootstrap Switch -->
   <script src="/static/assets/plugins/bootstrap-switch/js/bootstrap-switch.min.js"></script>
   <!-- AdminLTE App -->
-  <script src="/static/assets/js/adminlte.min.js"></script>
   <!-- AdminLTE for demo purposes -->
-  <script src="/static/assets/js/demo.js"></script>
   <!-- Page script -->
   <script>
     $(function () {

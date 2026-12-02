@@ -2,8 +2,10 @@
 # أمر التشغيل على Render: هجرة القاعدة، ثم بيانات العرض إن كانت فارغة، ثم الخادم.
 set -e
 if [ -n "$DATABASE_URL" ]; then
-  # PostgreSQL: جداول الأرشيف غير المُدارة لازم تنشأ قبل هجرة docmanag 0008
-  python manage.py migrate docmanag 0007 --noinput
+  # PostgreSQL: جداول الأرشيف غير المُدارة لازم تنشأ قبل هجرة docmanag 0008 (في قاعدة جديدة فقط، بدون رجوع للخلف)
+  if ! python manage.py shell -c "import sys; from django.db import connection as c; sys.exit(0 if 'docmanag_qararkinds' in c.introspection.table_names() else 1)"; then
+    python manage.py migrate docmanag 0007 --noinput
+  fi
   python manage.py create_unmanaged_tables
 fi
 python manage.py migrate --noinput

@@ -1,0 +1,32 @@
+/* مظهر أرشيف القرارات: نفس تصميم الاتصالات الإدارية (الشريط العلوي والألوان والخط) */
+.ar-dd{position:relative;display:inline-block}
+.ar-dd>summary{list-style:none;cursor:pointer}
+.ar-dd>summary::-webkit-details-marker{display:none}
+.ar-dd>summary::after{content:"";display:inline-block;margin-inline-start:6px;border:4px solid transparent;border-top-color:currentColor;vertical-align:-2px}
+.ar-dd-list{position:absolute;top:100%;inset-inline-start:0;min-width:230px;background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:var(--sh-2);padding:4px 0;z-index:120}
+.ar-dd-list a{display:block;padding:8px 14px;color:var(--ink);text-decoration:none;font-size:14px}
+.ar-dd-list a:hover{background:var(--brand-soft);color:var(--brand)}
+.arch{font-family:inherit;color:var(--ink);font-size:14px}
+.arch.content-wrapper,.content-wrapper.arch{margin:0!important;min-height:0!important;background:transparent!important;padding:0}
+.arch .content-header{padding:10px 0}
+.arch .content-header h1,.arch .content-header h4{font-size:20px;font-weight:700;color:var(--ink);margin:0}
+.arch .card{border:1px solid var(--line-2);border-radius:6px;box-shadow:none;background:#fff;margin-bottom:14px}
+.arch .card-header{background:#fff;border-bottom:1px solid var(--line-2);padding:10px 16px}
+.arch .card-title{font-size:15px;font-weight:700;color:var(--ink)}
+.arch .card-primary:not(.card-outline)>.card-header,.arch .bg-primary,.arch .btn-primary,.arch .btn-info{background-color:var(--brand)!important;border-color:var(--brand)!important;color:#fff!important}
+.arch .btn-primary:hover,.arch .btn-info:hover{background-color:var(--brand-h)!important}
+.arch .card-primary.card-outline{border-top:3px solid var(--brand)}
+.arch a{color:var(--brand)}
+.arch .btn{border-radius:4px}
+.arch .form-control{border-radius:4px;border-color:var(--line);font-family:inherit}
+.arch .form-control:focus{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand-soft)}
+.arch .table thead th{background:var(--panel-2);border-bottom:1px solid var(--line);color:var(--ink-2);font-weight:700}
+.arch .table td,.arch .table th{border-top:1px solid var(--line-2)}
+.arch .small-box,.arch .info-box{border-radius:6px;box-shadow:none;border:1px solid var(--line-2)}
+.arch .small-box.bg-info,.arch .small-box.bg-success,.arch .small-box.bg-warning,.arch .small-box.bg-danger{background:#fff!important;color:var(--ink)!important}
+.arch .small-box .inner h3{color:var(--brand)}
+.arch .small-box .small-box-footer{background:var(--brand-soft)!important;color:var(--brand)!important}
+.arch .page-item.active .page-link{background:var(--brand);border-color:var(--brand)}
+.arch .dataTables_wrapper{direction:rtl}
+.arch .badge-info,.arch .badge-primary{background:var(--brand)}
+@media(max-width:768px){.arch .content-header{padding:8px 0}}

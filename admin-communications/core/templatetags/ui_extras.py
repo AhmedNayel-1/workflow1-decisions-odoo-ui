@@ -208,6 +208,8 @@ def nav_app(context):
     request = context.get("request")
     if request is None:
         return "full"
+    if request.path.startswith("/archive/"):
+        return "archive"
     m = getattr(request, "resolver_match", None)
     if m and m.app_name == "followup":
         from core.modules import user_module_keys

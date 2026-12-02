@@ -1,0 +1,31 @@
+{% load ui_extras %}
+<button type="button" class="mobile-menu-toggle" data-nav-toggle aria-expanded="false" aria-controls="od-main-nav" aria-label="فتح القائمة">{% icon 'menu' %}</button>
+<a class="ox-apps-btn" href="{% url 'core:apps' %}" aria-label="كل التطبيقات" title="كل التطبيقات">{% icon 'grid' %}</a>
+<a class="ox-brand" href="/archive/"><span class="ox-brand-logo" aria-hidden="true"></span><span>أرشيف القرارات</span></a>
+<nav class="ox-menus" id="od-main-nav" aria-label="القوائم">
+  <a class="ox-menu-btn" href="/archive/">لوحة التحكم</a>
+  <a class="ox-menu-btn" href="{% url 'docmanag:order-event' %}">التقويم</a>
+  <details class="ar-dd"><summary class="ox-menu-btn">القرارات</summary><div class="ar-dd-list">
+      {% if request.user.is_staff or request.user.is_superuser %}<a href="{% url 'docmanag:order_entry' id=2 %}">تسجيل قرار جديد (قطاع 2)</a>
+      <a href="{% url 'docmanag:order_entry2' id=1 %}">تسجيل قرار جديد (قطاع 1)</a>{% endif %}
+      <a href="{% url 'docmanag:all_orders' %}">كل القرارات</a>
+      <a href="/archive/ordersearch">بحث في القرارات</a>
+      <a href="/archive/datafilter">تصفية القرارات</a>
+      <a href="/archive/empfilter">قرارات الموظفين</a>
+      <a href="{% url 'docmanag:delivery_report' %}">تقرير التسليم</a>
+    </div></details>
+  <details class="ar-dd"><summary class="ox-menu-btn">قراراتي</summary><div class="ar-dd-list">
+      <a href="{% url 'docmanag:all_orders_user' %}">كل قراراتي</a>
+      <a href="{% url 'docmanag:notdone' %}">لم تُستلم بعد</a>
+      <a href="{% url 'docmanag:qrardone' %}">المستلمة</a>
+    </div></details>
+  <details class="ar-dd"><summary class="ox-menu-btn">التقارير</summary><div class="ar-dd-list">
+      <a href="/archive/hr/dashboard/">لوحة الموارد البشرية</a>
+      <a href="/archive/hr/reports/order">تقرير القرارات</a>
+      <a href="/archive/hr/performance/">تقييم الأداء</a>
+      <a href="/archive/hr/parallel-scores/">الدرجات المتوازية</a>
+      <a href="/archive/hr/budget-report/">تقرير الموازنة</a>
+      <a href="/archive/hr/top-management-report/">تقرير الإدارة العليا</a>
+      <a href="/archive/date_calc">حاسبة التواريخ</a>
+    </div></details>
+</nav>
