@@ -75,3 +75,35 @@ body.odoo-ui.modal-open{overflow:hidden}
 /* أزرار الحذف والاستلام بعد تحويلها لنماذج POST: نفس شكل الرابط الأصلي */
 .arch form[action*="/delet/"] button[type=submit],.arch form[action*="/done/"] button[type=submit]{background:#fff;color:#444;border:1px solid var(--line);padding:6px 12px;border-radius:4px;font-weight:400}
 .arch form[action*="/delet/"] button[type=submit]:hover,.arch form[action*="/done/"] button[type=submit]:hover{background:#f6f7f9}
+
+/* ===== تحسين شاشات الأرشيف (نفس الألوان والأيقونات) ===== */
+.arch .card{border-radius:10px;box-shadow:0 1px 3px rgba(16,24,40,.06)}
+.arch .card-header{padding:12px 16px}
+.arch .card-body .row>[class*="col-"]{padding-inline:8px;margin-bottom:10px}
+.arch .card-body .form-control,.arch .card-body select.form-control,.arch .card-body input[type=text],.arch .card-body input[type=date],.arch .card-body input[type=number],.arch .card-body select{width:100%;min-height:36px;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background-color:#fff;font-family:inherit}
+.arch .card-body .form-control:focus,.arch .card-body select:focus{outline:0;border-color:var(--brand);box-shadow:0 0 0 2px var(--brand-soft)}
+.arch .card-body label{display:block;font-size:13px;margin-bottom:4px}
+.arch .dataTables_wrapper .dataTables_filter input,.arch .dataTables_wrapper .dataTables_length select{border:1px solid var(--line);border-radius:8px;padding:5px 10px;min-height:34px;margin-inline:6px;background:#fff;font-family:inherit}
+.arch .dataTables_wrapper .dataTables_filter,.arch .dataTables_wrapper .dataTables_length{margin-bottom:10px}
+.arch .dataTables_wrapper .dt-buttons{margin-bottom:10px}
+.arch .dataTables_wrapper .dt-buttons .btn,.arch .dataTables_wrapper button.dt-button{background:#fff!important;border:1px solid #dfe3ea!important;border-radius:8px!important;color:#344054!important;font-size:12.5px;font-weight:600;padding:6px 12px;margin-inline-start:6px;box-shadow:none}
+.arch .dataTables_wrapper .dt-buttons .btn:hover{background:#f6f8fb!important}
+.arch table.dataTable thead th,.arch table.table thead th{background:#f8fafc;color:#6b7280;font-size:12.5px;font-weight:700;white-space:nowrap;border-bottom:1px solid #e8ebf0!important}
+.arch table.dataTable tbody td,.arch table.table tbody td{vertical-align:middle;font-size:13.5px;padding:9px 12px}
+.arch table.dataTable tbody tr:hover td{background:#f6f8fc}
+.arch .dataTables_wrapper .dataTables_info{font-size:12.5px;color:#6b7280;padding-top:12px}
+.arch .dataTables_wrapper .dataTables_paginate{padding-top:8px}
+.arch .dataTables_wrapper .paginate_button{border-radius:8px!important;margin-inline:2px;padding:4px 10px!important}
+.arch .dataTables_wrapper .paginate_button.current{background:var(--brand)!important;border-color:var(--brand)!important;color:#fff!important}
+.arch .table-responsive{overflow-x:auto}
+.arch .btn{border-radius:8px}
+.arch .btn-outline-secondary,.arch .btn-default{border-color:#dfe3ea}
+.arch .dataTables_wrapper select,.arch .dataTables_wrapper .dataTables_filter input{width:auto!important;display:inline-block}
+.arch .dataTables_wrapper .dataTables_length label,.arch .dataTables_wrapper .dataTables_filter label{white-space:nowrap;display:inline-flex;align-items:center;margin:0;font-weight:600}
+.arch .dataTables_wrapper .dataTables_filter{float:left;text-align:left}
+.arch .dataTables_wrapper .dataTables_length{float:right}
+.arch .dataTables_wrapper .dt-buttons{float:right;margin-inline-start:12px}
+.arch .dataTables_wrapper::after{content:"";display:block;clear:both}
+.arch .dataTables_wrapper table.dataTable{clear:both}
+.arch input[type=checkbox]{width:18px!important;height:18px!important;min-height:0!important;accent-color:var(--brand)}
+.arch .row.center>*{display:flex;align-items:center;gap:6px}
