@@ -166,3 +166,31 @@ body.odoo-ui .arch-multiselect option:checked{background:var(--brand-soft);color
 .form-group{display:block !important}
 .form-group>label{display:block !important;order:-1}
 select.arch-multiselect{height:auto !important;min-height:0 !important;overflow-y:auto !important;background:var(--panel) !important;border:1px solid var(--line-2) !important;border-radius:var(--r-sm) !important}
+
+body.odoo-ui .loading-overlay{position:fixed;inset:0;background:rgba(255,255,255,.55);z-index:2000;align-items:center;justify-content:center}
+body.odoo-ui .tbl.arch-sub{margin:0;font-size:12px}
+body.odoo-ui .select2-container .select2-selection--single,body.odoo-ui .select2-container .select2-selection--multiple{border:1px solid var(--line-2);border-radius:var(--r-sm);min-height:36px}
+
+body.odoo-ui .modal.fade:not(.show){display:none !important}
+body.odoo-ui .modal{position:fixed;inset:0;z-index:1055;background:transparent;overflow-y:auto;width:100%;height:100%;opacity:1}
+body.odoo-ui .modal.fade:not(.show){opacity:0}
+body.odoo-ui .modal-dialog{margin:30px auto;max-width:800px;position:relative}
+body.odoo-ui .modal-xl{max-width:1140px}
+body.odoo-ui .modal-content{background:var(--panel);position:relative;display:flex;flex-direction:column}
+body.odoo-ui .modal-header{display:flex;justify-content:space-between;align-items:center}
+body.odoo-ui .modal-header .close{background:none;border:0;font-size:22px;cursor:pointer;width:auto;height:auto}
+body.odoo-ui .modal-backdrop{position:fixed;inset:0;background:#000;z-index:1050}
+body.odoo-ui .modal-backdrop.show{opacity:.45}
+body.odoo-ui .modal{max-height:none;border:0;border-radius:0;box-shadow:none;animation:none;display:block}
+body.odoo-ui .modal.fade:not(.show){display:none !important}
+body.odoo-ui .select2-container{width:100% !important}
+
+/* التقويم */
+body.odoo-ui .arch-cal{direction:ltr;font-family:inherit}
+body.odoo-ui .arch-cal .fc-toolbar{direction:ltr;margin-bottom:14px}
+body.odoo-ui .arch-cal .fc-toolbar h2{font-size:18px;font-weight:700}
+body.odoo-ui .arch-cal .fc-button{background:var(--panel);border:1px solid var(--line-2);border-radius:var(--r-sm);color:var(--ink);text-shadow:none;box-shadow:none;height:auto;padding:6px 12px;font-family:inherit}
+body.odoo-ui .arch-cal .fc-state-active,body.odoo-ui .arch-cal .fc-state-down{background:var(--brand);color:#fff;border-color:var(--brand)}
+body.odoo-ui .arch-cal .fc-today{background:var(--brand-soft)}
+body.odoo-ui .arch-cal .fc-event{border-radius:6px;padding:2px 4px;font-size:12px;border:0}
+body.odoo-ui .arch-cal th{text-align:center;background:var(--panel-2);padding:8px 0}

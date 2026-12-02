@@ -1246,9 +1246,7 @@ def orders_page(request):
 
 @require_GET
 def get_qrar_details_ajax(request, id):
-    print(f"Fetching details for order_code: {id}")  # التحقق من order_code
     details_html = get_qrar_detils(id)
-    print(f"Details HTML: {details_html}")  # التحقق من التفاصيل
     return JsonResponse({'details_html': details_html})
 
 @require_GET
