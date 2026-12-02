@@ -1,38 +1,137 @@
 {% extends "archive/layouts/base.html" %}
-{% block title %}قرارات المستخدم{% endblock %}
+{% load qrar_detils %}
+{% block title %}سجل القرارات{% endblock %} 
 
-{% block content %}
-<div class="page-h">
-  <div><h2>كل القرارات الخاصة بـ {{ request.user.username }}</h2><p>{{ detils_user|length }} قرار</p></div>
-</div>
+<!-- Element injected in the BODY element -->
+{% block body_class %} sidebar-mini sidebar-collapse  {% endblock body_class %}
 
-<section class="panel">
-  <div class="panel-h"><h3>القائمة <span class="cnt">{{ detils_user|length }}</span></h3></div>
-  <div class="tbl-wrap">
-    <table id="table_id" class="tbl">
-      <thead><tr><th>رقم القرار</th><th>نوع القرار</th><th>تاريخ القرار</th></tr></thead>
-      <tbody>
-      {% for item in detils_user %}
-        <tr>
-          <td>{{ item.order_code }}/{{ item.order_date|date:"Y" }}</td>
-          <td>{{ item.order_note_1 }}</td>
-          <td>{{ item.reserved_data|date:"Y/m/d" }}</td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
+<!-- Specific Page CSS goes HERE  -->
+{% block stylesheets %}
+
+  <!-- Google Font: Source Sans Pro -->
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="/static/assets/plugins/fontawesome-free/css/all.min.css">
+  <!-- pace-progress -->
+  <link rel="stylesheet" href="/static/assets/plugins/pace-progress/themes/black/pace-theme-flat-top.css">
+  <!-- adminlte-->
+  <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.10.19/js/jquery.dataTables.js"></script>
+{% endblock stylesheets %}
+
+{% block content %}  
+
+  <div data-no-pg class="arch content-wrapper" dir="rtl">
+    <!-- Content Header (Page header) -->
+    <section class="content-header">
+      <div class="container-fluid">
+        <div class="row mb-2">
+          <div class="col-sm-6">
+            <h4>كل القرارات الخاصه  ب{{ request.user.username }} </h4>
+          </div>
+          
+        </div>
+      </div><!-- /.container-fluid -->
+    </section>
+
+    <!-- Main content -->
+    <section class="content">
+
+      <!-- Default box -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">القائمة</h3>
+
+          <div class="card-tools">
+            <button type="button" class="btn btn-tool" data-card-widget="collapse" title="Collapse">
+              <i class="fas fa-minus"></i>
+            </button>
+            <button type="button" class="btn btn-tool" data-card-widget="remove" title="Remove">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+        </div>
+        <div class="card-body">
+          <table id="table_id" class="table table-bordered table-hover">
+                <thead>
+                    <tr>
+                        <th>رقم القرار</th>
+                        <th>نوع القرار</th>
+                        <th>تاريخ القرار</th>
+                        <th>تفاصيل</th>
+                        {% comment %} <th>تفاصيل</th>
+                        <th>تفاصيل</th> {% endcomment %}
+
+
+                    </tr>
+                </thead>
+                <tbody>
+                    {%for item in detils_user%}
+              <tr>
+                <td>{{item.order_code}}/{{item.order_date|date:" Y"}}</td>
+                <td>{{item.order_note_1}}</td>
+                <td>{{item.reserved_data|date:"Y/m/d"}}</td>
+               
+               
+              </tr>
+            {%endfor%}
+                </tbody>
+            </table>
+        </div>
+        <!-- /.card-body -->
+        
+        <!-- /.card-footer-->
+      </div>
+      <!-- /.card -->
+
+    </section>
+    <!-- /.content -->
   </div>
-</section>
+
+          <!-- /.modal-content -->
+        </div>
+        <!-- /.modal-dialog -->
+      </div>
+      <!-- /.modal -->
+</div>
 {% endblock content %}
 
+<!-- Specific Page JS goes HERE  -->
 {% block javascripts %}
-<script>
-  $(document).ready(function () {
-    if (!$.fn.dataTable) return;
-    $('#table_id').DataTable({
-      language: window.ARCH_DT, dom: 'B<"clear">lfrtip',
-      buttons: { name: 'primary', buttons: [{extend:'copy',text:'نسخ'},{extend:'csv',text:'CSV'},{extend:'excel',text:'Excel'},{extend:'pdf',text:'PDF'},{extend:'print',text:'طباعة'}] }
-    });
-  });
-</script>
+
+  <!-- jQuery -->
+  <script src="/static/assets/plugins/jquery/jquery.min.js"></script>
+  <!-- Bootstrap 4 -->
+  <script src="/static/assets/plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <!-- pace-progress -->
+  <script src="/static/assets/plugins/pace-progress/pace.min.js"></script>
+  <!-- AdminLTE App -->
+  <!-- AdminLTE for demo purposes -->
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
+  <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/v/dt/jszip-2.5.0/dt-1.10.18/af-2.3.0/b-1.5.2/b-colvis-1.5.2/b-flash-1.5.2/b-html5-1.5.2/b-print-1.5.2/cr-1.5.0/fh-3.1.4/r-2.2.2/datatables.min.css"/>
+  <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.36/pdfmake.min.js"></script>
+  <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.36/vfs_fonts.js"></script>
+  <script type="text/javascript" src="https://cdn.datatables.net/v/dt/jszip-2.5.0/dt-1.10.18/af-2.3.0/b-1.5.2/b-colvis-1.5.2/b-flash-1.5.2/b-html5-1.5.2/b-print-1.5.2/cr-1.5.0/fh-3.1.4/r-2.2.2/datatables.min.js"></script>
+  <!-- needed to use moment.js for our date sorting-->
+  <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.8.4/moment.min.js"></script>
+  <script type="text/javascript" src="https://cdn.datatables.net/plug-ins/1.10.19/sorting/datetime-moment.js"></script>
+
+
+
+  <!-- the second way to do it to integrate our buttons for export-->
+
+  <script>
+      $(document).ready( function () {
+
+      $.fn.dataTable.moment( 'MMM D, YYYY' );
+      $.fn.dataTable.moment( 'D-MMM-YY' );
+      $('#table_id').DataTable({language: window.ARCH_DT, 
+
+      dom: 'B<"clear">lfrtip',
+      buttons: {
+          name: 'primary',
+          buttons: [{extend:'copy',text:'نسخ'},{extend:'csv',text:'CSV'},{extend:'excel',text:'Excel'},{extend:'pdf',text:'PDF'},{extend:'print',text:'طباعة'}]
+
+          }}
+      );
+  } );
+  </script>
 {% endblock javascripts %}

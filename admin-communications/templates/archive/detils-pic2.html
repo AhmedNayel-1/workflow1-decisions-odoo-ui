@@ -1,179 +1,502 @@
 {% extends "archive/layouts/base.html" %}
-{% load qrar_detils %}
-{% block title %}تفاصيل القرار{% endblock %}
+
+{% block title %} تفاصيل القرار {% endblock %} 
+
+<!-- Element injected in the BODY element -->
+{% block body_class %} sidebar-mini sidebar-collapse {% endblock body_class %}
+
+<!-- Specific Page CSS goes HERE  -->
+{% block stylesheets %}
+
+  <!-- Google Font: Source Sans Pro -->
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="/static/assets/plugins/fontawesome-free/css/all.min.css">
+  <!-- Theme style -->
+  <style>
+    .product-image {
+      /* ... Your CSS properties for image positioning, overflow, etc. ... */
+      position: relative;
+      overflow: hidden;
+    }
+
+    .product-image:hover .elevatezoom-lens {
+      /* ... CSS for customizing lens appearance ... */
+      background-color: rgba(0, 0, 0, 0.5);
+      border: 2px solid #fff;
+      box-shadow: 0 0 5px rgba(0, 0, 0, 0.3);
+    }
+
+    .product-image:hover .elevatezoom-zoom-window {
+      /* ... CSS for customizing zoom window appearance ... */
+      background-color: #fff;
+      border: 1px solid #ddd;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+    }
+
+    .product-image .elevatezoom-zoom-pane {
+      /* ... CSS for customizing zoom pane appearance ... */
+      opacity: 1;
+      transition: opacity 0.3s ease-in-out;
+    }
+
+    .product-image .elevatezoom-zoom-pane:hover {
+      opacity: 0.8;
+    }
+  </style>
+  <style>
+    .print-button {
+        background-color: #007bff;
+        color: white;
+        padding: 10px 20px;
+        border: none;
+        cursor: pointer;
+        font-size: 16px;
+        border-radius: 5px;
+    }
+
+    .print-button:hover {
+        background-color: #0056b3;
+    }
+</style>
+<style>
+  .modal-dialog.modal-lg {
+    max-width: 90%; /* يمكنك تعديل القيمة حسب احتياجاتك */
+    margin: 30px auto; /* ضبط المسافة العلوية والسفلية */
+  }
+
+  .modal-content {
+    height: 80vh; /* يمكنك تعديل القيمة حسب احتياجاتك */
+    overflow-y: auto; /* السماح بالتمرير إذا كان المحتوى يتجاوز الارتفاع المحدد */
+  }
+</style>
+<style>
+  .btn-group-toggle label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px; /* تصغير حجم الخط */
+      padding: 8px 12px; /* تقليل المسافات داخل العناصر */
+      margin: 5px; /* تقليل المسافة بين العناصر */
+      border-radius: 5px; /* جعل الزوايا مدورة قليلاً */
+      box-shadow: 0 0 3px rgba(0,0,0,0.2); /* ظل خفيف حول العناصر */
+  }
+  .btn-group-toggle input {
+      display: none; /* إخفاء زر الراديو الفعلي */
+  }
+  .btn-group-toggle .fa-circle {
+      font-size: 16px; /* تصغير حجم الأيقونة */
+  }
+  .btn-group-toggle .text-green {
+      color: #28a745; /* الأخضر */
+  }
+  .btn-group-toggle .text-red {
+      color: #dc3545; /* الأحمر */
+  }
+  .btn-group-toggle .btn-default {
+      border: 1px solid #ddd;
+      background-color: #f8f9fa;
+  }
+  .btn-group-toggle .btn-default.active {
+      background-color: #eafaf1;
+      border-color: #28a745;
+  }
+  .btn-group-toggle .btn-default.active .fa-circle {
+      color: #28a745;
+  }
+</style>
+<style>
+  body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background-color: #f4f4f4;
+  }
+  .container {
+      background-color: #fff;
+      border-radius: 8px;
+      box-shadow: 0 0 8px rgba(0,0,0,0.1);
+      padding: 20px;
+      margin-bottom: 20px;
+  }
+  .section-title {
+      font-size: 18px;
+      margin-bottom: 15px;
+      color: #333;
+      border-bottom: 2px solid #007bff; /* خط أسفل العنوان */
+      padding-bottom: 5px;
+  }
+  .btn-group-toggle {
+      display: flex;
+      flex-wrap: wrap;
+  }
+  .btn-group-toggle label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px; /* حجم الخط */
+      padding: 10px;
+      margin: 5px;
+      border-radius: 5px;
+      box-shadow: 0 0 3px rgba(0,0,0,0.2);
+      background-color: #f8f9fa;
+      border: 1px solid #ddd;
+  }
+  .btn-group-toggle label:hover {
+      background-color: #e9ecef;
+  }
+  .btn-group-toggle .btn-default {
+      border: 1px solid #ddd;
+  }
+  .btn-group-toggle .btn-default .fa-trash {
+      font-size: 16px; /* حجم أيقونة الحذف */
+  }
+  .btn-group-toggle .btn-default .text-xl {
+      font-size: 16px; /* حجم النص */
+  }
+  .bg-gray {
+      background-color: #f0f0f0;
+      padding: 15px;
+      border-radius: 5px;
+      margin-top: 20px;
+  }
+  .bg-gray a {
+      color: #007bff;
+      text-decoration: none;
+  }
+  .bg-gray a:hover {
+      text-decoration: underline;
+  }
+</style>
+{% endblock stylesheets %}
 
 {% block content %}
-<div class="page-h">
-  <div>
-    <h2>قرار رقم {{ master.order_code }} / {{ master.order_date|date:"Y" }}</h2>
-    <p>{{ master.id_help.help_name|default:"—" }} — بتاريخ {{ master.order_date|date:"d-m-Y" }}</p>
-  </div>
-  <div class="page-h-actions" style="display:flex;gap:8px;flex-wrap:wrap">
-    <button type="button" class="btn sm" onclick="printImage()">طباعة الصورة</button>
-    {% if request.user.is_superuser %}<a class="btn sm primary" href="{% url 'docmanag:edit' master.id %}">تعديل القرار</a>{% endif %}
-    <a class="btn sm" href="{% url 'docmanag:all_orders' %}">كل القرارات</a>
-  </div>
-</div>
 
-<div class="grid g2" style="align-items:start">
-  <section class="panel">
-    <div class="panel-h">
-      <h3>مرفقات القرار <span class="cnt">{{ uploadfiles|length }}</span></h3>
-    </div>
-    <div class="panel-b">
-      {% for i in firstfile %}
-        <img src="{{ i.files.url }}" class="product-image arch-doc-img" alt="مرفق القرار">
-      {% empty %}
-        <p class="muted">لا توجد مرفقات لهذا القرار.</p>
-      {% endfor %}
-      {% if uploadfiles|length > 1 %}
-      <div class="arch-thumbs">
-        {% for i in uploadfiles %}<img src="{{ i.files.url }}" alt="مرفق">{% endfor %}
-      </div>
-      {% endif %}
-    </div>
-  </section>
+  <div data-no-pg class="arch content-wrapper">
+    <!-- Content Header (Page header) -->
+    <section class="content-header">
+     
+    </section>
 
-  <section class="panel">
-    <div class="panel-h"><h3>بيانات القرار</h3></div>
-    <div class="panel-b">
-      <div class="arch-kv">
-        <div><span>نوع القرار</span><b>{{ master.id_help.help_name|default:"—" }}</b></div>
-        <div><span>تاريخ القرار</span><b>{{ master.order_date|date:'d-m-Y' }}</b></div>
-        <div><span>اعتبارا من</span><b>{{ master.do_order_from_date|date:'d-m-Y' }}</b></div>
-      </div>
+    <!-- Main content -->
+    <section class="content">
 
-      <div class="section-title" style="display:flex;align-items:center;justify-content:space-between">
-        <span>دباجة القرار</span>
-        <button type="button" class="btn sm" data-toggle="modal" data-target="#editModal">تعديل الدباجة</button>
-      </div>
-      <p class="arch-note">{{ master.order_note_1|default:"—"|linebreaksbr }}</p>
+      <!-- Default box -->
+      <div class="card card-solid" >
+        <div class="card-body">
+          <div class="row">
+            <div class="col-12 col-sm-6">
+             
+              <button class="print-button" onclick="printImage()">طباعة الصورة</button>
+              <div class="col-12">
+              {% for i in firstfile %}
+                <img src="{{ i.files.url }}" class="product-image" alt="Product Image">
+              {% endfor %}  
+              </div>
+              <div class="col-12 product-image-thumbs">
+              {% for i in firstfile %}
+                <div class="product-image-thumb active"><img src="{{ i.files.url }}" alt="Product Image"></div>
+              {% endfor %}  
+              {% for i in uploadfiles %}  
+                 <div class="product-image-thumb" ><img src="{{ i.files.url }}" alt="Product Image"></div>
+              {% endfor %}
+                
+              </div>
+            </div>
+            <div class="col-12 col-sm-6">
+              
+              <div class="row invoice-info" dir="rtl">
+                <div class="col-sm-12 invoice-col" dir="rtl">
+                 <table class="table table-bordered" align="right">
+                    <thead>
+                      <tr>                        
+                        <th align="right"> قرار رقم</th>
+                        <th align="right">نوع القرار</th>
+                        <th align="right">بتاريخ </th>
+                        <th align="right">اعتبارا من</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td align="right">{{master.order_code}} / {{master.order_date|date:" Y"}}</td>
+                        <td align="right">{{master.id_help.help_name}}</td>
+                        <td align="right">{{master.order_date|date:'d-m-Y'}}</td>
+                        <td align="right">{{master.do_order_from_date|date:'d-m-Y'}}</td>
+                      </tr>
+                      
+                      
+                    </tbody>
+                  </table>
+                  <table class="table table-bordered" align="right">
+                    <thead>
+                        <tr>
+                            <th align="right">دباجة القرار <button type="button" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#editModal">
+                                <i class="fas fa-edit"></i> تعديل
+                            </button></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td align="right">{{ master.order_note_1 }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <!-- Modal لتعديل دباجة القرار -->
+                <!-- Modal -->
+                <div class="modal fade" id="editModal" tabindex="-1" role="dialog" aria-labelledby="editModalLabel" aria-hidden="true">
+                  <div class="modal-dialog modal-lg" role="document"> <!-- class "modal-lg" لتكبير الحجم -->
+                    <div class="modal-content">
+                      <div class="modal-header">
+                        <h5 class="modal-title" id="editModalLabel">تعديل دباجة القرار</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                          <span aria-hidden="true">&times;</span>
+                        </button>
+                      </div>
+                      <form id="editForm" method="post" action="{% url 'docmanag:edit_order_note' master.id %}">
+                        {% csrf_token %}
+                        <div class="modal-body">
+                          <div class="form-group">
+                            <label for="order_note">دباجة القرار</label>
+                            <textarea class="form-control" id="order_note" name="order_note" rows="6">{{ master.order_note_1 }}</textarea> <!-- زيادة عدد الأسطر -->
+                          </div>
+                        </div>
+                        <div class="modal-footer">
+                          <button type="button" class="btn btn-secondary" data-dismiss="modal">إغلاق</button>
+                          <button type="submit" class="btn btn-primary">حفظ التعديلات</button>
+                        </div>
+                      </form>
+                    </div>
+                  </div>
+                </div>
 
-      <div class="section-title">تأثيرات القرار</div>
-      <div class="arch-chips">
-        <span class="pill {% if master.efect_tarkea == 1 %}ok{% endif %}">الترقيات: {% if master.efect_tarkea == 1 %}نعم{% else %}لا{% endif %}</span>
-        <span class="pill {% if master.efect_tqarer == 1 %}ok{% endif %}">التقارير: {% if master.efect_tqarer == 1 %}نعم{% else %}لا{% endif %}</span>
-        <span class="pill {% if master.efect_alwat == 1 %}ok{% endif %}">العلاوات: {% if master.efect_alwat == 1 %}نعم{% else %}لا{% endif %}</span>
-        <span class="pill {% if master.eskat_moda == 1 %}ok{% endif %}">اسقاط مدة: {% if master.eskat_moda == 1 %}نعم{% else %}لا{% endif %}</span>
-      </div>
 
-      <div class="section-title">تفاصيل الموظفين</div>
-      <div class="arch-chips">
-        {% for person in emp_detils %}
-          <span class="pill">
-            {{ person.reserver_name }}
-            {% if request.user.is_superuser %}
-              <a href="{% url 'docmanag:delet_resever' person.id_id person.user_re_id %}" title="حذف" onclick="return confirm('هل تريد حذف القرار يا سماح؟')">×</a>
-            {% endif %}
-          </span>
-        {% empty %}
-          <span class="muted">لا يوجد مستلمون مسجلون على هذا القرار.</span>
-        {% endfor %}
-      </div>
-      {% if request.user.is_superuser %}
-      <div style="margin-top:12px"><a class="btn sm" href="{% url 'docmanag:Reservers_add' master.pk %}">تعديل الموظفين</a></div>
-      {% endif %}
-    </div>
-  </section>
-</div>
+<!-- Specific Page JS goes HERE -->
 
-<section class="panel">
-  <div class="panel-h">
-    <h3>الموظفون داخل القرار <span class="cnt">{{ qrar_detils|length }}</span></h3>
-  </div>
-  <div class="tbl-wrap">
-    <table class="tbl">
-      <thead>
-        <tr>
-          <th>م</th>
-          <th>رقم العامل</th>
-          <th>رقم القرار</th>
-          <th>الاسم</th>
-          <th>الوظيفه</th>
-          <th>الدرجه</th>
-          <th>المجموعه الوظيفيه</th>
-          <th>جهه العمل</th>
-          <th>تاريخ الدرجه</th>
-          <th>تاريخ المؤقت</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for person in qrar_detils %}
-        <tr>
-          <td>{{ forloop.counter }}</td>
-          <td>{{ person.emptid }}</td>
-          <td>{{ person.code_order }}</td>
-          <td>{{ person.emp_name }}</td>
-          <td>{{ person.job_name|blank }}</td>
-          <td>{{ person.num_drga_text|blank }}</td>
-          <td>{{ person.num_mgal_text|blank }}</td>
-          <td>{{ person.department_text|blank }}</td>
-          <td>{{ person.last_drga|date:"Y/m/d"|blank }}</td>
-          <td>{{ person.date1|date:"Y/m/d"|blank }}</td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="10" class="muted">لا يوجد موظفون مسجلون على هذا القرار.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-</section>
 
-{% if request.user.is_superuser %}
-<section class="panel">
-  <div class="panel-h"><h3>إضافة مرفقات للقرار</h3></div>
-  <div class="panel-b">
-    <form method="post" enctype="multipart/form-data">
-      {% csrf_token %}
-      <div class="row">
-        <div class="col-12 col-lg-8">
-          <label>ملفات القرار</label>
-          <input type="file" multiple name="uploadfoles" class="form-control">
-        </div>
-        <div class="col-12 col-lg-4" style="display:flex;align-items:flex-end">
-          <button type="submit" class="btn primary">تسجيل القرار</button>
-        </div>
-      </div>
-    </form>
-  </div>
-</section>
-{% endif %}
+          
+                  
+                </div>
 
-<div class="modal fade" id="editModal" tabindex="-1" role="dialog" aria-labelledby="editModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-lg" role="document">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title" id="editModalLabel">تعديل دباجة القرار</h5>
-        <button type="button" class="close" data-dismiss="modal" aria-label="إغلاق"><span aria-hidden="true">&times;</span></button>
-      </div>
-      <form id="editForm" method="post" action="{% url 'docmanag:edit_order_note' master.id %}">
-        {% csrf_token %}
-        <div class="modal-body">
-          <div class="form-group">
-            <label for="order_note">دباجة القرار</label>
-            <textarea class="form-control" id="order_note" name="order_note" rows="6">{{ master.order_note_1 }}</textarea>
+              <hr>
+              <h4></h4>
+              <div class="section">
+                <div class="section-title">تأثيرات القرار</div>
+                <div class="btn-group btn-group-toggle" data-toggle="buttons">
+                    {% if master.efect_tarkea == 1 %}
+                        <label class="btn btn-default text-center active">
+                            <input type="radio" name="color_option" id="color_option_a1" autocomplete="off" checked>
+                            الترقيات
+                            <br>
+                            <i class="fas fa-circle text-green"></i>
+                        </label>
+                    {% else %}
+                        <label class="btn btn-default text-center">
+                            <input type="radio" name="color_option" id="color_option_a4" autocomplete="off">
+                            الترقيات
+                            <br>
+                            <i class="fas fa-circle text-red"></i>
+                        </label>
+                    {% endif %}
+        
+                    {% if master.efect_tqarer == 1 %}
+                        <label class="btn btn-default text-center active">
+                            <input type="radio" name="color_option" id="color_option_a2" autocomplete="off" checked>
+                            التقارير
+                            <br>
+                            <i class="fas fa-circle text-green"></i>
+                        </label>
+                    {% else %}
+                        <label class="btn btn-default text-center">
+                            <input type="radio" name="color_option" id="color_option_a5" autocomplete="off">
+                            التقارير
+                            <br>
+                            <i class="fas fa-circle text-red"></i>
+                        </label>
+                    {% endif %}
+        
+                    {% if master.efect_alwat == 1 %}
+                        <label class="btn btn-default text-center active">
+                            <input type="radio" name="color_option" id="color_option_a3" autocomplete="off" checked>
+                            العلاوات
+                            <br>
+                            <i class="fas fa-circle text-green"></i>
+                        </label>
+                    {% else %}
+                        <label class="btn btn-default text-center">
+                            <input type="radio" name="color_option" id="color_option_a6" autocomplete="off">
+                            العلاوات
+                            <br>
+                            <i class="fas fa-circle text-red"></i>
+                        </label>
+                    {% endif %}
+        
+                    {% if master.eskat_moda == 1 %}
+                        <label class="btn btn-default text-center active">
+                            <input type="radio" name="color_option" id="color_option_a7" autocomplete="off" checked>
+                            اسقاط المد
+                            <br>
+                            <i class="fas fa-circle text-green"></i>
+                        </label>
+                    {% else %}
+                        <label class="btn btn-default text-center">
+                            <input type="radio" name="color_option" id="color_option_a8" autocomplete="off">
+                            اسقاط المد
+                            <br>
+                            <i class="fas fa-circle text-red"></i>
+                        </label>
+                    {% endif %}
+                </div>
+            </div>
+              </div>
+               <br>
+              {% comment %} <h4 class="mt-3"> <small>_________________________تأثيرات القرار</small></h4> {% endcomment %}
+              <div class="container">
+                <div class="section-title">تفاصيل الموظفين</div>
+                <div class="btn-group btn-group-toggle" data-toggle="buttons">
+                    {% for person in emp_detils %}
+                        <label class="btn btn-default text-center">
+                            {% if request.user.is_superuser %}
+                                <i class="fas fa-trash">
+                                    <a href="{% url 'docmanag:delet_resever' person.id_id person.user_re_id %}" class="btn ink-reaction btn-floating-action btn-danger" onclick="return confirm('هل تريد حذف القرار يا سماح؟')">
+                                        <i class="md md-delete"> حذف</i>
+                                    </a>
+                                </i>
+                            {% endif %}
+                            <br>
+                            <span class="text-xl">{{ person.reserver_name }}</span>
+                        </label>
+                    {% endfor %}
+                </div>
+        
+                {% if request.user.is_superuser %}
+                    <div class="bg-gray">
+                        <h2 class="mb-0">
+                            <a href="{% url 'docmanag:Reservers_add' master.pk %}">تعديل</a>
+                        </h2>
+                        <h4 class="mt-0">
+                            <small>الموظفين</small>
+                        </h4>
+                    </div>
+                {% endif %}
+            </div>
+              <div class="row">
+                <div class="col-12 table-responsive">
+                  <table class="table table-striped">
+                    <thead>
+                    <tr>
+                      <th>م</th>
+                      <th>رقم العامل</th>
+                      <th>رقم القرار</th>
+                      <th>الاسم</th>
+                      <th>الوظيفه</th>
+                      <th>الدرجه</th>
+                      <th>المجموعه الوظيفيه</th>
+                      <th>جهه العمل</th>
+                      <th>تاريخ الدرجه</th>
+                      <th>تاريخ المؤقت</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {%for person in qrar_detils%}           
+                    <tr>
+                      <td>{{ forloop.counter }}</td>
+                      <td>{{ person.emptid }}</td>
+                      <td>{{ person.code_order }}</td>
+                      <td>{{ person.emp_name }}</td>
+                      <td>{{ person.job_name }}</td>
+                      <td>{{ person.num_drga_text }}</td>
+                      <td>{{ person.num_mgal_text }}</td>
+                      <td>{{ person.department_text }}</td>
+                      <td>{{ person.last_drga|date:"Y/m/d"}}</td>
+                      <td>{{ person.date1|date:"Y/m/d"}}</td>
+                        {% comment %} <td><a href="{% url 'docmanag:update'  person.emptid master.id   %} "class="btn ink-reaction btn-floating-action btn-primary"  > تحديث</i> </a></td>  {% endcomment %}
+                    </tr>
+                    {%endfor%}
+                    </tbody>
+                  </table>
+                </div>
+                <!-- /.col -->
+              </div>
+               <br><br>
+              
+              {% if request.user.is_superuser %}
+               <div class="row no-print">
+                <div class="col-12">
+                  
+                   <a href="{% url 'docmanag:edit'   29515 %} "class="btn btn-primary btn-lg btn-flat"  >تعديل</i> </a></td>                                
+                   
+                   <a href="/archive/"class="btn ink-reaction btn-floating-action btn-success btn-lg btn-flat"  > تأكيد</i> </a></td> 
+                </div>
+              <form>
+                <div class="col-12" id="hidden_div">
+                  <input type="file" multiple name="uploadfoles" >
+                  </div>
+                  <div>
+                    <br>
+                <button type="submit" class="btn btn-primary">تسجيل القرار</button>
+                 </div>
+              </form> 
+                {% endif %}
+              
+
+            </div>
+          </div>
+          <div class="row mt-4">
+            <nav class="w-100">
+              
+            </nav>
+           
           </div>
         </div>
-        <div class="modal-footer">
-          <button type="button" class="btn" data-dismiss="modal">إغلاق</button>
-          <button type="submit" class="btn primary">حفظ التعديلات</button>
-        </div>
-      </form>
-    </div>
-  </div>
-</div>
-{% endblock %}
+        <!-- /.card-body -->
+      </div>
+      <!-- /.card -->
 
+    </section>
+    <!-- /.content -->
+  </div>
+
+{% endblock content %}
+
+<!-- Specific Page JS goes HERE  -->
 {% block javascripts %}
-<script>
-  function printImage() {
-    var img = document.querySelector('.product-image');
-    if (!img) { alert('لا توجد صورة للطباعة'); return; }
-    var w = window.open('', '_blank');
-    w.document.write('<html dir="rtl"><head><title>طباعة الصورة</title></head><body>');
-    w.document.write('<img src="' + img.src + '" onload="window.print();window.close()" style="width:100%">');
-    w.document.write('</body></html>');
-    w.document.close();
-  }
+
+  <!-- jQuery -->
+  <script src="/static/assets/plugins//jquery/jquery.min.js"></script>
+  <!-- Bootstrap 4 -->
+  <script src="/static/assets/plugins//bootstrap/js/bootstrap.bundle.min.js"></script>
+  <!-- AdminLTE App -->
+  <!-- AdminLTE for demo purposes -->
+  <script src="/static/assets/js/elevatezoom.min.js"></script> 
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/elevatezoom/3.0.8/jquery.elevatezoom.min.js"></script>
+  <script>
+    $(document).ready(function() {
+      $('.product-image').each(function() {
+        $(this).elevateZoom({
+          zoomType: "window",  // اضبط نوع التكبير على "lens" لعرض عدسة تكبير
+          lensShape: "crosshair", // اضبط شكل عدسة التكبير على دائري
+          lensSize: 100,     // اضبط حجم عدسة التكبير بالبكسل (200 على سبيل المثال)
+          zoomWindowFadeIn: 500,  // اضبط سرعة ظهور نافذة التكبير بالمللي ثانية (500 على سبيل المثال)
+          zoomWindowFadeOut: 500, // اضبط سرعة اختفاء نافذة التكبير بالمللي ثانية (500 على سبيل المثال)
+          lensFadeIn: 500,
+          lensFadeOut: 500,
+          easing: true,        // اضبط تفعيل تأثيرات التلاشي
+          galleryActiveClass: 'active',
+          preload: $(this).data('zoom-image'), // قم بتحميل الصورة عالية الدقة مسبقا (إن وجدت)
+          scrollZoom: false    // قم بإلغاء تفعيل التمرير أثناء التكبير
+        });
+      });
+    });
+  </script>
+  <script>
+    function printImage() {
+        var imageSrc = document.querySelector('.product-image').src;
+        var newWindow = window.open('', '_blank');
+        newWindow.document.write('<html><head><title>طباعة الصورة</title>');
+        newWindow.document.write('</head><body>');
+        newWindow.document.write('<img src="' + imageSrc + '" onload="window.print();window.close()" style="width:100%">');
+        newWindow.document.write('</body></html>');
+        newWindow.document.close();
+    }
 </script>
-{% endblock %}
+
+{% endblock javascripts %}

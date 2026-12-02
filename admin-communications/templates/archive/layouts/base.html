@@ -1,20 +1,11 @@
 {% extends "base.html" %}
 {% load static %}
-{# قالب الأرشيف المشترك: هيكل التطبيق (odoo) + مكتبات القوائم القابلة للتصدير #}
 {% block extra_head %}
-  <link rel="stylesheet" href="/static/assets/plugins/fontawesome-free/css/all.min.css">
-  <link rel="stylesheet" href="https://cdn.datatables.net/v/dt/jszip-2.5.0/dt-1.10.18/b-1.5.2/b-print-1.5.2/r-2.2.2/datatables.min.css">
-  <link rel="stylesheet" href="{% static 'css/archive-odoo.css' %}?v=19">
+  <link rel="stylesheet" href="{% static 'css/archive-adminlte.scoped.css' %}?v=1">
+  <link rel="stylesheet" href="{% static 'css/archive-theme.css' %}?v=1">
+  <script>window.ARCH_DT={search:"بحث:",lengthMenu:"عرض _MENU_ صف",info:"عرض _START_ إلى _END_ من _TOTAL_",infoEmpty:"لا توجد بيانات",infoFiltered:"(من أصل _MAX_)",zeroRecords:"لا توجد نتائج مطابقة",emptyTable:"لا توجد بيانات",paginate:{first:"الأول",last:"الأخير",next:"التالي",previous:"السابق"}};</script>
   {% block stylesheets %}{% endblock stylesheets %}
 {% endblock %}
 {% block rail %}{% endblock %}
 {% block javascripts_host %}{% endblock %}
-{% block extra_js %}
-  <script src="/static/assets/plugins/jquery/jquery.min.js"></script>
-  <script src="/static/assets/plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
-  <script src="https://cdn.datatables.net/v/dt/jszip-2.5.0/dt-1.10.18/af-2.3.0/b-1.5.2/b-colvis-1.5.2/b-flash-1.5.2/b-html5-1.5.2/b-print-1.5.2/cr-1.5.0/fh-3.1.4/r-2.2.2/datatables.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.8.4/moment.min.js"></script>
-  <script src="https://cdn.datatables.net/plug-ins/1.10.19/sorting/datetime-moment.js"></script>
-  <script>window.ARCH_DT={search:"بحث:",lengthMenu:"عرض _MENU_ صف",info:"عرض _START_ إلى _END_ من _TOTAL_",infoEmpty:"لا توجد بيانات",infoFiltered:"(من أصل _MAX_)",zeroRecords:"لا توجد نتائج مطابقة",emptyTable:"لا توجد بيانات",paginate:{first:"الأول",last:"الأخير",next:"التالي",previous:"السابق"}};</script>
-  {% block javascripts %}{% endblock javascripts %}
-{% endblock %}
+{% block extra_js %}{% block javascripts %}{% endblock javascripts %}{% endblock %}

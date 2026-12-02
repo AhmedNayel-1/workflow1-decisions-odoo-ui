@@ -1,168 +1,531 @@
-{% load qrar_detils %}
-<div class="arch arch-modal-body">
-  <div class="row">
-    <div class="col-12 col-lg-6">
-      <section class="panel" data-no-pg>
-        <div class="panel-h"><h3>تفاصيل القرار الإداري</h3></div>
-        <div style="padding:14px 16px">
-          <div class="arch-kv">
-            <div><span class="muted xs">رقم القرار</span><b>{{ master.order_code }}</b></div>
-            <div><span class="muted xs">النوع</span><b>{{ master.id_help.help_name }}</b></div>
-            <div><span class="muted xs">تاريخ الإصدار</span><b>{{ master.order_date|date:'Y-m-d' }}</b></div>
-            <div><span class="muted xs">تاريخ التنفيذ</span><b>{{ master.do_order_from_date|date:'Y-m-d' }}</b></div>
-          </div>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تفاصيل القرار </title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f8f9fa;
+        }
+        .container {
+            max-width: 99%;
+            padding: 0 8px;
+        }
+        .card {
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+            border: none;
+            margin: 6px 0;
+            height: 100%;
+        }
+        .card-header {
+            background-color: #2c3e50;
+            color: white;
+            border-radius: 10px 10px 0 0;
+            padding: 12px 15px;
+        }
+        .product-image {
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        .image-container {
+            flex: 1;
+            min-height: 0;
+            position: relative;
+        }
+        .btn-print {
+            background-color: #3498db;
+            color: white;
+            border-radius: 6px;
+            padding: 8px 15px;
+            transition: all 0.2s ease;
+        }
+        .btn-print-image {
+            background-color: #27ae60;
+            color: white;
+            border-radius: 6px;
+            padding: 8px 15px;
+            transition: all 0.2s ease;
+        }
+        .btn-print:hover,
+        .btn-print-image:hover {
+            transform: scale(1.02);
+            box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+        }
+        .employee-section {
+            margin: 10px 0;
+            padding: 10px;
+            background: white;
+            border-radius: 6px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .table-responsive {
+            margin: 0 -6px;
+            border-radius: 5px;
+        }
+        .table thead {
+            background-color: #34495e !important;
+            color: white;
+            font-size: 0.9rem;
+        }
+        .table td, .table th {
+            padding: 0.6rem;
+            font-size: 0.88rem;
+        }
+        .section-title {
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 0.3rem;
+            margin-bottom: 0.8rem;
+            font-size: 1rem;
+        }
+        .preamble-section {
+            background-color: #f8f9fa;
+            border-left: 3px solid #3498db;
+            padding: 10px 12px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        @media (max-width: 992px) {
+            .card {
+                margin: 10px 0;
+            }
+        }
+        @media (max-width: 768px) {
+            .table td, .table th {
+                padding: 0.5rem;
+                font-size: 0.82rem;
+            }
+        }
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            .printable-image, .printable-image * {
+                visibility: visible !important;
+                position: absolute !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 100% !important;
+                height: auto !important;
+            }
+        }
+        .no-print {
+            @media print {
+                display: none !important;
+            }
+        }
+        
+        .btn-outline-primary {
+            border: 2px solid #2c3e50;
+            color: #2c3e50;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-outline-primary:hover {
+            background-color: #2c3e50;
+            color: white;
+        }
+        
+        .btn-outline-success {
+            border: 2px solid #27ae60;
+            color: #27ae60;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-outline-success:hover {
+            background-color: #27ae60;
+            color: white;
+        }
 
-          <div class="arch-note">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-              <b>ديباجة القرار</b>
-              {% if request.user.is_superuser %}
-              <button type="button" class="btn sm" data-toggle="modal" data-target="#editModal">تعديل</button>
-              {% endif %}
+        /* أنماط الصور المصغرة */
+        .product-image-thumbs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 5px;
+        }
+        
+        .product-image-thumb {
+            cursor: pointer;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            width: 70px;
+            height: 70px;
+            overflow: hidden;
+            transition: all 0.3s;
+        }
+        
+        .product-image-thumb.active {
+            border-color: #3498db;
+            transform: scale(1.05);
+        }
+        
+        .product-image-thumb:hover {
+            border-color: #3498db;
+        }
+        
+        .product-image-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .flash-red {
+            animation: flashRed 1.5s infinite;
+        }
+        
+        @keyframes flashRed {
+            0%   { box-shadow: 0 0 0 rgba(220,53,69,0.0); }
+            50%  { box-shadow: 0 0 8px rgba(220,53,69,0.6); }
+            100% { box-shadow: 0 0 0 rgba(220,53,69,0.0); }
+        }
+        
+
+    </style>
+</head>
+<body>
+
+<div class="container mt-2">
+    <div class="row g-2">
+        <!-- قسم بيانات القرار -->
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-file-contract me-2"></i>تفاصيل القرار الإداري</h5>
+                </div>
+                <div class="card-body p-2">
+                    <!-- معلومات القرار -->
+                    <div class="row g-2 mb-2">
+                        <div class="col-6 col-md-3">
+                            <div class="text-secondary small">رقم القرار:</div>
+                            <div class="fw-bold text-primary">{{master.order_code}}</div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="text-secondary small">النوع:</div>
+                            <div class="fw-bold text-success">{{master.id_help.help_name}}</div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="text-secondary small">تاريخ الإصدار:</div>
+                            <div class="fw-bold">{{master.order_date|date:'Y-m-d'}}</div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="text-secondary small">تاريخ التنفيذ:</div>
+                            <div class="fw-bold">{{master.do_order_from_date|date:'Y-m-d'}}</div>
+                        </div>
+                    </div>
+
+                    <!-- ديباجة القرار -->
+                    <div class="preamble-section">
+                        <h6 class="section-title">
+                            <i class="fas fa-scroll me-2"></i>ديباجة القرار
+                            {% if request.user.is_superuser %}
+                            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editModal">
+                                <i class="fas fa-edit"></i> تعديل
+                            </button>
+                            {% endif %}
+                        </h6>
+                        <p class="text-justify mb-0" style="font-size: 0.9rem; line-height: 1.6;">
+                            {{ master.order_note_1 }}
+                        </p>
+                    </div>
+
+                    <!-- الموظفون المكلفون -->
+                    <div class="employee-section">
+                        <h6 class="section-title"><i class="fas fa-user-check me-2"></i>الموظفون المكلفون</h6>
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="bg-dark text-white">
+                                    <tr>
+                                       
+                                        <th>الاسم</th>
+                                        <th>حاله الاستلام</th>
+                                        
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for person in emp_detils %}
+                                    <tr>
+                                       
+                                        <td>{{ person.reserver_name }}</td>
+                                        <td>
+                                            {% if person.done %}
+                                                <span style="color: green; font-weight: bold;">تم الاستلام</span>
+                                            {% else %}
+                                                <span style="color: red; font-weight: bold;">لم يتم الاستلام</span>
+                                            {% endif %}
+                                        </td>
+                                        
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- الموظفون المطبق عليهم -->
+                    <!-- الموظفون المطبق عليهم -->
+                    <!-- الموظفون المطبق عليهم -->
+                    <div class="employee-section">
+                        <h6 class="section-title"><i class="fas fa-users-cog me-2"></i>الموظفون المطبق عليهم</h6>
+                        <div class="table-responsive">
+                            <table class="table table-striped text-center mt-0">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>م</th>
+                                        <th>رقم العامل</th>                                       
+                                        <th>الاسم</th>
+                                        <th>الوظيفه</th>
+                                        <th>جهه العمل</th>
+                                        <th>الإجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for person in qrar_detils %}
+                                    <tr>
+                                        <td>{{ forloop.counter }}</td>
+                                        <td>{{ person.emptid }}</td>                                        
+                                        <td>{{ person.emp_name }}</td>
+                                        <td>{{ person.job_name }}</td>
+                                        <td>{{ person.department_text }}</td>
+                                        <td>
+                                            {% if person.audit_1 == 1 %}
+                                                <!-- تم التنفيذ -->
+                                                <button type="button" class="btn btn-sm btn-success" disabled>
+                                                    <i class="fas fa-check-circle me-1"></i> تم التنفيذ
+                                                </button>
+                                            {% else %}
+                                                <!-- لم يتم التنفيذ -->
+                                                <button type="button"
+                                                        class="btn btn-sm btn-outline-danger flash-red"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#modal-{{ person.emptid }}">
+                                                    <i class="fas fa-play-circle me-1"></i> تنفيذ
+                                                </button>
+                                            {% endif %}
+                                        </td>
+                                        
+                                    </tr>
+                    
+                                    <!-- Modal مع iframe -->
+                                    <div class="modal fade" id="modal-{{ person.emptid }}" tabindex="-1">
+                                        <div class="modal-dialog modal-xl">
+                                            <div class="modal-content">
+                                                <div class="modal-header bg-primary text-white">
+                                                    <h5 class="modal-title">تنفيذ القرار لـ {{ person.emp_name }} - رقم العامل  {{ person.emptid }}</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="إغلاق"></button>
+                                                </div>
+                                                <div class="card-body p-2">
+                                                    <!-- معلومات القرار -->
+                                                    <div class="row g-2 mb-2">
+                                                        <div class="col-6 col-md-3">
+                                                            <div class="text-secondary small">رقم القرار:</div>
+                                                            <div class="fw-bold text-primary">{{master.order_code}}</div>
+                                                        </div>
+                                                        <div class="col-6 col-md-3">
+                                                            <div class="text-secondary small">النوع:</div>
+                                                            <div class="fw-bold text-success">{{master.id_help.help_name}}</div>
+                                                        </div>
+                                                        <div class="col-6 col-md-3">
+                                                            <div class="text-secondary small">تاريخ الإصدار:</div>
+                                                            <div class="fw-bold">{{master.order_date|date:'Y-m-d'}}</div>
+                                                        </div>
+                                                        <div class="col-6 col-md-3">
+                                                            <div class="text-secondary small">تاريخ التنفيذ:</div>
+                                                            <div class="fw-bold">{{master.do_order_from_date|date:'Y-m-d'}}</div>
+                                                        </div>
+                                                    </div>
+                                                    <iframe 
+                                                        src="{% url 'hr_decisions:execute_single_decision' master.id person.emptid request.user.id %}"
+                                                        style="width:100%; height:80vh; border:none;"
+                                                        title="تنفيذ القرار">
+                                                    </iframe>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    {% if request.user.is_superuser %}
+                     <div class="row no-print mb-4">
+                     <div class="col-12 d-flex gap-3 justify-content-start">
+                     <a href="{% url 'docmanag:edit' master.id %}"  target="_blank"
+                        class="btn btn-outline-primary btn-lg px-4 py-2 rounded-3">
+                        <i class="fas fa-edit me-2"></i> تعديل
+                     </a>
+        
+                     <a href="/archive/" 
+                       class="btn btn-outline-success btn-lg px-4 py-2 rounded-3">
+                      <i class="fas fa-check-circle me-2"></i> تأكيد
+                     </a>
+                   </div>
+                 </div>
+                   {% endif %}
+                 </div>
             </div>
-            <p style="margin:8px 0 0;line-height:1.8">{{ master.order_note_1 }}</p>
-          </div>
         </div>
 
-        <div class="panel-h" style="border-top:1px solid var(--line)"><h3>الموظفون المكلفون</h3></div>
-        <div class="tbl-wrap">
-          <table class="tbl">
-            <thead><tr><th>الاسم</th><th>حالة الاستلام</th></tr></thead>
-            <tbody>
-              {% for person in emp_detils %}
-              <tr>
-                <td>{{ person.reserver_name }}</td>
-                <td>{% if person.done %}<span class="pill ok">تم الاستلام</span>{% else %}<span class="pill bad">لم يتم الاستلام</span>{% endif %}</td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
+        <!-- قسم صورة القرار -->
+        <!-- قسم صورة القرار -->
+<div class="col-lg-6">
+    <div class="card h-100">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="fas fa-image me-2"></i>مرفقات القرار</h5>
         </div>
+        <div class="card-body p-2 d-flex flex-column flex-grow-1" style="min-height: 100%;">
+            <!-- الصورة الرئيسية -->
+            {% for i in firstfile %}
+            <div class="image-container">
+                <img src="{{ i.files.url }}" 
+                     class="product-image printable-image" 
+                     alt="صورة القرار">
+            </div>
+            {% endfor %} 
 
-        <div class="panel-h" style="border-top:1px solid var(--line)"><h3>الموظفون المطبق عليهم</h3></div>
-        <div class="tbl-wrap">
-          <table class="tbl">
-            <thead><tr><th>م</th><th>رقم العامل</th><th>الاسم</th><th>الوظيفة</th><th>جهة العمل</th><th>الإجراءات</th></tr></thead>
-            <tbody>
-              {% for person in qrar_detils %}
-              <tr>
-                <td>{{ forloop.counter }}</td>
-                <td>{{ person.emptid }}</td>
-                <td>{{ person.emp_name }}</td>
-                <td>{{ person.job_name|blank }}</td>
-                <td>{{ person.department_text|blank }}</td>
-                <td>
-                  {% if person.audit_1 == 1 %}
-                    <span class="pill ok">تم التنفيذ</span>
-                  {% else %}
-                    <button type="button" class="btn sm primary" data-toggle="modal" data-target="#modal-{{ person.emptid }}">تنفيذ</button>
-                  {% endif %}
-                </td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
+            <!-- الصور المصغرة هنا ↓ -->
+            <div class="product-image-thumbs mt-2">
+                {% for i in firstfile %}
+                <div class="product-image-thumb active">
+                    <img src="{{ i.files.url }}" alt="صورة مصغرة">
+                </div>
+                {% endfor %}  
+                {% for i in uploadfiles %}  
+                <div class="product-image-thumb">
+                    <img src="{{ i.files.url }}" alt="صورة مصغرة">
+                </div>
+                {% endfor %}
+            </div>
+            {% if request.user.is_superuser %}
+            <div>
+                <form method="POST" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <label>إضافة صورة للقرار:</label>
+                    <input type="file" name="uploadFiles" required class="form-control" multiple>
+                    <button type="submit" name="upload_image_btn" class="btn btn-primary mt-2">رفع الصورة</button>
+                </form>
+            </div>
+            {% endif %}
+            <!-- أزرار الطباعة -->
+            <div class="d-flex gap-2 mt-2">
+                <button class="btn btn-print w-100" onclick="window.print()">
+                    <i class="fas fa-print me-2"></i>طباعة الصفحة
+                </button>
+                <button class="btn btn-print-image w-100" onclick="printImage()">
+                    <i class="fas fa-camera me-2"></i>طباعة الصورة
+                </button>
+                
+            </div>
         </div>
-
-        {% if request.user.is_superuser %}
-        <div style="padding:14px 16px;display:flex;gap:8px">
-          <a href="{% url 'docmanag:edit' master.id %}" target="_blank" class="btn">تعديل</a>
-          <a href="/archive/" class="btn primary">تأكيد</a>
-        </div>
-        {% endif %}
-      </section>
     </div>
-
-    <div class="col-12 col-lg-6">
-      <section class="panel" data-no-pg>
-        <div class="panel-h"><h3>مرفقات القرار</h3></div>
-        <div style="padding:14px 16px">
-          {% for i in firstfile %}
-          <div class="arch-doc-img"><img src="{{ i.files.url }}" class="product-image printable-image" alt="صورة القرار"></div>
-          {% endfor %}
-          <div class="arch-thumbs">
-            {% for i in firstfile %}<div class="product-image-thumb active"><img src="{{ i.files.url }}" alt="صورة مصغرة"></div>{% endfor %}
-            {% for i in uploadfiles %}<div class="product-image-thumb"><img src="{{ i.files.url }}" alt="صورة مصغرة"></div>{% endfor %}
-          </div>
-          {% if request.user.is_superuser %}
-          <form method="POST" enctype="multipart/form-data" style="margin-top:12px">
-            {% csrf_token %}
-            <label>إضافة صورة للقرار:</label>
-            <input type="file" name="uploadFiles" required class="form-control" multiple>
-            <button type="submit" name="upload_image_btn" class="btn primary" style="margin-top:8px">رفع الصورة</button>
-          </form>
-          {% endif %}
-          <div style="display:flex;gap:8px;margin-top:12px">
-            <button type="button" class="btn" style="flex:1" onclick="window.print()">طباعة الصفحة</button>
-            <button type="button" class="btn" style="flex:1" onclick="printImage()">طباعة الصورة</button>
-          </div>
-        </div>
-      </section>
+</div>               
     </div>
-  </div>
 </div>
-
-{% for person in qrar_detils %}{% if person.audit_1 != 1 %}
-<div class="modal fade" id="modal-{{ person.emptid }}" tabindex="-1" role="dialog" aria-hidden="true">
-  <div class="modal-dialog modal-xl" role="document">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">تنفيذ القرار لـ {{ person.emp_name }} - رقم العامل {{ person.emptid }}</h5>
-        <button type="button" class="close" data-dismiss="modal" aria-label="إغلاق"><span aria-hidden="true">&times;</span></button>
-      </div>
-      <div class="modal-body" style="padding:10px">
-        <div class="arch-kv" style="margin-bottom:10px">
-          <div><span class="muted xs">رقم القرار</span><b>{{ master.order_code }}</b></div>
-          <div><span class="muted xs">النوع</span><b>{{ master.id_help.help_name }}</b></div>
-          <div><span class="muted xs">تاريخ الإصدار</span><b>{{ master.order_date|date:'Y-m-d' }}</b></div>
-          <div><span class="muted xs">تاريخ التنفيذ</span><b>{{ master.do_order_from_date|date:'Y-m-d' }}</b></div>
-        </div>
-        <iframe src="{% url 'hr_decisions:execute_single_decision' master.id person.emptid request.user.id %}" style="width:100%;height:75vh;border:none" title="تنفيذ القرار"></iframe>
-      </div>
-    </div>
-  </div>
-</div>
-{% endif %}{% endfor %}
-
-{% if request.user.is_superuser %}
-<div class="modal fade" id="editModal" tabindex="-1" role="dialog" aria-hidden="true">
-  <div class="modal-dialog modal-lg" role="document">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">تعديل ديباجة القرار</h5>
-        <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-      </div>
-      <form id="editForm" method="post" action="{% url 'docmanag:edit_order_note' master.id %}">
-        {% csrf_token %}
-        <div class="modal-body">
-          <div class="form-group">
-            <label for="order_note">ديباجة القرار</label>
-            <textarea class="form-control" id="order_note" name="order_note" rows="6">{{ master.order_note_1 }}</textarea>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn" data-dismiss="modal">إغلاق</button>
-          <button type="submit" class="btn primary">حفظ التعديلات</button>
-        </div>
-      </form>
-    </div>
-  </div>
-</div>
-{% endif %}
-
+                <!-- Modal -->
+                <div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="editModalLabel">تعديل دباجة القرار</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <form id="editForm" method="post" action="{% url 'docmanag:edit_order_note' master.id %}">
+                                {% csrf_token %}
+                                <div class="modal-body">
+                                    <div class="form-group">
+                                        <label for="order_note">دباجة القرار</label>
+                                        <textarea class="form-control" id="order_note" name="order_note" rows="6">{{ master.order_note_1 }}</textarea>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button>
+                                    <button type="submit" class="btn btn-primary">حفظ التعديلات</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
 <script>
-  function printImage() {
-    var img = document.querySelector('.printable-image');
-    if (!img) { return; }
-    var w = window.open('', '_blank');
-    w.document.write('<html><head><title>طباعة صورة القرار</title><style>@media print{@page{margin:0}body{margin:1.6cm}img{max-width:100%!important;height:auto!important;display:block!important}}</style></head><body onload="window.print()">' + img.outerHTML + '<div style="text-align:center;margin-top:15px">' + new Date().toLocaleDateString('ar-EG') + '</div></body></html>');
-    w.document.close();
-  }
-  document.querySelectorAll('.product-image-thumb').forEach(function (thumb) {
-    thumb.addEventListener('click', function () {
-      document.querySelectorAll('.product-image-thumb').forEach(function (t) { t.classList.remove('active'); });
-      this.classList.add('active');
-      var main = document.querySelector('.product-image');
-      if (main) { main.src = this.querySelector('img').src; }
-    });
-  });
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+<script>
+        // دالة طباعة الصورة المعدلة
+        function printImage() {
+            const image = document.querySelector('.printable-image');
+            const printWindow = window.open('', '_blank');
+            
+            printWindow.document.write(`
+                <html>
+                    <head>
+                        <title>طباعة صورة القرار</title>
+                        <style>
+                            @media print {
+                                @page { margin: 0; }
+                                body { margin: 1.6cm; }
+                                img { 
+                                    max-width: 100% !important; 
+                                    height: auto !important;
+                                    display: block !important;
+                                }
+                            }
+                        </style>
+                    </head>
+                    <body onload="window.print()">
+                        ${image.outerHTML}
+                        <div style="text-align:center;margin-top:15px;font-family:Cairo;">
+                            ${new Date().toLocaleDateString('ar-EG')}
+                        </div>
+                    </body>
+                </html>
+            `);
+            
+            printWindow.document.close();
+        }
+        
+        // تفعيل اختيار الصفوف
+        document.querySelectorAll('table tr').forEach(row => {
+            row.addEventListener('click', () => {
+                row.classList.toggle('table-active');
+            });
+        });
 </script>
+<script>
+    // تفعيل اختيار الصور المصغرة
+    document.querySelectorAll('.product-image-thumb').forEach(thumb => {
+        thumb.addEventListener('click', function() {
+            // 1. إزالة الإختيار من كل الصور
+            document.querySelectorAll('.product-image-thumb').forEach(t => {
+                t.classList.remove('active');
+            });
+            
+            // 2. تعيين الصورة المختارة
+            this.classList.add('active');
+            
+            // 3. تحديث الصورة الرئيسية
+            const newSrc = this.querySelector('img').src;
+            document.querySelector('.product-image').src = newSrc;
+        });
+    });
+    
+    // دالة طباعة الصورة فقط
+    function printImage() {
+        const image = document.querySelector('.product-image').cloneNode();
+        const printWindow = window.open('');
+        printWindow.document.write(image.outerHTML);
+        printWindow.document.close();
+        printWindow.print();
+    }
+    </script>
+
+</body>
+</html>

@@ -1,159 +1,399 @@
 {% extends "archive/layouts/base.html" %}
-{% block title %}تسجيل قرار جديد{% endblock %}
 
-{% block stylesheets %}<link rel="stylesheet" href="/static/assets/plugins/select2/css/select2.min.css">{% endblock stylesheets %}
+{% block title %} تسجيل القرارات {% endblock %} 
 
-{% block content %}
-<div class="page-h">
-  <div>
-    <h2>تسجيل قرار جديد</h2>
-    <p>قطاع 1</p>
-  </div>
-  <div class="page-h-actions" style="display:flex;gap:8px;flex-wrap:wrap">
-    <a class="btn sm" href="{% url 'docmanag:all_orders' %}">كل القرارات</a>
-  </div>
-</div>
+{% block body_class %} sidebar-mini sidebar-collapse {% endblock body_class %}
 
-<section class="panel">
-  <div class="panel-h"><h3>بيانات القرار</h3></div>
-  <div class="panel-b">
-    <form method="post" enctype="multipart/form-data">
-      {% csrf_token %}
-      <div class="row">
-        <div class="col-12 col-md-6 col-lg-3">
-          <div class="form-group">
-            <label>رقم القرار</label>
-            <input type="text" name="order_code" class="form-control" placeholder="رقم القرار">
+{% block stylesheets %}
+  <link rel="stylesheet" href="/static/assets/plugins/fontawesome-free/css/all.min.css">
+  <link rel="stylesheet" href="/static/assets/plugins/daterangepicker/daterangepicker.css">
+  <link rel="stylesheet" href="/static/assets/plugins/icheck-bootstrap/icheck-bootstrap.min.css">
+  <link rel="stylesheet" href="/static/assets/plugins/bootstrap-colorpicker/css/bootstrap-colorpicker.min.css">
+  <link rel="stylesheet" href="/static/assets/plugins/tempusdominus-bootstrap-4/css/tempusdominus-bootstrap-4.min.css">
+  <link rel="stylesheet" href="/static/assets/plugins/select2/css/select2.min.css">
+  <link rel="stylesheet" href="/static/assets/plugins/select2-bootstrap4-theme/select2-bootstrap4.min.css">
+  <link rel="stylesheet" href="/static/assets/plugins/bootstrap4-duallistbox/bootstrap-duallistbox.min.css">
+  <!-- Optional: Add RTL support if needed -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+{% endblock stylesheets %}
+
+{% block content %}    
+
+  <!-- Content Wrapper. Contains page content -->
+  <div data-no-pg class="arch content-wrapper">
+    <!-- Content Header (Page header) -->
+    <section class="content-header">
+      <div class="container-fluid">
+        
+      </div><!-- /.container-fluid -->
+    </section>
+
+    <!-- Main content -->
+    <section class="content " dir="rtl">
+      <div class="container-fluid">
+        <!-- SELECT2 EXAMPLE -->
+        <div class="card card-default">
+          <div class="card-header">
+            <h3 class="card-title">تسجيل القرارات</h3>
+
+            <div class="card-tools">
+              <button type="button" class="btn btn-tool" data-card-widget="collapse">
+                <i class="fas fa-minus"></i>
+              </button>
+              <button type="button" class="btn btn-tool" data-card-widget="remove">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
           </div>
-        </div>
-        <div class="col-12 col-md-6 col-lg-3">
-          <div class="form-group">
-            <label>تاريخ القرار</label>
-            <div class="input-group date" id="datetimepicker8" data-target-input="nearest">
-              <input type="text" name="order_date" class="form-control datetimepicker-input" data-target="#datetimepicker8"/>
-              <div class="input-group-append" data-target="#datetimepicker8" data-toggle="datetimepicker">
-                <div class="input-group-text"><i class="fa fa-calendar"></i></div>
+          <!-- /.card-header -->
+          <div class="card-body">
+            
+            <form method="post" enctype="multipart/form-data">
+              {% csrf_token %}
+              <div class="container">
+                  <div class="card-body">
+                      <div class="row">
+                          <div class="col-3">
+                              <label>رقم القرار</label>
+                              <input type="text" name="order_code" class="form-control" placeholder="رقم القرار">
+                          </div>
+                          <div class="col-3">
+                              <label>تاريخ القرار</label>
+                              <div class="input-group date" id="datetimepicker8" data-target-input="nearest">
+                                  <input type="text" name="order_date" class="form-control datetimepicker-input" data-target="#datetimepicker8"/>
+                                  <div class="input-group-append" data-target="#datetimepicker8" data-toggle="datetimepicker">
+                                      <div class="input-group-text"><i class="fa fa-calendar"></i></div>
+                                  </div>
+                              </div>
+                          </div>
+                          <div class="col-3">
+                              <label>اعتبارا من</label>
+                              <div class="input-group date" id="datetimepicker7" data-target-input="nearest">
+                                  <input type="text" name="do_order_from_date" class="form-control datetimepicker-input" data-target="#datetimepicker7"/>
+                                  <div class="input-group-append" data-target="#datetimepicker7" data-toggle="datetimepicker">
+                                      <div class="input-group-text"><i class="fa fa-calendar"></i></div>
+                                  </div>
+                              </div>
+                          </div>
+                          <div class="col-3">
+                              <label>نوع القرار</label>
+                              <div class="form-group">
+                                  <select name="kind" class="form-control select2" >
+                                      {% for item in QararKind %}
+                                      <option value="{{ item.id }}">{{ item.help_name }}</option>
+                                      {% endfor %}
+                                  </select>
+                                  
+                              </div>
+                          </div>
+                      </div>
+                      <!-- New Checkbox for Showing Order Notes -->
+                      <div class="form-check form-switch">
+                        <input type="checkbox" name="showNotes" value="True" class="form-check-input" id="showNotesCheckbox">
+                        <label class="form-check-label" for="showNotesCheckbox">إظهار ملاحظات القرار</label>
+                    </div>
+                    
+                      <div class="form-group d-none" id="orderNotesDiv">
+                        <label for="exampleFormControlTextarea1">ملاحظات القرار</label>
+                        <textarea name="order_note_1" class="form-control" id="exampleFormControlTextarea1" rows="3"></textarea>
+                    </div>
+                    <div class="card">
+                      <div class="card-header">
+                          <h4>خيارات التأثير</h4>
+                      </div>
+                      <div class="card-body">
+                          <div class="row">
+                              <div class="col-md-6">
+                                  <div class="form-check form-switch">
+                                      <input type="checkbox" name="customSwitch" value="True" class="form-check-input" id="customSwitch">
+                                      <label class="form-check-label" for="customSwitch">يوثر فى الترقيات</label>
+                                  </div>
+                              </div>
+                              <div class="col-md-6">
+                                  <div class="form-check form-switch">
+                                      <input type="checkbox" name="customSwitch1" value="True" class="form-check-input" id="customSwitch1">
+                                      <label class="form-check-label" for="customSwitch1">يؤثر فى العلاوات</label>
+                                  </div>
+                              </div>
+                              <div class="col-md-6">
+                                  <div class="form-check form-switch">
+                                      <input type="checkbox" name="customSwitch2" value="True" class="form-check-input" id="customSwitch2">
+                                      <label class="form-check-label" for="customSwitch2">يؤثر فى التقارير</label>
+                                  </div>
+                              </div>
+                              <div class="col-md-6">
+                                  <div class="form-check form-switch">
+                                      <input type="checkbox" name="customSwitch3" value="True" class="form-check-input" id="customSwitch3">
+                                      <label class="form-check-label" for="customSwitch3">اسقاط مده</label>
+                                  </div>
+                              </div>
+                              <div class="col-md-6">
+                                  <div class="form-check form-switch">
+                                      <input type="checkbox" name="customSwitch4" value="True" class="form-check-input" id="customSwitch4">
+                                      <label class="form-check-label" for="customSwitch4">يؤثر فى قطاع الاسكندريه</label>
+                                  </div>
+                              </div>
+                              <div class="col-md-6">
+                                  <div class="form-check form-switch">
+                                      <input type="checkbox" name="customSwitch5" value="True" class="form-check-input" id="customSwitch5">
+                                      <label class="form-check-label" for="customSwitch5">يؤثر فى قطاع البحيره</label>
+                                  </div>
+                              </div>
+                          </div>
+                      </div>
+                  </div>
+                  
+                  
+                  
+                  <div class="col-12" id="hidden_div">
+                    <div class="form-group">
+                        <label for="uploadFiles" class="form-label">
+                            <i class="fas fa-upload"></i> اختر الملفات للرفع:
+                        </label>
+                        <input type="file" multiple name="uploadFiles" id="uploadFiles" class="form-control" accept="image/*" onchange="previewImage(event)">
+                    </div>
+                    <div id="imagePreviewContainer" class="mt-3"></div>
+                </div>
+                
+                
+                
+                      <div class="col-12">
+                          <div class="form-group">
+                              <label>الموظفين داخل القرار</label>
+                              <select id="employees" name="emp_in" class="form-control select2" multiple="multiple">
+                              </select>
+                          </div>
+                      </div>
+                      <div class="col-12">
+                          <div class="form-group">
+                              <label>موظفي القسم المختصين بتنفيذ القرار</label>
+                              <select name="resevers" class="duallistbox" multiple="multiple">
+                                  {% for person in users_list %}
+                                  <option value="{{ person.pk }}">{{ person.first_name }}</option>
+                                  {% endfor %}
+                              </select>
+                    <div class="form-check mt-2">
+                      <input class="form-check-input" type="checkbox" name="resevers_all_settlements" value="1" id="resevers_all_settlements">
+                      <label class="form-check-label" for="resevers_all_settlements">توزيع القرار على كل مستخدمي قسم التسويات</label>
+                    </div>
+                          </div>
+                      </div>
+                      <div>
+                          <br>
+                          <button type="submit" class="btn btn-primary">تسجيل القرار</button>
+                      </div>
+                  </div>
               </div>
+          </form>
+                   
             </div>
           </div>
-        </div>
-        <div class="col-12 col-md-6 col-lg-3">
-          <div class="form-group">
-            <label>اعتبارا من</label>
-            <div class="input-group date" id="datetimepicker7" data-target-input="nearest">
-              <input type="text" name="do_order_from_date" class="form-control datetimepicker-input" data-target="#datetimepicker7"/>
-              <div class="input-group-append" data-target="#datetimepicker7" data-toggle="datetimepicker">
-                <div class="input-group-text"><i class="fa fa-calendar"></i></div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="col-12 col-md-6 col-lg-3">
-          <div class="form-group">
-            <label>نوع القرار</label>
-            <select name="kind" class="form-control select2">
-              {% for item in QararKinds %}<option value="{{ item.id }}">{{ item.help_name }}</option>{% endfor %}
-            </select>
-          </div>
-        </div>
-      </div>
-      <div class="form-block">
-        <div class="form-check">
-          <input class="form-check-input" type="checkbox" name="showNotes" value="True" id="showNotesCheckbox">
-          <label class="form-check-label" for="showNotesCheckbox">إظهار ملاحظات القرار</label>
-        </div>
-        <div id="orderNotesDiv" style="display:none;margin-top:10px">
-          <label for="order_note_1">ملاحظات القرار</label>
-          <textarea name="order_note_1" class="form-control" id="order_note_1" rows="3"></textarea>
-        </div>
-      </div>
+            <!-- /.row -->
 
-      <div class="form-block">
-        <div class="form-block-title">تأثيرات القرار</div>
-        <div class="row center">
-          <div class="form-group"><div class="custom-control custom-switch">
-            <input type="checkbox" name="customSwitch" value="True" class="custom-control-input" id="customSwitch">
-            <label class="custom-control-label" for="customSwitch">يوثر فى الترقيات</label>
-          </div></div>
-          <div class="form-group"><div class="custom-control custom-switch">
-            <input type="checkbox" name="customSwitch1" value="True" class="custom-control-input" id="customSwitch1">
-            <label class="custom-control-label" for="customSwitch1">يؤثر فى العلاوات</label>
-          </div></div>
-          <div class="form-group"><div class="custom-control custom-switch">
-            <input type="checkbox" name="customSwitch2" value="True" class="custom-control-input" id="customSwitch2">
-            <label class="custom-control-label" for="customSwitch2">يؤثر فى التقارير</label>
-          </div></div>
-          <div class="form-group"><div class="custom-control custom-switch">
-            <input type="checkbox" name="customSwitch3" value="True" class="custom-control-input" id="customSwitch3">
-            <label class="custom-control-label" for="customSwitch3">اسقاط مده</label>
-          </div></div>
-          <div class="form-group"><div class="custom-control custom-switch">
-            <input type="checkbox" name="customSwitch4" value="True" class="custom-control-input" id="customSwitch4">
-            <label class="custom-control-label" for="customSwitch4">يؤثر فى قطاع الاسكندريه</label>
-          </div></div>
-          <div class="form-group"><div class="custom-control custom-switch">
-            <input type="checkbox" name="customSwitch5" value="True" class="custom-control-input" id="customSwitch5">
-            <label class="custom-control-label" for="customSwitch5">يؤثر فى قطاع البحيره</label>
-          </div></div>
-        </div>
-      </div>
-
-      <div class="row">
-        <div class="col-12 col-lg-6">
-          <div class="form-group">
-            <label>ملفات القرار</label>
-            <input type="file" multiple name="uploadFiles" class="form-control">
+           
+            
           </div>
         </div>
-      </div>
+        <!-- /.card -->
 
-      <div class="row">
-        <div class="col-12">
-          <div class="form-group" style="max-width:720px">
-            <label>الموظفين داخل القرار</label>
-            <select name="emp_in" class="form-control arch-multiselect" multiple size="10">
-              {% for item in emps_data %}<option value="{{ item.id }}">{{ item.id }}__{{ item.empname }}__{{ item.mgal }}</option>{% endfor %}
-            </select>
-            {% if not emps_data %}<p class="form-hint">قائمة الموظفين فاضية حالياً، هتتملى لما بيانات البحث (v_search) تتحمل.</p>{% endif %}
+        
+        {% comment %} <button type="submit">save</button> {% endcomment %}
           </div>
         </div>
-        <div class="col-12">
-          <div class="form-group" style="max-width:720px">
-            <label>موظفي القسم المختصين بتنفيذ القرار</label>
-            <select name="resevers" class="form-control arch-multiselect" multiple size="10">
-              {% for person in users_list %}<option value="{{ person.pk }}">{{ person.first_name }}</option>{% endfor %}
-            </select>
-            <div class="form-check" style="margin-top:10px">
-              <input class="form-check-input" type="checkbox" name="resevers_all_settlements" value="1" id="resevers_all_settlements">
-              <label class="form-check-label" for="resevers_all_settlements">توزيع القرار على كل مستخدمي قسم التسويات</label>
-            </div>
-          </div>
-        </div>
-      </div>
+        <!-- /.card -->
 
-      <div style="margin-top:8px">
-        <button type="submit" class="btn primary">تسجيل القرار</button>
-      </div>
-    </form>
+       
+        <!-- /.row -->
+      </div><!-- /.container-fluid -->
+    </section>
+    <!-- /.content -->
   </div>
-</section>
-{% endblock %}
 
+{% endblock content %}
+
+<!-- Specific Page JS goes HERE  -->
 {% block javascripts %}
-<script src="/static/assets/plugins/select2/js/select2.full.min.js"></script>
-<script src="/static/assets/plugins/bootstrap4-duallistbox/jquery.bootstrap-duallistbox.min.js"></script>
-<script src="/static/assets/plugins/moment/moment.min.js"></script>
-<script src="/static/assets/plugins/tempusdominus-bootstrap-4/js/tempusdominus-bootstrap-4.min.js"></script>
-<script>
-  $(function () {
-    if ($.fn.select2) { $('.select2').select2(); }
-    if ($.fn.datetimepicker) {
-      $('#datetimepicker8').datetimepicker({ format: 'L' });
-      $('#datetimepicker7').datetimepicker({ format: 'L' });
-    }
-    $('#showNotesCheckbox').on('change', function () {
-      $('#orderNotesDiv').toggle(this.checked);
-    });
-  });
-</script>
-{% endblock %}
+
+    <!-- jQuery -->
+    <script src="/static/assets/plugins/jquery/jquery.min.js"></script>
+    <!-- Bootstrap 4 -->
+    <script src="/static/assets/plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <!-- Select2 -->
+    <script src="/static/assets/plugins/select2/js/select2.full.min.js"></script>
+    <!-- Bootstrap4 Duallistbox -->
+    <script src="/static/assets/plugins/bootstrap4-duallistbox/jquery.bootstrap-duallistbox.min.js"></script>
+    <!-- InputMask -->
+    <script src="/static/assets/plugins/moment/moment.min.js"></script>
+    <script src="/static/assets/plugins/inputmask/jquery.inputmask.min.js"></script>
+    <!-- date-range-picker -->
+    <script src="/static/assets/plugins/daterangepicker/daterangepicker.js"></script>
+    <!-- bootstrap color picker -->
+    <script src="/static/assets/plugins/bootstrap-colorpicker/js/bootstrap-colorpicker.min.js"></script>
+    <!-- Tempusdominus Bootstrap 4 -->
+    <script src="/static/assets/plugins/tempusdominus-bootstrap-4/js/tempusdominus-bootstrap-4.min.js"></script>
+    <!-- Bootstrap Switch -->
+    <script src="/static/assets/plugins/bootstrap-switch/js/bootstrap-switch.min.js"></script>
+    <!-- AdminLTE App -->
+    <!-- AdminLTE for demo purposes -->
+    <!-- Page script -->
+    <script>
+        $(function () {
+            // Initialize Select2 Elements
+            $('.select2').select2();
+
+            // Initialize Select2 Elements with Bootstrap 4 theme
+            $('.select2bs4').select2({
+                theme: 'bootstrap4'
+            });
+
+            // Date mask setup
+            $('#datemask').inputmask('dd/mm/yyyy', { 'placeholder': 'dd/mm/yyyy' });
+            $('#datemask2').inputmask('mm/dd/yyyy', { 'placeholder': 'mm/dd/yyyy' });
+            $('[data-mask]').inputmask();
+
+            // Date range picker
+            $('#reservationdate').datetimepicker({
+                format: 'L'
+            });
+            $('#reservation').daterangepicker();
+            $('#reservationtime').daterangepicker({
+                timePicker: true,
+                timePickerIncrement: 30,
+                locale: {
+                    format: 'MM/DD/YYYY hh:mm A'
+                }
+            });
+            $('#daterange-btn').daterangepicker({
+                ranges: {
+                    'Today': [moment(), moment()],
+                    'Yesterday': [moment().subtract(1, 'days'), moment().subtract(1, 'days')],
+                    'Last 7 Days': [moment().subtract(6, 'days'), moment()],
+                    'Last 30 Days': [moment().subtract(29, 'days'), moment()],
+                    'This Month': [moment().startOf('month'), moment().endOf('month')],
+                    'Last Month': [moment().subtract(1, 'month').startOf('month'), moment().subtract(1, 'month').endOf('month')]
+                },
+                startDate: moment().subtract(29, 'days'),
+                endDate: moment()
+            }, function (start, end) {
+                $('#reportrange span').html(start.format('MMMM D, YYYY') + ' - ' + end.format('MMMM D, YYYY'));
+            });
+
+            // Time picker
+            $('#timepicker').datetimepicker({
+                format: 'LT'
+            });
+
+            // Bootstrap Duallistbox
+            $('.duallistbox').bootstrapDualListbox();
+
+            // Color picker
+            $('.my-colorpicker1').colorpicker();
+            $('.my-colorpicker2').colorpicker();
+            $('.my-colorpicker2').on('colorpickerChange', function(event) {
+                $('.my-colorpicker2 .fa-square').css('color', event.color.toString());
+            });
+
+            $("input[data-bootstrap-switch]").each(function(){
+                $(this).bootstrapSwitch('state', $(this).prop('checked'));
+            });
+
+            // Initialize datetimepickers
+            $('#datetimepicker8').datetimepicker({
+                format: 'YYYY-MM-DD'
+            });
+            $('#datetimepicker7').datetimepicker({
+                format: 'YYYY-MM-DD'
+            });
+
+            // Toggle visibility based on checkbox
+            $('#showNotesCheckbox').change(function() {
+              if ($(this).is(':checked')) {
+                  $('#orderNotesDiv').removeClass('d-none');
+              } else {
+                  $('#orderNotesDiv').addClass('d-none');
+              }
+            });
+
+            $('#showFilesCheckbox').change(function() {
+                if ($(this).is(':checked')) {
+                    $('#fileUploadDiv').removeClass('hidden');
+                } else {
+                    $('#fileUploadDiv').addClass('hidden');
+                }
+            });
+
+            // Load employees with Select2
+            $('#employees').select2({
+              ajax: {
+                  url: '/api/employees/', // عنوان الـ API للحصول على بيانات الموظفين
+                  dataType: 'json', // نوع البيانات المتوقعة من الـ API
+                  delay: 250, // تأخير البحث لتقليل عدد الطلبات أثناء الكتابة
+                  data: function (params) {
+                      return {
+                          q: params.term // إرسال مصطلح البحث إلى الـ API
+                      };
+                  },
+                  processResults: function (data) {
+                      // معالجة نتائج البحث القادمة من الـ API
+                      return {
+                          results: $.map(data, function (item) {
+                              return {
+                                  id: item.id, // تحديد معرّف العنصر
+                                  text: item.id + ' - ' + item.empname + ' - ' + item.mgal // تحديد نص العنصر المعروض
+                              };
+                          })
+                      };
+                  },
+                  cache: true // تفعيل التخزين المؤقت لتحسين الأداء
+              },
+              minimumInputLength: 1, // عدد الأحرف الدنيا للبحث
+              placeholder: 'ابحث عن موظف', // النص المعروض عند عدم وجود قيمة في البحث
+              language: 'ar', // تحديد لغة العرض
+              matcher: function (params, data) {
+                  // دالة للتحقق من تطابق العناصر مع مصطلح البحث
+                  if ($.trim(params.term) === '') {
+                      return data; // إذا كان مصطلح البحث فارغاً، قم بإرجاع البيانات كاملة
+                  }
+          
+                  // تحويل النص الكامل والنص المدخل إلى حروف صغيرة لتجنب مشاكل حساسية الأحرف
+                  var searchTerm = params.term.toLowerCase();
+                  var originalText = data.text.toLowerCase();
+          
+                  // التحقق من تطابق مصطلح البحث مع النص الكامل (الذي يتضمن رقم العامل، الاسم، والمجال)
+                  if (originalText.indexOf(searchTerm) > -1) {
+                      return data; // إرجاع البيانات إذا كان هناك تطابق
+                  }
+          
+                  return null; // إذا لم يكن هناك تطابق، قم بإرجاع null لعدم عرض العنصر
+              }
+          });
+          
+                    
+          
+          
+        });
+    </script>
+    <script>
+      function previewImage(event) {
+          const files = event.target.files;
+          const container = document.getElementById('imagePreviewContainer');
+          container.innerHTML = ''; // Clear any existing previews
+  
+          for (const file of files) {
+              const reader = new FileReader();
+              reader.onload = function(e) {
+                  const img = document.createElement('img');
+                  img.src = e.target.result;
+                  img.className = 'img-thumbnail m-2';
+                  img.style.maxWidth = '200px'; // Adjust as needed
+                  img.style.maxHeight = '200px'; // Adjust as needed
+                  container.appendChild(img);
+              };
+              reader.readAsDataURL(file);
+          }
+      }
+  </script>
+{% endblock javascripts %}
+
