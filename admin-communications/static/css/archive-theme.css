@@ -30,3 +30,11 @@
 .arch .dataTables_wrapper{direction:rtl}
 .arch .badge-info,.arch .badge-primary{background:var(--brand)}
 @media(max-width:768px){.arch .content-header{padding:8px 0}}
+/* تعارض مع .row العامة في تصميم التطبيق: نعيد سلوك شبكة bootstrap داخل الأرشيف */
+.arch .row{gap:0;align-items:normal}
+.arch .row>[class*="col-"]{min-width:0}
+.arch ol.breadcrumb{list-style:none;display:flex;gap:6px;padding:0;margin:0;background:transparent}
+.arch ol.breadcrumb li+li::before{content:"/";padding:0 6px;color:var(--muted)}
+.arch .stat-card{border:1px solid var(--line-2);box-shadow:none;border-radius:6px}
+.arch .content-header .breadcrumb{justify-content:flex-start}
+.arch table td .img-circle,.arch table td .avatar{max-width:40px}
