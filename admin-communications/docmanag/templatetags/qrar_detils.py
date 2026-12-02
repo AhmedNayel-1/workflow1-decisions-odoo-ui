@@ -1,0 +1,146 @@
+from django import template
+from docmanag.models import *
+from itertools import zip_longest 
+from datetime import datetime
+from django.utils.safestring import mark_safe
+register = template.Library()
+
+# @register.simple_tag
+# def get_qrar_detils(id):
+#     qrar_detils=OrderDetails.objects.filter(id=id)  
+#     items_li = ""
+#     for i in qrar_detils: 
+#         if i.date1 and i.last_drga : 
+#            d1x= i.date1.strftime("%Y/%m/%d")
+#            last_drgax= i.last_drga.strftime("%Y/%m/%d")
+#         else:   
+#            d1x= i.date1
+#            last_drgax=i.last_drga
+
+#         items_li += """ <li>{}-{}-({})-(تاريخ الدرجه{})-(تاريخ المؤقت{})</li>""".format(i.emptid,i.emp_name,i.job_name,last_drgax,d1x)
+#         #items_li += """ <tr><td>{}-{}-({})-(تاريخ الدرجه{})-(تاريخ المؤقت{})</td></tr>""".format(i.emptid,i.emp_name,i.job_name,last_drgax,d1x)
+#     return mark_safe(items_li)
+
+
+# @register.simple_tag
+# def get_qrar_detils(id):
+#     qrar_details = OrderDetails.objects.filter(id=id)
+#     rows = ""
+#     for i in qrar_details:
+#         # تنسيق التواريخ
+#         d1x = i.date1.strftime("%Y/%m/%d") if i.date1 else ""
+#         last_drgax = i.last_drga.strftime("%Y/%m/%d") if i.last_drga else ""
+
+#         # إنشاء صف لكل موظف في الجدول مع تنسيق مصغر
+#         rows += f"""
+#         <tr style="font-size: 12px; line-height: 1.2;">
+#             <td style="width: 20%; padding: 2px;">{i.emp_name}</td>
+#             <td style="width: 10%; padding: 2px;">{i.emptid}</td>
+#             <td style="width: 25%; padding: 2px;">{i.job_name}</td>
+#             <td style="width: 15%; padding: 2px;">{last_drgax}</td>
+#             <td style="width: 15%; padding: 2px;">{d1x}</td>
+#         </tr>
+#         """
+#     return mark_safe(rows)
+from django import template
+from docmanag.models import OrderDetails
+from django.utils.safestring import mark_safe
+
+register = template.Library()
+
+@register.simple_tag
+def get_qrar_detils(id):
+    qrar_details = OrderDetails.objects.filter(id=id)
+
+    # إنشاء الجدول الداخلي
+    rows = ""
+    for i in qrar_details:
+        d1x = i.date1.strftime("%Y/%m/%d") if i.date1 else ""
+        last_drgax = i.last_drga.strftime("%Y/%m/%d") if i.last_drga else ""
+
+        rows += f"""
+        <tr>
+            <td style="width: 20%; padding: 2px;">{i.emp_name}</td>
+            <td style="width: 10%; padding: 2px;">{i.emptid}</td>
+            <td style="width: 25%; padding: 2px;">{i.job_name}</td>
+            <td style="width: 15%; padding: 2px;">{last_drgax}</td>
+            <td style="width: 15%; padding: 2px;">{d1x}</td>
+        </tr>
+        """
+
+    inner_table = f"""
+    <table style="width:100%; border-collapse: collapse; font-size: 12px; text-align: center;" border="1">
+        
+        <tbody>
+            {rows}
+        </tbody>
+    </table>
+    """
+
+    return mark_safe(inner_table)
+
+
+
+
+@register.simple_tag
+def get_qrar_dates(id):
+    qrar_detils=VSearch.objects.filter(id=id)  
+    items_li = ""
+    for i in qrar_detils:     
+        items_li += """ <li>{}-{}-({})</li>""".format(i.date1,i.last_drga)
+    return mark_safe(items_li)
+
+@register.simple_tag
+def get_qrar_resevers(id):
+    qrar_detils=EmpReservers.objects.filter(id=id)
+    items_li = ""
+    for i in qrar_detils:
+        items_li += """<tr><td>{}</td></tr>""".format(i.reserver_name)
+    return mark_safe(items_li)
+
+
+
+@register.simple_tag
+def get_qrar_resevers_names(id):
+    qrar_detils=EmpReservers.objects.filter(id=id)
+    items_li = ""
+    for i in qrar_detils:
+        items_li += """<tr><td>{}</td></tr>""".format(i.reserver_name)
+    return qrar_detils  
+
+
+
+
+@register.simple_tag
+def notice(user):
+    items = Alldataforuser.objects.filter(user_re_id=user.id,done__isnull=True) .order_by('order_date')
+    items_li = ""
+    for i in items:
+        time=i.order_date
+        #items_li += """<li><a href="/detils/{}"> {}{}تم ارسال قرار رقم </a></li>""".format(i.id, i.help_name,i.order_note_1)
+        items_li +="""<div class="dropdown-divider"></div>
+          <a   href="/detils/{}" class="dropdown-item">
+            <!-- Message Start -->
+            <div class="media">
+              <img src="/static/assets/img/user3-128x128.jpg" alt="User Avatar" class="img-size-50 img-circle mr-3">
+              <div class="media-body">
+                <h3 class="dropdown-item-title">
+                  {}
+                  <span class="float-right text-sm text-warning"><i class="fas fa-star"></i></span>
+                </h3>
+                <p class="text-sm">{}</p>
+                <p class="text-sm text-muted"><i class="far fa-clock mr-1"></i>{}</p>
+              </div>
+            </div>""".format(i.id, i.help_name,i.order_note_1,time)
+    return mark_safe(items_li) 
+
+
+@register.simple_tag
+def notice_count(user):
+    if user.is_authenticated:
+        qs = Alldataforuser.objects.filter(user_re_id=user.id,done__isnull=True).count()
+    else:
+        qs=0   
+    return qs  
+
+   

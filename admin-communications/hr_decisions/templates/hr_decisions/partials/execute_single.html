@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>تنفيذ قرار فردي | نظام شئون العاملين</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%);
+            --success-gradient: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            --danger-gradient: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            --glass-bg: rgba(255, 255, 255, 0.95);
+            --border-soft: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .execution-wrapper {
+            max-width: 850px;
+            margin: auto;
+            background: var(--glass-bg);
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            border: 1px solid var(--border-soft);
+        }
+
+        .execution-header {
+            background: var(--primary-gradient);
+            padding: 2rem;
+            color: white;
+            position: relative;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        .decision-label {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 6px 16px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            backdrop-filter: blur(5px);
+        }
+
+        .employee-summary-bar {
+            background: white;
+            border-radius: 16px;
+            margin: -30px 2rem 2rem 2rem;
+            padding: 1.25rem;
+            display: flex;
+            justify-content: space-around;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            position: relative;
+            z-index: 10;
+            border: 1px solid var(--border-soft);
+        }
+
+        .info-item { text-align: center; }
+        .info-item label { display: block; font-size: 0.75rem; color: #64748b; font-weight: 700; }
+        .info-item span { font-weight: 700; color: #1e293b; font-size: 0.95rem; }
+
+        .form-section { padding: 1rem 2rem 2rem 2rem; }
+
+        .section-card {
+            background: #fff;
+            border: 1px solid var(--border-soft);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .section-card-title {
+            font-weight: 800;
+            color: #4f46e5;
+            font-size: 1rem;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .form-control, .form-select {
+            border-radius: 12px;
+            padding: 0.75rem 1rem;
+            font-size: 0.9rem;
+            border: 1.5px solid #e2e8f0;
+            font-weight: 600;
+        }
+
+        .alert-modern {
+            background: #eff6ff;
+            border: 1.5px solid #bfdbfe;
+            border-radius: 16px;
+            padding: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .admin-badge {
+            background: #fef3c7;
+            color: #92400e;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 900;
+            border: 1px solid #fde68a;
+        }
+
+        .execution-footer {
+            background: #f1f5f9;
+            padding: 1.5rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            border-top: 1px solid var(--border-soft);
+        }
+
+        .btn-modern-execute {
+            background: var(--success-gradient);
+            color: white;
+            border: none;
+            padding: 0.75rem 2.5rem;
+            border-radius: 12px;
+            font-weight: 800;
+            transition: 0.2s;
+        }
+        .btn-modern-execute:hover { transform: translateY(-2px); }
+    </style>
+</head>
+<body>
+
+<div class="execution-wrapper">
+    <div class="execution-header">
+        <div class="header-content">
+            <div>
+                <h4 class="fw-black mb-1">تنفيذ قرار شئون عاملين</h4>
+                <div class="d-flex align-items-center gap-2 mt-2">
+                    <span class="decision-label">{{ decision_type }}</span>
+                    {% if request.user.is_superuser %}
+                        <span class="admin-badge"><i class="fas fa-shield-alt"></i> وضع المدير العام</span>
+                    {% endif %}
+                </div>
+            </div>
+            <i class="fas fa-file-signature fa-3x opacity-25"></i>
+        </div>
+    </div>
+
+    <div class="employee-summary-bar">
+        <div class="info-item">
+            <label>اسم الموظف</label>
+            <span>{{ detail.emp_name }}</span>
+        </div>
+        <div class="info-item border-start px-4">
+            <label>الكود</label>
+            <span>{{ detail.emptid }}</span>
+        </div>
+        <div class="info-item border-start px-4">
+            <label>الدرجة الحالية</label>
+            <span>{{ current_grade }}</span>
+        </div>
+        <div class="info-item border-start px-4">
+            <label>الجهة الحالية</label>
+            <span>{{ current_dept }}</span>
+        </div>
+    </div>
+
+    <div class="form-section">
+        <div class="alert-modern mb-4">
+            <div class="bg-primary text-white p-2 rounded-circle shadow-sm">
+                <i class="fas fa-user-check"></i>
+            </div>
+            <div class="small">
+                المستخدم القائم بالتنفيذ: <strong>{{ request.user.first_name }} {{ request.user.last_name }}</strong>
+            </div>
+        </div>
+
+        <form method="post" id="decisionForm" target="_top">
+            {% csrf_token %}
+
+            <!-- حقل الحالة الجديدة (المطلوب) -->
+            {% comment %} <div class="section-card shadow-sm border-primary">
+                <div class="section-card-title text-primary"><i class="fas fa-user-tag"></i> تحديث وضع العامل بعد القرار</div>
+                <div class="row">
+                    <div class="col-12">
+                        <label class="form-label fw-bold">حالة العامل الحالية</label>
+                        <select name="employee_status" class="form-select border-primary" required>
+                            <option value="">-- اختر الحالة الجديدة للعامل --</option>
+                            <option value="بالعمل">بالعمل</option>
+                            <option value="رعاية طفل">رعاية طفل</option>
+                            <option value="مرافقة الزوج ـة">مرافقة الزوج ـة</option>
+                            <option value="مكأفاءة شاملة">مكأفاءة شاملة</option>
+                            <option value="أيقاف عن للعمل للحبس">أيقاف عن للعمل للحبس</option>
+                            <option value="رعاية مصالح الاسرة">رعاية مصالح الاسرة</option>
+                            <option value="تعاقد بالخارج">تعاقد بالخارج</option>
+                            <option value="ندب">ندب</option>
+                            <option value="إعارة">إعارة</option>
+                            <option value="تعاقد بالداخل">تعاقد بالداخل</option>
+                            <option value="غير ذلك">غير ذلك</option>
+                        </select>
+                        <div class="form-text text-muted mt-2">سيتم تحديث سجل حالات الموظف تلقائياً بهذه القيمة.</div>
+                    </div>
+                </div>
+            </div> {% endcomment %}
+
+            {% if subtypes_list %}
+            <div class="section-card">
+                <div class="section-card-title"><i class="fas fa-tags"></i> تصنيف القرار الفرعي</div>
+                <select name="decision_subtype" class="form-select" required>
+                    <option value="">-- اختر النوع الفرعي --</option>
+                    {% for subtype in subtypes_list %}
+                    <option value="{{ subtype }}">{{ subtype }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+
+            {% if fields_config %}
+            <div class="section-card">
+                <div class="section-card-title"><i class="fas fa-edit"></i> بيانات التنفيذ</div>
+                <div class="row g-3">
+                    {% for eng_key, cfg in fields_config.items %}
+                    {% if eng_key not in EXCLUDED_FIELDS %}
+                    <div class="col-md-6">
+                        <label class="form-label">{{ cfg.arabic_label }} {% if cfg.required %}<span class="text-danger">*</span>{% endif %}</label>
+                        {% if eng_key == "new_department" %}
+                            <select name="new_department" class="form-select" {% if cfg.required %}required{% endif %}>
+                                <option value="">-- اختر الجهة --</option>
+                                {% for dept in all_departments %}
+                                <option value="{{ dept.Deptl_Code }}">{{ dept.Dept_Text }}</option>
+                                {% endfor %}
+                            </select>
+                        {% elif eng_key|slice:"-5:" == "_date" or eng_key == "termination_date" %}
+                            <input type="date" name="{{ eng_key }}" class="form-control" {% if cfg.required %}required{% endif %}>
+                        {% else %}
+                            <input type="text" name="{{ eng_key }}" class="form-control" value="{{ cfg.value|default:'' }}" {% if cfg.required %}required{% endif %}>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="section-card">
+                <div class="section-card-title"><i class="fas fa-balance-scale"></i> الميزانية والارتباطات</div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">تأثير القرار على الميزانية</label>
+                        <select name="budget_impact_value" class="form-select" required>
+                            <option value="0">لا يؤثر (0)</option>
+                            <option value="1">زيادة (+1) - تعيين/عودة</option>
+                            <option value="-1">نقص (-1) - خروج/إنهاء</option>
+                        </select>
+                    </div>
+                    {% if is_return_or_cut %}
+                        <div class="col-md-6">
+                            <label class="form-label text-danger">القرار السابق (إلزامي للعودة)</label>
+                            <select name="related_previous_execution" class="form-select border-danger" required>
+                                
+                                {% if suggested_previous %}
+                                    <option value="{{ suggested_previous.id }}" selected>
+                                        ⚡ مقترح: {{ suggested_previous.decision_type }}
+                                        {% if suggested_previous.display_code_order != "—" %}
+                                            ({{ suggested_previous.display_code_order }})
+                                        {% endif %}
+                                        {% if suggested_previous.actual_start_date %}
+                                            - {{ suggested_previous.actual_start_date }}
+                                        {% endif %}
+                                    </option>
+                                {% endif %}
+
+                                {% for prev in previous_executions %}
+                                    <option value="{{ prev.id }}">
+                                        {{ prev.decision_type }}
+                                        {% if prev.display_code_order != "—" %}
+                                            ({{ prev.display_code_order }})
+                                        {% endif %}
+                                        {% if prev.actual_start_date %}
+                                            - {{ prev.actual_start_date }}
+                                        {% endif %}
+                                    </option>
+                                {% endfor %}
+                                
+                            </select>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="row">
+                    <div class="col-12">
+                        <label class="form-label fw-bold">حالة العامل الحالية</label>
+                        <select name="employee_status" class="form-select border-primary" required>
+                            <option value="">-- اختر الحالة الجديدة للعامل --</option>
+                            <option value="بالعمل">بالعمل</option>
+                            <option value="رعاية طفل">رعاية طفل</option>
+                            <option value="مرافقة الزوج ـة">مرافقة الزوج ـة</option>
+                            <option value="مكأفاءة شاملة">مكأفاءة شاملة</option>
+                            <option value="أيقاف عن للعمل للحبس">أيقاف عن للعمل للحبس</option>
+                            <option value="رعاية مصالح الاسرة">رعاية مصالح الاسرة</option>
+                            <option value="تعاقد بالخارج">تعاقد بالخارج</option>
+                            <option value="ندب">ندب</option>
+                            <option value="إعارة">إعارة</option>
+                            <option value="تعاقد بالداخل">تعاقد بالداخل</option>
+                            <option value="غير ذلك">غير ذلك</option>
+                        </select>
+                        <div class="form-text text-muted mt-2">سيتم تحديث سجل حالات الموظف تلقائياً بهذه القيمة.</div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+    
+    <div class="execution-footer">
+        <button type="button" class="btn btn-light rounded-pill px-4 fw-bold" data-bs-dismiss="modal">إلغاء</button>
+        <button type="submit" form="decisionForm" class="btn-modern-execute">تأكيد وتنفيذ القرار</button>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    document.getElementById('decisionForm').addEventListener('submit', function() {
+        setTimeout(() => {
+            try {
+                const modal = parent.bootstrap.Modal.getInstance(parent.document.querySelector('.modal.show'));
+                if (modal) modal.hide();
+                parent.location.reload();
+            } catch(e) {}
+        }, 500);
+    });
+</script>
+</body>
+</html>

@@ -14,3 +14,5 @@ class Command(BaseCommand):
             call_command("seed_demo_data")
         call_command("seed_org_excel")
         call_command("seed_org_step2")
+        # بيانات أرشيف القرارات التجريبية (وهمية بالكامل، تُعاد عند كل تشغيل على SQLite)
+        call_command("seed_demo")

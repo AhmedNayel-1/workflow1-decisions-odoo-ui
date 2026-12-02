@@ -58,8 +58,8 @@ def apps_home(request):
         "name": "القرارات",
         "icon": "gavel",
         "img": None,
-        "external": True,
-        "url": os.environ.get("DECISIONS_ARCHIVE_URL", "https://decisions-archive.onrender.com"),
+        "external": False,
+        "url": "/archive/",
     })
     return render(request, "apps/home.html", {"apps": apps_list})
 

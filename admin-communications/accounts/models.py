@@ -23,6 +23,10 @@ class User(AbstractUser):
         "التطبيقات المتاحة", max_length=300, null=True, blank=True,
         help_text="فارغ (NULL) = الافتراضي؛ وإلا قائمة مفاتيح التطبيقات مفصولة بفواصل.",
     )
+    legacy_archive_id = models.PositiveIntegerField(
+        "رقم المستخدم القديم في الأرشيف", null=True, blank=True, unique=True,
+        help_text="الرقم الداخلي (id) الذي كان للمستخدم في تطبيق أرشيف القرارات قبل الدمج.",
+    )
     activated_at = models.DateTimeField("تاريخ التفعيل", default=timezone.now)
     deactivated_at = models.DateTimeField("تاريخ الإيقاف", null=True, blank=True)
 

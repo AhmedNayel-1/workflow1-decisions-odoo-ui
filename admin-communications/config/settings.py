@@ -52,7 +52,18 @@ INSTALLED_APPS = [
     "reports",
     "chat",
     "followup",
+    # أرشيف القرارات (مدمج داخل نفس المنظومة: دخول ومستخدمون وقاعدة بيانات واحدة)
+    "docmanag",
+    "managers",
+    "api",
+    "hr_decisions.apps.HrDecisionsConfig",
+    "crispy_forms",
+    "crispy_bootstrap4",
+    "django_filters",
 ]
+
+CRISPY_ALLOWED_TEMPLATE_PACKS = "bootstrap4"
+CRISPY_TEMPLATE_PACK = "bootstrap4"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -137,6 +148,10 @@ USE_TZ = True
 
 STATIC_URL = "/static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+
+# ملفات مرفوعة (مرفقات أرشيف القرارات وغيرها)
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Render preview deploy: CSRF origins from env (comma separated), default Render domain

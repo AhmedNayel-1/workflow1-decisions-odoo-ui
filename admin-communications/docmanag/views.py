@@ -1,0 +1,1357 @@
+from django.contrib.auth import get_user_model
+User = get_user_model()
+from django.db.models.query_utils import select_related_descend
+#from .models import HellpAll, VSearch, emp_resevers ,OrdersPost,OrderDetails,EmpReservers,AllAllData,EmpData,Alldataforuser,uploadfile,uploadfile_record,Empqrarat,NotReseved,CountUsersNotReseved,Employee,QararKinds,DocumentEmployee, DocumentHRStaff,HrTabtadrgOnetadrgView
+from .models import (
+    HellpAll, VSearch, emp_resevers, OrdersPost, OrderDetails, EmpReservers, 
+    AllAllData, EmpData, Alldataforuser, uploadfile, uploadfile_record, 
+    Empqrarat, NotReseved, CountUsersNotReseved, Employee, QararKinds, 
+    DocumentEmployee, DocumentHRStaff, HrTabtadrgOnetadrgView,DistributionTable
+)
+from django.shortcuts import render ,redirect ,get_object_or_404 
+from django.http import JsonResponse
+# Create your views here.
+from django.shortcuts import render
+from .forms import OrdersPostForm,EmpReserversForm
+from datetime import datetime ,date
+from django.contrib.auth.decorators import login_required
+from .filter import EventsFilter,Empqrarat_Filter
+from django.views.generic import TemplateView, View, DeleteView
+from django.core.exceptions import ObjectDoesNotExist , MultipleObjectsReturned
+from django.db.models import Count ,Sum
+from managers.models import ReportSecret2021
+import pandas as pd 
+from django.db import connection
+import re 
+import requests
+from django.forms import formset_factory
+import json
+import os
+from django.conf import settings
+
+
+# Create your views here.
+# def order_entry(request):
+#     QararKinds=HellpAll.objects.filter(catogry=39)
+#     emp=VSearch.objects.all()
+#     resevers=emp_resevers.objects.all()
+    
+#     if request.method == 'POST':
+#         form = OrdersPostForm(request.POST)
+#         if form.is_valid():
+#             form.save(commit=True)
+#             form.save()
+#     else:
+#         form = OrdersPostForm()
+#         context={
+#                 'QararKinds':QararKinds,
+#                 'emp':emp,
+#                 'resevers':resevers,
+#                 'form': form
+
+#         }
+#     return render(request, 'archive/home.html', context)
+def mobile(request):
+        #    """Return True if the request comes from a mobile device."""
+
+    MOBILE_AGENT_RE=re.compile(r".*(iphone|mobile|androidtouch)",re.IGNORECASE)
+
+    if MOBILE_AGENT_RE.match(request.META.get('HTTP_USER_AGENT', '')):
+        return True
+    else:
+        return False
+
+
+def update(self,emptid,id):
+    obj2=get_object_or_404(OrderDetails, emptid=emptid,id=id).delete() 
+    obj3=OrderDetails.objects.create(
+    id=get_object_or_404(OrdersPost, id=id) ,
+    code_order=get_object_or_404(OrdersPost, id=id).order_code ,
+    emptid= VSearch.objects.get(id=emptid).id,                        
+    emp_name= VSearch.objects.get(id=emptid).empname,                      
+    job_name = VSearch.objects.get(id=emptid).jobname,                    
+    num_drga = VSearch.objects.get(id=emptid).num_drga,
+    num_drga_text = VSearch.objects.get(id=emptid).drga,
+    num_mgal = VSearch.objects.get(id=emptid).num_mgal,
+    num_mgal_text = VSearch.objects.get(id=emptid).mgal,
+    department = VSearch.objects.get(id=emptid).deparments_code,
+    department_text = VSearch.objects.get(id=emptid).departments,
+    sector = VSearch.objects.get(id=emptid).sector,  
+    )  
+    return redirect('docmanag:get_qrar_detils',id )                 
+
+
+
+
+def my_view(request, id):
+    users_list= User.objects.all() 
+    detailsdata=OrderDetails.objects.filter(id=id)
+    empReservers=EmpReservers.objects.filter(id=id)
+    instance = get_object_or_404(OrdersPost, id=id)
+    form = OrdersPostForm(request.POST or None , instance=instance)
+    if form.is_valid():
+          form.save(commit=False)
+          form.save()
+        #   us=request.POST.get('resevers') 
+        #   if us  is not None :
+        #     emp_users_list    = request.POST.getlist('resevers',None)  
+        #     users             = User.objects.filter(id__in=emp_users_list)
+        #     dobj4=EmpReservers.objects.filter(id=id).delete()
+        #     for re in users:
+                        
+        #                 obj4=EmpReservers.objects.update_or_create(
+        #                         user_re=User.objects.get(pk=re.id),
+        #                         reserver_name=re.first_name,
+        #                         reserved_data=datetime.now(),
+        #                         id=OrdersPost.objects.get(id=id)
+        #                 )
+
+          
+          return redirect('docmanag:items-list2' ,id)
+    return render(request, 'archive/my_template.html', {'form': form,'detailsdata':detailsdata,'empReservers':empReservers,'users_list':users_list})  
+
+
+
+
+# def EventCreateView_new(request,id):
+#     #emps_data=EmpData.objects.filter(sector=id)
+#     #emps_data=VSearch.objects.filter(sector=id)
+#     emps_data=VSearch.objects.filter(sector__in=[1,2])#,stut_alpha_m=0
+#     QararKinds=HellpAll.objects.filter(catogry=39)
+#     emp=VSearch.objects.all()
+#     resevers=emp_resevers.objects.all()
+#     users_list= User.objects.all()
+#     if request.method=='POST' :
+#           order_code        = request.POST.get('order_code')
+#           order_date        = request.POST['order_date']
+#           do_order_from_date= request.POST['do_order_from_date']
+#           id_help           = request.POST.get('kind', None)
+#           order_note_1      = request.POST.get('order_note_1', None)
+#           customSwitch      = request.POST.get('customSwitch', None)
+#           customSwitch1     = request.POST.get('customSwitch1', None)
+#           customSwitch2     = request.POST.get('customSwitch2', None)
+#           customSwitch3     = request.POST.get('customSwitch3', None)
+#           customSwitch4     = request.POST.get('customSwitch4', None)
+#           customSwitch5     = request.POST.get('customSwitch5', None)
+#           emp_list          = request.POST.getlist('emp_in', None)
+#           emps              = VSearch.objects.filter(id__in=emp_list)
+#           emp_users_list    = request.POST.getlist('resevers', None)
+#           users             = User.objects.filter(id__in=emp_users_list)
+#           myfile            = request.FILES.getlist("uploadfoles")
+#           #myfile            = request.POST.get('uploadfoles')
+#     #     branch_event   = Branch.objects.get(pk=request.POST.get('branch'))
+#     #     area_list      = request.POST.getlist('area')
+#     #     event_area     = pricing.objects.filter(pk__in=area_list)
+#     #     category       = Category.objects.get(pk=request.POST.get('cat'))
+#     #     user           = request.user
+#     #     areas = pricing.objects.filter(pk__in=area_list)
+#     #     #servic_kind    = request.POST['cat']
+#         #   for f in myfile:
+#         #       OrdersPost(myfiles=f).save()
+       
+        
+#           print(myfile)
+        
+#           obj = OrdersPost.objects.create(
+#             order_code = order_code,
+#             order_date = datetime.strptime(order_date, '%Y-%m-%d'),
+#             do_order_from_date = datetime.strptime(do_order_from_date, '%Y-%m-%d'),
+#             order_note_1=order_note_1,
+#             id_help=HellpAll.objects.get(id=id_help),
+#             sector=id,
+#             reserved_date=datetime.now(),
+            
+            
+
+#             )
+
+#           obj2=OrdersPost.objects.get(id=obj.id) 
+#           if  customSwitch == "True" :
+#              obj2.efect_tarkea =1
+#              obj2.save()
+#           if  customSwitch1 == "True" :
+#             obj2.efect_alwat =1
+#             obj2.save() 
+#           if  customSwitch2 == "True" :
+#             obj2.efect_tqarer =1
+#             obj2.save()
+#           if  customSwitch3 == "True" :
+#             obj2.eskat_moda =1
+#             obj2.save()
+#           if  customSwitch4 == "True" :
+#             obj2.efect_1 =1
+#             obj2.save()
+#           if  customSwitch5 == "True" :
+#             obj2.efect_2 =1
+#             obj2.save() 
+          
+#           for ar in emps:
+#              obj3=OrderDetails.objects.create(
+#                      id=OrdersPost.objects.get(id=obj.id) ,
+#                      emptid=ar.id,   #VSearch.objects.get(id=ar.id),
+#                      emp_name= VSearch.objects.get(id=ar.id).empname,
+#                      code_order=order_code , 
+#                      job_name = VSearch.objects.get(id=ar.id).jobname,
+#                      #kind = VSearch.objects.get(id=ar.id).kind,
+#                      #ordee_desc = VSearch.objects.get(id=ar.id).ordee_desc,
+#                      #kind_text = VSearch.objects.get(id=ar.id).kind_text,
+#                      num_drga = VSearch.objects.get(id=ar.id).num_drga,
+#                      num_drga_text = VSearch.objects.get(id=ar.id).drga,
+#                      num_mgal = VSearch.objects.get(id=ar.id).num_mgal,
+#                      num_mgal_text = VSearch.objects.get(id=ar.id).mgal,
+#                      department = VSearch.objects.get(id=ar.id).deparments_code,
+#                      department_text = VSearch.objects.get(id=ar.id).departments,
+#                      sector = VSearch.objects.get(id=ar.id).sector,  
+#                      date1  = VSearch.objects.get(id=ar.id).date1,
+#                      last_drga  = VSearch.objects.get(id=ar.id).last_drga,
+#                      )
+          
+#           for re in users:
+#              obj4=EmpReservers.objects.create(
+#                      user_re=User.objects.get(pk=re.id),
+#                      reserver_name=re.first_name,
+#                      reserved_data=datetime.now(),
+#                      id=OrdersPost.objects.get(id=obj.id)
+#              )
+
+
+
+#           for f in myfile:
+#             obj5=uploadfile.objects.create(order=OrdersPost.objects.get(id=obj.id),files=f)
+        
+        
+#           return redirect ('docmanag:get_qrar_detils' ,obj.id)
+#     else:
+#         context={
+#                         'QararKinds':QararKinds,
+#                         'emp':emp,
+#                         'resevers':resevers,
+#                         'users_list':users_list,
+#                         'emps_data':emps_data
+                        
+
+#                 }
+      
+            
+#         return render(request, 'archive/home.html', context)
+
+
+
+try:
+    import pytesseract
+except ImportError:
+    pytesseract = None
+from PIL import Image
+from datetime import datetime
+from django.utils import timezone
+import re
+try:
+    import cv2
+except ImportError:
+    cv2 = None
+try:
+    import numpy as np
+except ImportError:
+    np = None
+import re
+# تحديد مكان تثبيت Tesseract
+if pytesseract is not None and os.name == 'nt':
+    pytesseract.pytesseract.tesseract_cmd = r'C:\Program Files\Tesseract-OCR\tesseract.exe'
+
+def preprocess_image(image_path):
+    # تحميل الصورة
+    image = Image.open(image_path)
+    # تحويل الصورة إلى مصفوفة Numpy
+    open_cv_image = np.array(image)
+    # تحويل الصورة إلى رمادية
+    gray_image = cv2.cvtColor(open_cv_image, cv2.COLOR_BGR2GRAY)
+    # تطبيق فلتر لزيادة التباين
+    _, binary_image = cv2.threshold(gray_image, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    # تحسين الصورة باستخدام فلتر Gaussian
+    denoised_image = cv2.GaussianBlur(binary_image, (5, 5), 0)
+    return Image.fromarray(denoised_image)
+
+def extract_text_between_madda(image_path):
+    # معالجة الصورة
+    preprocessed_image = preprocess_image(image_path)
+    # استخراج النصوص من الصورة
+    extracted_text = pytesseract.image_to_string(preprocessed_image, lang='ara', config='--psm 6')
+
+    # العثور على النص بين الكلمات المفتاحية
+    start_keywords = ["ماده", "مادة"]
+    end_keywords = ["ماده", "مادة"]
+    start_index = None
+    end_index = None
+
+    # العثور على أول ظهور للكلمة المفتاحية البداية
+    for keyword in start_keywords:
+        if keyword in extracted_text:
+            start_index = extracted_text.index(keyword)
+            break
+
+    # العثور على آخر ظهور للكلمة المفتاحية النهاية
+    for keyword in reversed(end_keywords):
+        if keyword in extracted_text:
+            end_index = extracted_text.rindex(keyword)
+            break
+
+    if start_index is not None and end_index is not None:
+        relevant_text = extracted_text[start_index:end_index]
+
+        # تحسين تنسيق النص
+        relevant_text = relevant_text.replace('\n', ' ').replace('\r', '')
+        # تحسين البحث عن الأرقام والتواريخ
+        number_pattern = r'\d{1,2}/\d{1,2}/\d{4}|\d{4}/\d{1,2}/\d{1,2}'  # دعم تنسيق تواريخ مختلف
+        date_pattern = r'\d{1,2}/\d{1,2}/\d{4}'  # دعم تنسيق تواريخ محدد
+        numbers_found = re.findall(number_pattern, relevant_text)
+        dates_found = re.findall(date_pattern, relevant_text)
+
+        # دمج الأرقام والتواريخ في سلسلة واحدة (اختياري)
+        numbers_string = ', '.join(numbers_found)
+        dates_string = ', '.join(dates_found)
+        print(f"تم العثور على الأرقام: {numbers_string}")
+        print(f"تم العثور على التواريخ: {dates_string}")
+
+        return relevant_text
+    else:
+        return ""
+
+def EventCreateView_new(request, id):
+    emps_data = VSearch.objects.filter(sector__in=[1, 2])
+    QararKinds_list = QararKinds.objects.all()
+    emp = VSearch.objects.all()
+    resevers = EmpReservers.objects.all()
+    users_list = User.objects.all()
+
+    if request.method == 'POST':
+        order_code = request.POST.get('order_code')
+        order_date = request.POST['order_date']
+        do_order_from_date = request.POST['do_order_from_date']
+        id_help = request.POST.get('kind', None)
+        customSwitch = request.POST.get('customSwitch', None)
+        customSwitch1 = request.POST.get('customSwitch1', None)
+        customSwitch2 = request.POST.get('customSwitch2', None)
+        customSwitch3 = request.POST.get('customSwitch3', None)
+        customSwitch4 = request.POST.get('customSwitch4', None)
+        customSwitch5 = request.POST.get('customSwitch5', None)
+        emp_list = request.POST.getlist('emp_in', None)
+        emps = VSearch.objects.filter(id__in=emp_list)
+        emp_users_list = request.POST.getlist('resevers', None)
+        users = User.objects.filter(id__in=emp_users_list)
+        myfile = request.FILES.getlist("uploadfoles")
+        note_1 = request.POST.get('order_note_1', '')
+
+        if note_1.strip():  # Check if note_1 is not empty or contains only whitespace
+            order_note_1 = note_1
+        elif myfile:
+            # استخراج النص من أول ملف صورة مرفوع
+            try:
+                image = Image.open(myfile[0])
+                extracted_text = pytesseract.image_to_string(image, lang='ara')  # تأكد من استخدام اللغة العربية هنا
+                relevant_text = extract_text_between_madda(extracted_text)
+                order_note_1 = relevant_text
+            except Exception as e:
+                print(f"Error processing image: {e}")
+                order_note_1 = ""
+        else:
+            order_note_1 = ""
+
+        obj = OrdersPost.objects.create(
+            order_code=order_code,
+            order_date=datetime.strptime(order_date, '%Y-%m-%d'),
+            do_order_from_date=datetime.strptime(do_order_from_date, '%Y-%m-%d'),
+            order_note_1=order_note_1,
+            id_help=QararKinds.objects.get(id=id_help) if id_help else None,
+            sector=id,
+            reserved_date=timezone.now(),
+        )
+
+        if customSwitch == "True":
+            obj.efect_tarkea = 1
+        if customSwitch1 == "True":
+            obj.efect_alwat = 1
+        if customSwitch2 == "True":
+            obj.efect_tqarer = 1
+        if customSwitch3 == "True":
+            obj.eskat_moda = 1
+        if customSwitch4 == "True":
+            obj.efect_1 = 1
+        if customSwitch5 == "True":
+            obj.efect_2 = 1
+        obj.save()
+
+        for ar in emps:
+            emp_details = VSearch.objects.get(id=ar.id)
+            OrderDetails.objects.create(
+                id=obj,
+                emptid=ar.id,
+                emp_name=emp_details.empname,
+                code_order=order_code,
+                job_name=emp_details.jobname,
+                num_drga=emp_details.num_drga,
+                num_drga_text=emp_details.drga,
+                num_mgal=emp_details.num_mgal,
+                num_mgal_text=emp_details.mgal,
+                department=emp_details.deparments_code,
+                department_text=emp_details.departments,
+                sector=emp_details.sector,
+                date1=emp_details.date1,
+                last_drga=emp_details.last_drga,
+            )
+
+        for re in users:
+            EmpReservers.objects.create(
+                user_re=re,
+                reserver_name=re.first_name,
+                reserved_data=timezone.now(),
+                id=obj
+            )
+
+        for f in myfile:
+            uploadfile.objects.create(order=obj, files=f)
+
+        return redirect('docmanag:get_qrar_detils', obj.id)
+    else:
+        context = {
+            'QararKinds': QararKinds_list,
+            'emp': emp,
+            'resevers': resevers,
+            'users_list': users_list,
+            'emps_data': emps_data
+        }
+
+        return render(request, 'archive/home.html', context)
+
+
+try:
+    import pytesseract
+except ImportError:
+    pytesseract = None
+from PIL import Image
+from datetime import datetime
+from django.utils import timezone
+import re
+
+# تحديد مسار Tesseract إذا لزم الأمر
+if pytesseract is not None and os.name == 'nt':
+    pytesseract.pytesseract.tesseract_cmd = r'C:\Program Files\Tesseract-OCR\tesseract.exe'
+
+
+
+def extract_text_between_madda(text):
+    start_keywords = ["ماده", "مادة", "مـــــادة" "مـــادة", "مــادة", "مـادة"]
+    end_keywords = ["ماده", "مادة", "مـــــاده" "مـــاده", "مــاده", "مـاده"]
+    start_index = None
+    end_index = None
+
+    # Find first occurrence of any start_keyword
+    for keyword in start_keywords:
+        if keyword in text:
+            start_index = text.index(keyword)
+            break
+
+    # Find last occurrence of any end_keyword
+    for keyword in reversed(end_keywords):
+        if keyword in text:
+            end_index = text.rindex(keyword)
+            break
+
+    if start_index is not None and end_index is not None:
+        relevant_text = text[start_index:end_index]
+
+        # Search for dates in the extracted relevant_text
+        date_pattern = r'\d{1,2}/\d{1,2}/\d{4}'  # يمكن تعديل هذا النمط حسب التنسيق المتوقع للتواريخ
+        dates_found = re.findall(date_pattern, relevant_text)
+
+        # Join the dates found into a single string (optional step)
+        dates_string = ', '.join(dates_found)
+        print(f"تم العثور على التواريخ: {dates_string}")
+
+        return relevant_text
+    else:
+        return ""
+
+
+def EventCreateView_new_2(request, id):
+    emps_data = VSearch.objects.filter(sector__in=[1, 2])
+    #QararKinds = HellpAll.objects.filter(catogry=39)    
+    QararKind = QararKinds.objects.all()   
+    emp = VSearch.objects.all()
+    resevers = EmpReservers.objects.all()
+    users_list = User.objects.all()
+    print(QararKind)
+    if request.method == 'POST':
+        order_code = request.POST.get('order_code')
+        order_date = request.POST['order_date']
+        do_order_from_date = request.POST['do_order_from_date']
+        id_help = request.POST.get('kind', None)
+        customSwitch = request.POST.get('customSwitch', None)
+        customSwitch1 = request.POST.get('customSwitch1', None)
+        customSwitch2 = request.POST.get('customSwitch2', None)
+        customSwitch3 = request.POST.get('customSwitch3', None)
+        customSwitch4 = request.POST.get('customSwitch4', None)
+        customSwitch5 = request.POST.get('customSwitch5', None)
+        emp_list = request.POST.getlist('emp_in', None)
+        emps = VSearch.objects.filter(id__in=emp_list)
+        emp_users_list = request.POST.getlist('resevers', None)
+        users = User.objects.filter(id__in=emp_users_list)
+        myfile = request.FILES.getlist("uploadFiles")
+        note_1 = request.POST.get('order_note_1', '')
+
+        if note_1.strip():  # Check if note_1 is not empty or contains only whitespace
+            order_note_1 = note_1
+        elif myfile:
+            # استخراج النص من أول ملف صورة مرفوع
+            try:
+                image = Image.open(myfile[0])
+                extracted_text = pytesseract.image_to_string(image, lang='ara')  # تأكد من استخدام اللغة العربية هنا
+                relevant_text = extract_text_between_madda(extracted_text)
+                order_note_1 = relevant_text
+            except Exception as e:
+                print(f"Error processing image: {e}")
+                order_note_1 = ""
+        else:
+            order_note_1 = ""
+
+        obj = OrdersPost.objects.create(
+            order_code=order_code,
+            order_date=datetime.strptime(order_date, '%Y-%m-%d'),
+            do_order_from_date=datetime.strptime(do_order_from_date, '%Y-%m-%d'),
+            order_note_1=order_note_1,
+            #id_help=HellpAll.objects.get(id=id_help) if id_help else None,
+            id_help=QararKinds.objects.get(id=id_help) if id_help else None,
+            sector=id,
+            reserved_date=timezone.now(),
+        )
+
+        if customSwitch == "True":
+            obj.efect_tarkea = 1
+        if customSwitch1 == "True":
+            obj.efect_alwat = 1
+        if customSwitch2 == "True":
+            obj.efect_tqarer = 1
+        if customSwitch3 == "True":
+            obj.eskat_moda = 1
+        if customSwitch4 == "True":
+            obj.efect_1 = 1
+        if customSwitch5 == "True":
+            obj.efect_2 = 1
+        obj.save()
+
+        for ar in emps:
+            emp_details = VSearch.objects.get(id=ar.id)
+            # نجيب المسؤول من جدول التوزيع بناءً على المجال والدرجة
+            # نجيب المسؤول من جدول التوزيع بناءً على المجال والدرجة
+            try:
+              distribution = DistributionTable.objects.get(
+              field=emp_details.mgal,  # المجال
+              level=emp_details.drga  # الدرجة/الرتبة
+              )
+              responsible_user = distribution.user  # User المسؤول
+            except DistributionTable.DoesNotExist:
+             responsible_user = None  # لو مفيش محدد المسؤولية نسيبها فارغة
+            OrderDetails.objects.create(
+                id=obj,
+                emptid=ar.id,
+                emp_name=emp_details.empname,
+                code_order=order_code,
+                job_name=emp_details.jobname,
+                num_drga=emp_details.num_drga,
+                num_drga_text=emp_details.drga,
+                num_mgal=emp_details.num_mgal,
+                num_mgal_text=emp_details.mgal,
+                department=emp_details.deparments_code,
+                department_text=emp_details.departments,
+                sector=emp_details.sector,
+                date1=emp_details.date1,
+                last_drga=emp_details.last_drga,
+                responsible_user=responsible_user
+            )
+
+        for re in users:
+            EmpReservers.objects.create(
+                user_re=re,
+                reserver_name=re.first_name,
+                reserved_data=timezone.now(),
+                id=obj
+            )
+
+        for f in myfile:
+            uploadfile.objects.create(order=obj, files=f)
+
+        # return redirect('docmanag:get_qrar_detils', obj.id)
+        return redirect('docmanag:order_details', obj.id)
+    else:
+        context = {
+            'QararKind': QararKind,
+            'emp': emp,
+            'resevers': resevers,
+            'users_list': users_list,
+            'emps_data': emps_data
+        }
+
+        return render(request, 'archive/home_2.html', context)
+
+
+from django.http import JsonResponse
+from .models import Employee  # افترض انك عندك موديل باسم Employee
+
+def employee_search(request):
+    query = request.GET.get('q', '')
+    #employees = VSearch.objects.filter(empname__icontains=query,sector__in=[1, 2])#[:10]  # عدل حسب الحاجة
+    employees = VSearch.objects.filter(
+    Q(empname__icontains=query) | Q(id__icontains=query),  # البحث بالاسم أو الرقم
+    sector__in=[1, 2])
+    
+    results = []
+    for employee in employees:
+        results.append({
+            'id': employee.id,
+            'empname': employee.empname,
+            'mgal': employee.mgal
+        })
+    return JsonResponse(results, safe=False)
+
+
+from django.http import JsonResponse
+from django.contrib.auth import get_user_model
+User = get_user_model()
+from django.db.models import Q
+
+
+
+# في views.py
+from django.shortcuts import render
+try:
+    import pyinsane2  # optional: only needed on the scanner PC
+except ImportError:
+    pyinsane2 = None
+import sys
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def destroy(request, id):
+    orders = get_object_or_404(OrdersPost, id=id)
+    orders.delete()
+    return redirect('docmanag:data_filter')#, messages.success(request, 'Order was successfully deleted.', 'alert-success'))
+
+@login_required(login_url="/login/")
+def test(request):
+
+    today = datetime.today()    
+    if request.user.is_staff:
+        all_count=OrdersPost.objects.all().count()    
+        today_count=OrdersPost.objects.filter(order_date=today).count()
+        notdone = Alldataforuser.objects.filter(done__isnull=True).count()
+        done = Alldataforuser.objects.filter(done=1).count()
+        #result = (NotReseved.objects.values('reserver_name').annotate(dcount=Count('done')).order_by())
+        # result = Alldataforuser.objects.filter(user_re_id__isnull=False,done__isnull=True).values('reserver_name').order_by('reserver_name').annotate(total_price=Count('done')).annotate(price=Sum('done'))                           
+        # all_users=User.objects.all() 
+        # for i in  all_users:
+        notdone_users = CountUsersNotReseved.objects.all()
+    # context={
+            
+    else:
+        all_count = Alldataforuser.objects.filter(user_re_id=request.user.id).count()
+        today_count = Alldataforuser.objects.filter(user_re_id=request.user.id,order_date=today).count()
+        notdone = Alldataforuser.objects.filter(user_re_id=request.user.id,done__isnull=True).count()
+        done = Alldataforuser.objects.filter(user_re_id=request.user.id,done=1).count()
+        #result = NotReseved.objects.filter(user_re_id__isnull=False,done__isnull=True).values('reserver_name').order_by('reserver_name').annotate(total_price=Count('done')).annotate(price=Sum('done'))                           
+        notdone_users = CountUsersNotReseved.objects.all()
+    # context={
+    #             'reserv_all_count':all_count,
+    #             'reserv_today_count':today_count,
+    #             'notdone':notdone,
+    #             'done':done,
+    #             'result':result,
+    #             'notdone_users':notdone_users           
+
+    #         }
+    
+    #file_path = 'D:\\posta\\posta\\core\\\core\\staticfiles\\data.json'
+       # تحديد المسار إلى مجلد static داخل تطبيقك
+    # تحديد المسار إلى مجلد data داخل static في تطبيق docmanag
+    data_dir = os.path.join(settings.BASE_DIR, 'static')
+    file_path = os.path.join(data_dir, 'data.json')
+
+    # احصل على بيانات الموظفين من قاعدة البيانات
+    employees = VSearch.objects.filter(sector__in=[1, 2])
+    results = [{'id': e.id, 'empname': e.empname, 'mgal': e.mgal} for e in employees]
+
+    # تأكد من وجود المجلد الذي يحتوي على الملف
+    os.makedirs(os.path.dirname(file_path), exist_ok=True)
+
+    # اكتب البيانات في ملف JSON
+    with open(file_path, 'w') as f:
+        json.dump(results, f)
+
+
+
+    if request.user.is_staff:
+       context={
+                'reserv_all_count':all_count,
+                'reserv_today_count':today_count,
+                'notdone':notdone,
+                'done':done,
+                 #'result':result,
+                 'notdone_users':notdone_users           
+
+            }
+
+    else: 
+        context={
+                'reserv_all_count':all_count,
+                'reserv_today_count':today_count,
+                'notdone':notdone,
+                'done':done,
+                # 'result':result,
+                 'notdone_users':notdone_users           
+
+            }           
+    return render(request, 'archive/index.html', context)
+    
+def all_orders(request):
+        all_orders=OrdersPost.objects.all().order_by('-id')
+
+        return render(request, 'archive/data_table.html', {'all_orders':all_orders})
+# from django.db.models import Q, query 
+# def delivery_report(request):
+#         today = datetime.now().date() 
+        
+#         #all_orders = OrdersPost.objects.filter(reserved_date__gte=today).exclude( order_code__in=[1021,1022,1023,1024,1025,1026,1031,1032])
+
+#         #target_date = (reserved_date__year='2025', reserved_date__month='07',reserved_date__day='13')                                               
+#         all_orders=OrdersPost.objects.filter(reserved_date__gte=today)#(reserved_date__gte=today)#(order_code__in=[1154,1132,1186,1187])#(reserved_date=date(2022,1,6))#(reserved_date__gte=today)
+#         #lookups= (Q(efect_tarkea=1) | Q(efect_tqarer=1) )
+#         #all_orders=OrdersPost.objects.all()
+#         return render(request, 'archive/data_table_delivery.html', {'all_orders':all_orders})       
+
+
+from django.db.models import Q
+from datetime import datetime
+
+def delivery_report(request):
+    # استقبال التاريخ من طلب الـ GET
+    date_str = request.GET.get('report_date')
+    
+    if date_str:
+        try:
+            # تحويل النص إلى كائن تاريخ
+            target_date = datetime.strptime(date_str, '%Y-%m-%d').date()
+        except ValueError:
+            # في حال وجود خطأ في تنسيق التاريخ نعود لليوم
+            target_date = datetime.now().date()
+    else:
+        target_date = datetime.now().date()
+
+    # التعديل الهام هنا: استخدام __date لضمان الفلترة الصحيحة 
+    # سواء كان الحقل DateField أو DateTimeField
+    all_orders = OrdersPost.objects.filter(reserved_date__date=target_date)
+    
+    context = {
+        'all_orders': all_orders,
+        'selected_date': target_date.strftime('%Y-%m-%d')
+    }
+    return render(request, 'archive/data_table_delivery.html', context)
+
+
+def event(request):
+    all_orders=OrdersPost.objects.all()
+    events_list =AllAllData.objects.all()    
+    filter = EventsFilter(request.GET, queryset=OrdersPost.objects.all())
+
+    context = {
+                'events_list':events_list,
+                'filter':filter,
+                'all_orders':all_orders,
+
+
+        }
+    return render(request,'archive/calendar_last.html',context)  
+
+
+def data_filter(request):
+    if not request.GET:
+       filter =EventsFilter(request.GET, queryset=OrdersPost.objects.none())
+       
+       
+    else:   
+       filter = EventsFilter(request.GET, queryset=OrdersPost.objects.all())
+       
+    context={
+              'filter':filter
+            }
+    return render(request,'archive/data_table _filter.html',context) 
+
+# def emp_filter(request):
+#     if request.GET is None:
+#        filter =Empqrarat_Filter(request.GET, queryset=Empqrarat.objects.filter(order_code=100000000000))
+       
+#     else:   
+#        filter = Empqrarat_Filter(request.GET, queryset=Empqrarat.objects.all())
+       
+#     context={
+#               'filter':filter
+#             }
+#     return render(request,'archive/emp_table _filter.html',context) 
+
+
+# def emp_filter(request):
+#     if not request.GET:
+#        filter =Empqrarat_Filter(request.GET,  queryset=Empqrarat.objects.none())
+       
+#     else:   
+#        filter = Empqrarat_Filter(request.GET, queryset=Empqrarat.objects.all())
+       
+#     context={
+#               'filter':filter
+#             }
+#     return render(request,'archive/emp_table _filter.html',context) 
+
+
+# views.py
+def emp_filter(request):
+    query_params = request.GET
+    # التحقق مما إذا كان هناك بحث فعلي (تجاوز مجرد وجود البارامترات الفارغة)
+    has_filter = any(field in query_params for field in ['emptid', 'emp_name']) and any(query_params.values())
+
+    if not has_filter:
+        filter = Empqrarat_Filter(request.GET, queryset=Empqrarat.objects.none())
+    else:
+        filter = Empqrarat_Filter(request.GET, queryset=Empqrarat.objects.all())
+
+    context = {
+        'filter': filter,
+        'has_filter': has_filter # سنستخدم هذا في القالب
+    }
+    return render(request, 'archive/emp_table _filter.html', context)
+
+
+
+from django.db import connection
+
+
+
+
+def get_qrar_detils(request,id):
+    qrar_detils=OrderDetails.objects.filter(id=id)
+    
+    return  render(request,'test2.html',{'qrar_detils':qrar_detils})
+
+def all_detils(request,id):                                                        
+    master       =get_object_or_404(OrdersPost, id=id)
+    qrar_detils  =OrderDetails.objects.filter(id=id) 
+    emp_detils   =EmpReservers.objects.filter(id=id)
+    uploadfiles  =uploadfile.objects.filter(order_id=id)
+    firstfile    =uploadfile.objects.filter(order_id=id)[:1]
+    obj = get_object_or_404(OrdersPost, id=id)
+    myfile= request.FILES.getlist("uploadfoles")
+    #return  render(request,'archive/invoice.html',{'qrar_detils':qrar_detils,'emp_detils':emp_detils,'master':master})    detils-pic.html
+    for f in myfile:
+            obj5=uploadfile.objects.create(order=OrdersPost.objects.get(id=obj.id),files=f) 
+
+    return  render(request,'archive/detils-pic2.html',{'qrar_detils':qrar_detils,'emp_detils':emp_detils,'master':master,'uploadfiles':uploadfiles,'firstfile':firstfile}) 
+
+
+def home(request):        
+    #skills = OrdersPost.objects.all().prefetch_related('id__OrderDetails_set') # optimizing
+    skills = OrdersPost.objects.all().prefetch_related('orderpostr') # optimizing 
+    context = {'skills':skills}
+    return render(request, 'archive/test.html', context)
+
+
+
+def qrar_for_users(request):
+    qrarat=Alldataforuser.objects.filter(user_re_id=request.user.id) 
+    # day=datetime.day()
+    # print(day)
+    context = {'qrarat':qrarat}
+    return render(request, 'archive/data_table_user.html', context)  
+
+def qrar_for_users_notdone(request):
+    qrarat=Alldataforuser.objects.filter(user_re_id=request.user.id,done__isnull=True) 
+    context = {'qrarat':qrarat}
+    return render(request, 'archive/data_table_user_notdone.html', context) 
+
+
+def qrar_for_users_done(request):
+    qrarat=Alldataforuser.objects.filter(user_re_id=request.user.id,done=1) 
+    context = {'qrarat':qrarat}
+    return render(request, 'archive/data_table_user_done.html', context)           
+
+# def done(requset,id):
+#     a=get_object_or_404(EmpReservers, id=id,user_re=requset.user)
+#     a.done = 1
+#     a.save()
+#     return redirect('/qrardone')  
+
+
+
+
+
+def done(requset,id):
+    #a = get_object_or_404 (EmpReservers, id=id,user_re=requset.user)
+    a=get_object_or_404(EmpReservers, id=id,user_re=requset.user)
+    a.done = 1
+    a.save()
+    return redirect('/archive/qrarnotdone')    
+
+
+
+
+
+def itemslist2(request,id):
+    url = request.META.get('HTTP_REFERER') 
+    try:
+            # cat1     =   Item.objects.filter(category=1)
+            # cat2     =   Item.objects.filter(category=2)
+            # order    =   Order.objects.get(ordered=False,Patient=pid)
+            order_detil= OrderDetails.objects.filter(id=id)    
+            #order        =   get_object_or_404(models.Order, ordered=False,Patient=pid)
+            cat_all     =   EmpData.objects.all()
+            #editdata = models.Order.objects.get(Patient=pid) 
+            Patientdata  =   get_object_or_404(OrdersPost, id=id)
+            # orderitems= Order.items
+            
+                   
+            context={
+                
+                'Patientdata': Patientdata,
+                'cat_all':cat_all,
+                'order_detil':order_detil,
+
+            }
+                    
+            return render(request,"archive/shop2.html",context)
+    except (ObjectDoesNotExist, MultipleObjectsReturned):
+            # cat1     =   models.Item.objects.filter(category=1)
+            # cat2     =   models.Item.objects.filter(category=2)
+            # #order    =   models.Order.objects.get(ordered=False,Patient=pid)
+            Patientdata  =   get_object_or_404(OrdersPost, id=id)
+            cat_all     =   EmpData.objects.all()
+            order_detil= OrderDetails.objects.filter(id=id) 
+            context={
+                # 'cat1':cat1,
+                # 'cat2':cat2,
+                'cat_all':cat_all,
+                'Patientdata': Patientdata,
+                'order_detil':order_detil
+                
+            }
+              
+            #messages.error(request, "You do not have an active order")
+            return render(request,"archive/shop2.html",context)  
+
+def add_to_cart(request, id , empid ):
+    item = get_object_or_404(EmpData, emptid=empid)
+    Patient=get_object_or_404(OrdersPost, id=id)
+    
+    
+    obj = OrderDetails.objects.get_or_create( 
+                     id=get_object_or_404(OrdersPost, id=id) ,     
+                     emptid=item.emptid,   #VSearch.objects.get(id=ar.id),
+                     emp_name= VSearch.objects.get(id=item.emptid).empname,
+                     code_order=Patient.order_code , 
+                     job_name = VSearch.objects.get(id=item.emptid).jobname,
+                     num_drga = VSearch.objects.get(id=item.emptid).num_drga,
+                     num_drga_text = VSearch.objects.get(id=item.emptid).drga,
+                     num_mgal = VSearch.objects.get(id=item.emptid).num_mgal,
+                     num_mgal_text = VSearch.objects.get(id=item.emptid).mgal,
+                     department = VSearch.objects.get(id=item.emptid).deparments_code,
+                     department_text = VSearch.objects.get(id=item.emptid).departments,
+                     sector = VSearch.objects.get(id=item.emptid).sector,    
+                     )
+
+
+    return redirect('docmanag:items-list2', id=id)
+
+
+
+def remove_emp(request, id , empid ):
+    qs=get_object_or_404(OrderDetails, id=id,emptid=empid) 
+    qs.delete()
+    return redirect('docmanag:items-list2', id=id)                 
+
+
+def remove_resever(request, id , user_re_id ):
+    qs=get_object_or_404(EmpReservers, id=id,user_re_id=user_re_id) 
+    qs.delete()
+    return redirect('docmanag:get_qrar_detils', id=id)   
+
+
+
+
+        #{{ table_content | safe }}        
+
+
+
+        
+                
+# def Reservers_add(request,id):
+#     # if this is a POST request we need to process the form data
+#     emps=EmpReservers.objects.filter(id=id)
+#     all_users=User.objects.all()
+#     if request.method == 'POST':
+#         # create a form instance and populate it with data from the request:
+#         form = EmpReserversForm(request.POST)
+#         # check whether it's valid:
+#         if form.is_valid():
+#             # process the data in form.cleaned_data as required
+#             # ...
+#             # redirect to a new URL:
+#             return redirect('docmanag:get_qrar_detils', id=id)
+
+#     # if a GET (or any other method) we'll create a blank form
+#     else:
+#         form = EmpReserversForm()
+
+#     return render(request, 'archive/Reservers_add_form.html', {'form': form,'emps':emps,'all_users':all_users})   
+
+
+
+def Reservers_add(request,id):
+        obj = get_object_or_404(OrdersPost, id=id)
+        emps=EmpReservers.objects.filter(id=id)
+        all_users=User.objects.all()
+        #re=User.objects.filter(id=id)
+        if request.method=='POST' :
+           u_id = request.POST.get('emp_in') 
+           #re=User.objects.filter(pk=u_id)
+           user = User.objects.get(id=u_id)
+           print(user)
+           obj4=EmpReservers.objects.create(user_re_id=u_id,reserver_name=user.first_name,reserved_data=datetime.now(),id=OrdersPost.objects.get(id=obj.id))
+           return redirect('docmanag:get_qrar_detils', id=id)
+
+        else:
+            return render(request, 'archive/Reservers_add_form.html', {'emps':emps,'all_users':all_users})      
+
+
+
+def lookups_search(request):
+   # userslog(request,lookups_search) 
+    if request.method == 'GET':
+        query = request.GET.get('q')
+       #books = EmplyDetailsOldView.objects.all()
+        if query:
+                query = query.split()
+                q_obj = Q(
+                    *[Q(('empname__icontains', item)) for item in query],_connector=Q.AND)
+                    
+                
+                #print(q_obj)
+                results = VSearch.objects.filter(q_obj)#.exclude(qempname__isnull=True).order_by('empname')
+                # if request.method=='POST' :
+                #     myfile            = request.FILES.getlist("uploadfoles")
+                #     emp               = request.POST['emp']
+                #     #uploadfile_record
+                #     for f in myfile:
+                #      obj5=uploadfile_record.objects.create(emp=emp,files=f)
+   
+        else:
+            results= VSearch.objects.none()
+            #results= VsearchView.objects.none()
+        if mobile(request):
+           return render(request, 'archive/search_lookup.html', {'results': results}) #'archive/search_lookup_mobile.html'
+        else:   
+            return render(request, 'archive/search_lookup.html', {'results': results})
+
+
+
+
+def up_file(request):
+    if  request.method == "POST":
+                    myfile            = request.FILES.getlist("uploadfiles")
+                    emp               = request.POST['emp']
+                    #uploadfile_record
+                    for f in myfile:
+                     obj5=uploadfile.objects.create(order=123,files=f)  
+    print(request)              
+    return redirect("/archive/lookups_search")
+
+
+
+
+def detils_user(request,id):
+    detils_user=NotReseved.objects.filter(user_re_id=id)
+    
+    return  render(request,'archive/detils_user.html',{'detils_user':detils_user})    
+
+
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+
+    # for i in meals:
+    #             meal_data = Meal(
+    #             name = i['strMeal'],
+    #             category = i['strCategory'],
+    #             instructions = i['strInstructions'],
+    #             region = i['strArea'],
+    #             slug = i['idMeal'],
+    #             image_url = i['strMealThumb']
+    #              )
+    #             meal_data.save()
+    #             all_meals = Meal.objects.all().order_by('-id')
+
+    # return render (request, 'meals/meal.html', { "all_meals": 
+    # all_meals} )
+
+
+#functions useing AI:
+
+from django.views.generic import ListView
+from .models import OrdersPost
+from django.utils import timezone 
+from django.utils.timezone import timedelta
+
+
+
+
+
+
+
+
+
+
+# from datetime import datetime, timedelta
+# from django import forms
+# from django.shortcuts import render
+
+
+
+
+from django.shortcuts import render
+from django.http import HttpResponseRedirect
+from .models import Employee, Record
+from django.core.files.uploadedfile import InMemoryUploadedFile
+from PIL import Image
+import io
+
+
+from django.shortcuts import render
+from .models import Employee
+
+    
+
+
+
+def edit_order_note(request, id):
+    if request.method == 'POST':
+        order_note = request.POST.get('order_note')
+        
+        # البحث عن الطلبية المحددة بناءً على المعرف
+        order = get_object_or_404(OrdersPost, id=id)
+        
+        # تعديل حقل order_note_1
+        order.order_note_1 = order_note
+        order.save()
+        
+        # إعادة توجيه المستخدم بعد الحفظ
+        return redirect('docmanag:get_qrar_detils', id)  # أو اسم ال URL الخاص بالعرض الذي تريد العودة إليه
+    
+    return JsonResponse({'error': 'Invalid request method'}, status=400)
+
+# views.py
+from django.shortcuts import render, get_object_or_404
+from .models import EmpFullData
+
+def employee_detail(request, employee_id):
+    # استرجاع بيانات الموظف بناءً على الـ ID
+    employee = get_object_or_404(EmpFullData, id=employee_id)
+    qrarat_emp =Empqrarat.objects.filter(emptid=employee_id)
+    Onetadrg = HrTabtadrgOnetadrgView.objects.filter(id_emp=employee_id).order_by('date_datarg')
+    return render(request, 'employee_detail.html', {'employee': employee,'qrarat_emp': qrarat_emp ,'Onetadrg': Onetadrg})
+
+
+
+
+
+
+from .models import Document
+
+
+
+
+
+
+
+from django.shortcuts import render, redirect, get_object_or_404
+from .models import Document
+from django.contrib.auth import get_user_model
+User = get_user_model()
+
+
+
+# from django.db.models import Max
+
+# def filter_tab_tadrg(emp_id):
+#     # جلب أكبر قيمة من id_tadrg
+#     max_id_tadrg = TabTadrg.objects.aggregate(max_id=Max('id_tadrg'))['max_id']
+
+#     # الحصول على القيمة id_t_606 للصف اللي فيه id_tadrg هو الأكبر
+#     id_t_606_value = TabTadrg.objects.filter(id_tadrg=max_id_tadrg).values('id_t_606').first()['id_t_606']
+
+#     # فلترة الصفوف بناءً على id_emp و id_t_606
+#     filtered_rows = TabTadrg.objects.filter(id_emp=emp_id, id_t_606=id_t_606_value)
+
+#     return filtered_rows
+
+
+from django.http import JsonResponse
+from django.core.serializers import serialize
+from django.views.decorators.http import require_GET
+from django.utils.dateparse import parse_date
+from .models import OrdersPost
+from .templatetags.qrar_detils import get_qrar_detils
+
+def orders_page(request):
+    QararKind = QararKinds.objects.all() 
+    return render(request, 'archive/orders_page.html', {'QararKind': QararKind})
+
+
+
+@require_GET
+def get_qrar_details_ajax(request, id):
+    print(f"Fetching details for order_code: {id}")  # التحقق من order_code
+    details_html = get_qrar_detils(id)
+    print(f"Details HTML: {details_html}")  # التحقق من التفاصيل
+    return JsonResponse({'details_html': details_html})
+
+@require_GET
+def search_orders(request):
+    order_code = request.GET.get('order_code')
+    order_kind = request.GET.getlist('order_kind[]')
+    #emp_name = request.GET.get('emp_name')
+    order_name  = request.GET.get('order_name')
+    emp_id = request.GET.get('emp_id')
+    order_year = request.GET.get('order_year')
+    from_date = request.GET.get('from_date')
+    to_date = request.GET.get('to_date')
+
+    orders = OrdersPost.objects.all()
+
+    if order_code:
+        orders = orders.filter(order_code__icontains=order_code)
+
+    if order_kind:
+        orders = orders.filter(order_kind__id__in=order_kind)
+
+    if order_name:
+        orders = orders.filter(id_help__help_name__icontains=order_name )
+
+    # if emp_name:
+    #     orders = orders.filter(id_help__help_name__icontains=emp_name )    
+
+    if emp_id:
+        orders = orders.filter(id_help__id=emp_id)
+
+    if order_year:
+        orders = orders.filter(order_date__year=order_year)
+
+    if from_date:
+        from_date_parsed = parse_date(from_date)
+        if from_date_parsed:
+            orders = orders.filter(order_date__gte=from_date_parsed)
+
+    if to_date:
+        to_date_parsed = parse_date(to_date)
+        if to_date_parsed:
+            orders = orders.filter(order_date__lte=to_date_parsed)
+
+    data = [
+        {   "id": order.id,
+            "order_code": order.order_code,
+            #"order_kind": order.order_kind.order_name if order.order_kind else "",
+            "order_date": order.order_date.strftime('%Y-%m-%d') if order.order_date else "",
+            "do_order_from_date": order.do_order_from_date.strftime('%Y-%m-%d') if order.do_order_from_date else "",
+            "emp_id": order.id_help.id if order.id_help else "",
+            #"emp_name": order.id_help.help_name if order.id_help else "",
+            "order_name": order.id_help.help_name if order.id_help else "",
+            "notes": order.order_note_1 or ""
+        }
+        for order in orders
+    ]
+
+    return JsonResponse({"results": data}, safe=False)
+
+
+
+
+# def order_details(request, id):                                                         
+#     master       =OrdersPost.objects.get(id=id)
+#     qrar_detils  =OrderDetails.objects.filter(id=id) 
+#     emp_detils   =EmpReservers.objects.filter(id=id)
+#     uploadfiles  =uploadfile.objects.filter(order_id=id)
+#     firstfile    =uploadfile.objects.filter(order_id=id)[:1]
+#     obj = OrdersPost.objects.get(id=id)
+#     myfile= request.FILES.getlist("uploadfoles")
+#     #return  render(request,'archive/invoice.html',{'qrar_detils':qrar_detils,'emp_detils':emp_detils,'master':master})    detils-pic.html
+#     for f in myfile:
+#             obj5=uploadfile.objects.create(order=OrdersPost.objects.get(id=obj.id),files=f)
+
+#     return render(request, 'archive/partials/details_modal.html', {
+#         'qrar_detils': qrar_detils,
+#         'emp_detils': emp_detils,
+#         'master': master,
+#         'uploadfiles': uploadfiles,
+#         'firstfile': firstfile
+#     })
+
+from django.shortcuts import redirect
+from django.contrib import messages
+
+def order_details(request, id):                                                         
+    master       = get_object_or_404(OrdersPost, id=id)
+    qrar_detils  = OrderDetails.objects.filter(id=id) 
+    emp_detils   = EmpReservers.objects.filter(id=id)
+    uploadfiles  = uploadfile.objects.filter(order_id=id)
+    firstfile    = uploadfile.objects.filter(order_id=id)[:1]
+
+    # لو المستخدم رفع صورة
+    if request.method == 'POST' and 'upload_image_btn' in request.POST:
+        myfiles = request.FILES.getlist("uploadFiles")  # صححنا الاسم هنا
+
+        for f in myfiles:
+            uploadfile.objects.create(order=master, files=f)
+
+        messages.success(request, "✅ تم رفع الصور بنجاح.")
+        return redirect('docmanag:order_details', id=id)  # رجع لنفس الصفحة بعد رفع الصورة
+
+    return render(request, 'archive/partials/details_modal.html', {
+        'qrar_detils': qrar_detils,
+        'emp_detils': emp_detils,
+        'master': master,
+        'uploadfiles': uploadfiles,
+        'firstfile': firstfile
+    })
+
+
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib import messages
+from datetime import datetime
+from django.utils import timezone
+from .models import OrdersPost, OrderDetails, EmpReservers, uploadfile, VSearch, QararKinds
+
+
+
+
+from django.shortcuts import render
+from django.db import connection
+
+
+
+def date_calc (request):
+
+    return render(request, "archive/date_calc.html")

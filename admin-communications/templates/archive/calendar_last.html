@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en" >
+{% load crispy_forms_tags %}
+<head>
+  <meta charset="UTF-8">
+  <title> خريطه القرارات خلال العام </title>
+  <link rel='stylesheet' href='https://cdnjs.cloudflare.com/ajax/libs/fullcalendar/2.1.1/fullcalendar.css'>
+<link rel='stylesheet' href='https://stackpath.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css'>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700&display=fallback">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="/static/assets/plugins/fontawesome-free/css/all.min.css">
+  <!-- SweetAlert2 -->
+  <link rel="stylesheet" href="/static/assets/plugins/sweetalert2-theme-bootstrap-4/bootstrap-4.min.css">
+  <!-- Toastr -->
+  <link rel="stylesheet" href="/static/assets/plugins/toastr/toastr.min.css">
+  <!-- Theme style -->
+  <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-beta.1/dist/css/select2.min.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-beta.1/dist/js/select2.min.js"></script>
+  <link rel='stylesheet' href='https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.2/css/select2.min.css'>
+</head>
+<body>
+<!-- partial:index.partial.html -->
+<br>
+<br>
+<div class="container-lg">
+  <!-- <h1>Heading Here</h1>
+  <div class="alert alert-warning">
+    <i class="glyphicon glyphicon-exclamation-sign"></i> From <strong>1st</strong> of <strong>Aprial</strong> As per labour law first 5 paid holiday consider as planning holidays.
+  </div> -->
+  
+  <br>
+  <div id='calendarFull'></div>
+</div>
+
+
+<!-- /.modal -->
+
+
+
+  
+
+  
+  <!-- Edit_model-->
+  
+<!-- partial -->
+  <script src='https://code.jquery.com/jquery-3.3.1.min.js'></script>
+<script src='https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.7.0/moment.min.js'></script>
+<script src='https://cdnjs.cloudflare.com/ajax/libs/fullcalendar/2.1.1/fullcalendar.min.js'></script>
+<script src='https://cdnjs.cloudflare.com/ajax/libs/fullcalendar/2.1.1/lang/ar.js'></script>
+<script src='https://stackpath.bootstrapcdn.com/bootstrap/3.4.1/js/bootstrap.min.js'></script>
+
+
+
+
+
+
+<script>
+  $('#calendarFull').fullCalendar({
+    lang: 'ar',
+    plugins: [ 'bootstrap', 'interaction', 'dayGrid', 'timeGrid' ],
+    header: {
+        left: 'prev,next today',
+        center: 'title',
+        right: 'month,agendaWeek,agendaDay'
+    },
+    defaultView: 'month',
+    editable: true,
+    slotDuration: '00:15:00',
+    slotLabelInterval: 15,
+    minTime: '00:00:00',
+    maxTime: '23:00:00',
+    allDaySlot: true,
+    slotLabelFormat: {
+      hour: "numeric",
+      minute: "2-digit",
+      omitZeroMinute: true,
+      meridiem: "short"
+    },
+    selectOverlap: function(event) {
+        return event.rendering === 'background';
+    },
+    schedulerLicenseKey: 'CC-Attribution-NonCommercial-NoDerivatives',
+    groupByResource: true,
+    initialView: 'resourceTimeGridTwoDay',
+    initialDate: '2020-09-07',
+    
+    
+    selectable: true,
+    dayMaxEvents: true, // allow "more" link when too many events
+    
+      headerToolbar: {
+      left: 'prev,next today',
+      center: 'title',
+      right: 'resourceTimeGridDay,resourceTimeGridTwoDay,resourceTimeGridWeek,dayGridMonth'
+    },
+    
+    events: [
+          {% for i in all_orders %}
+            {
+                id   : "{{ i.id}}",
+                title: "{{ i.order_code}}/{{ i.order_date|date:" Y" }}-{{ i.id_help.help_name}}",
+                start: '{{ i.order_date.isoformat }}',
+                end: '{{ i.end_date.isoformat }}',
+                url :"/detils/{{ i.id}}  ",
+                description:' ',
+                {% if i.efect_tarkea == 1 %}
+                    backgroundColor: '#00a65a', //Success (green)
+                    {% elif i.efect_tqarer == 1 %}
+                    backgroundColor: '#FF0000	', //yellow
+                    {% elif i.efect_alwat == 1 %}
+                    backgroundColor: '##00FFFF	', //yellow
+                    {%else%}
+                    backgroundColor: '#a60000', //yellow
+                {%endif%}
+            },
+            {% endfor %}
+    ],
+    
+    navLinks: true,
+    editable: false,
+    eventLimit: true,
+    selectable: true,
+    selectHelper: true,
+    select: function( start, end, jsEvent, view , allDay ) {
+        // set values in inputs
+        $('#event-modal').find('input[name=evtStart]').val(
+            start.format('YYYY-MM-DD HH:mm:ss')
+        );
+        $('#event-modal').find('input[name=evtEnd]').val(
+            end.format('YYYY-MM-DD HH:mm:ss')
+        );
+        
+        // show modal dialog
+        $('#event-modal').modal('show');
+        
+        /*
+        bind event submit. Will perform a ajax call in order to save the event to the database.
+        When save is successful, close modal dialog and refresh fullcalendar.
+        */
+        /*
+        $("#event-modal").find('form').on('submit', function() {
+            $.ajax({
+                url: 'yourFileUrl.php',
+                data: $("#event-modal").serialize(),
+                type: 'post',
+                dataType: 'json',
+                success: function(response) {
+                    // if saved, close modal
+                    $("#event-modal").modal('hide');
+                    
+                    // refetch event source, so event will be showen in calendar
+                    $("#calendar").fullCalendar( 'refetchEvents' );
+                }
+            });
+        });*/
+    },
+    eventClick: function(event) {
+            // Display the modal and set the values to the event values.
+            
+            // {% for i in filter.qs %}
+            // var id = {{i.event_id}};
+            // var event_name = {{i.event_name}};
+            // var start_date = {{i.start_date}};
+            // var end_date = {{i.end_date}};
+            // var event_type = {{i.event_type}};
+            // var event_doctor = {{i.event_doctor}};
+            // var event_clinic = {{i.event_clinic}};
+            // var branch_event = {{i.branch_event}};
+            // var event_note = {{i.event_note}};
+            // var event_area = {{i.event_area}};
+            // {%endfor%}
+            var id =event.id ;
+           
+            $('#edit-modal').find('input[name=evtid]').val(id)
+            
+            $('#edit-modal').modal('show');
+    },
+    eventMouseover: function(event, jsEvent, view) {
+    $('.fc-event-inner', this).append('<div id=\"'+event.id+'\" class=\"hover-end\">'+$.fullCalendar.formatDate(event.end, 'h:mmt')+'</div>');
+    },
+
+    eventMouseout: function(event, jsEvent, view) {
+        $('#'+event.id).remove();
+    },
+    eventRender: function(eventObj, $el) {
+    $el.popover({
+      title: eventObj.title,
+      content: eventObj.description,
+      trigger: 'hover',
+      placement: 'top',
+      container: 'body'
+    });
+  },
+    selectHelper: true,
+    selectable: true,
+    snapDuration: '00:10:00'
+});
+</script>
+<script type="text/javascript">
+  function showDiv(select){
+     if(select.value==1){
+      document.getElementById('hidden_div').style.display = "block";
+     } else{
+      document.getElementById('hidden_div').style.display = "none";
+     }
+  } 
+  </script>
+  <script>
+  $(document).ready(function() {
+
+        $('#myModal').on('shown.bs.modal', function (e) {
+  			$('.jsSelect').select2({
+            placeholder: 'Select an option'
+        });
+			});
+    });
+  </script>
+</body>
+</html>

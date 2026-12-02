@@ -18,7 +18,7 @@
   <a class="ox-menu-btn"{% if a == 'decisions' %} aria-current="page"{% endif %} href="{% url 'decisions:decision_list' %}">القرارات</a>
   <a class="ox-menu-btn"{% if a == 'committees' %} aria-current="page"{% endif %} href="{% url 'committees:committee_list' %}">اللجان</a>
   <!-- رابط عادي فقط لتطبيق أرشيف القرارات (تطبيق منفصل، بدون أي مشاركة بيانات) -->
-  <a class="ox-menu-btn" href="https://decisions-archive.onrender.com" target="_blank" rel="noopener">أرشيف القرارات &#8599;</a>
+  <a class="ox-menu-btn" href="/archive/">أرشيف القرارات</a>
   <div class="ox-menu"><button type="button" class="ox-menu-btn" data-pop="od-m2" aria-haspopup="true">البحث والتقارير</button>
     <div class="ox-dropdown" id="od-m2" hidden>
       <a class="ox-dropdown-item" href="{% url 'core:archive_search' %}">{% icon 'search' %}<span>البحث في الأرشيف</span></a>

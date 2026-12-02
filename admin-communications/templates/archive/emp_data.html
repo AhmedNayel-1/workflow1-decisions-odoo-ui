@@ -1,0 +1,306 @@
+{% extends "archive/layouts/base.html" %}
+
+{% block title %} Invoice {% endblock %} 
+
+<!-- Element injected in the BODY element -->
+{% block body_class %} sidebar-mini sidebar-collapse {% endblock body_class %}
+
+<!-- Specific Page CSS goes HERE  -->
+{% block stylesheets %}
+
+  <!-- Google Font: Source Sans Pro -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700&display=fallback">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="/static/assets/plugins/fontawesome-free/css/all.min.css">
+  <!-- Theme style -->
+  <link rel="stylesheet" href="/static/assets/css/adminlte.min.css"> 
+
+{% endblock stylesheets %}
+
+{% block content %}
+
+  <!-- Content Wrapper. Contains page content -->
+  <div class="content-wrapper"dir="rtl" >
+    <!-- Content Header (Page header) -->
+    <section class="content-header">
+      <div class="container-fluid">
+        <div class="row mb-2">
+          <div class="col-sm-6">
+            <h1></h1>
+          </div>
+          <div class="col-sm-6">
+            <ol class="breadcrumb float-sm-right">
+              <li class="breadcrumb-item"><a href="#">الرئيسسه</a></li>
+              <li class="breadcrumb-item active">بيان حاله وظيفيه</li>
+            </ol>
+          </div>
+        </div>
+      </div><!-- /.container-fluid -->
+    </section>
+
+    <section class="content" >
+      <div class="container-fluid">
+        <div class="row">
+          <div class="col-12">
+            {% comment %} <div class="callout callout-info">
+              <h5><i class="fas fa-info"></i> Note:</h5>
+              This page has been enhanced for printing. Click the print button at the bottom of the invoice to test.
+            </div> {% endcomment %}
+
+
+            <!-- Main content -->
+            <div class="invoice p-3 mb-3">
+              <!-- title row -->
+              <div class="row">
+                <div class="col-12">
+                  <h4>
+                    
+                    <small class="float-right">فى: 2/2/2021</small>
+                    <i class="fas fa-globe"></i> <h4 class="float-right">شركه غرب الدلتا لانتاج الكهرباء
+                    </h4>
+                  </h4>
+                </div>
+                <!-- /.col -->
+              </div>
+              <!-- info row -->
+              <div class="row invoice-info">
+               <div class="col-sm-4 invoice-col">
+                  <b>كود الموظف {{emp_data.id}}</b><br>
+                  
+                  <b>الاسم:</b> {{emp_data.name}}<br>
+                  <b>الوظيفه:</b> {{emp_data.job_titel}}<br>
+                  <b>جهه العمل:</b> {{emp_data.department}}<br>
+                  <b>تاريخ الميلاد:</b> {{emp_data.bearthdate|date:"Y-m-d" }}
+                </div>
+                <div class="col-sm-4 invoice-col">
+                  <b>تاريخ التعيين</b><br>
+                  <address>
+                  <b>دائم:</b> {{emp_data.job_date|date:"Y-m-d" }}<br>
+                  {% comment %} <b>مؤقت:</b> {{object_list1.date1|date:"Y-m-d" }}<br>
+                  <b>نجنيد:</b> {{object_list1.date3|date:"Y-m-d" }}<br>
+                  <b>خبره:</b> {{object_list1.date4|date:"Y-m-d" }}<br> {% endcomment %}
+                  </address>
+                </div>
+                <!-- /.col -->
+                <div class="col-sm-4 invoice-col">
+                 <b>الموهل الدراسى</b><br>
+                  <address>
+                  <b>الموهل:</b> {{emp_data.qu}}<br>
+                  <b>التقدير:</b> {{emp_data.qu_from }}<br>
+                  <b>تقدير:</b> {{emp_data.q_date|date:"Y-m-d" }}<br>
+                  
+                  </address>
+                </div>
+                <!-- /.col -->
+               
+                <!-- /.col -->
+              </div>
+              <!-- /.row -->
+              <div>
+              
+              </div>
+              <!-- Table row -->
+              <div class="row">
+               <div class="col-12 table-responsive" dir="rtl">
+                  <table class="table table-bordered" dir="rtl">
+                  
+                    <thead>
+                   
+                    <tr>
+                         <h6 class="float-right">بيانات شخصيه </h6> 
+                    </tr>
+                    </thead>
+                    <tbody>
+                    
+                    <tr>
+                    <td><h6>العنوان</h6></td>
+                     <td>{{object_list1.العنوان}}</td>
+                    <td>{{object_list1.adresscitytext}}</td>    
+                    </tr>
+                    <br>
+                   <tr>
+                    <td><h6>الموهل الدراسى</h6></td>
+                     <td>{{object_list1.المؤهل}}</td>
+                     <td><h6>سنه الموهل</h6></td>
+                     <td>{{object_list1.q_date|date:"Y" }}</td> 
+                    <td>{{object_list1.التقدير }}</td>   
+                      
+                    </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="col-12 table-responsive" dir="rtl">
+                  <table class="table table-bordered">
+                  
+                    <thead>
+                   
+                    <tr>
+                         <h6 class="float-right">مؤهلات دراسيه</h6> <a class="btn btn-outline-warning" href="{% url 'managers:detils' emp_data.id   6    %}">اضافه مؤهل </a>
+                      <th>المؤهل</th>
+                      <th>التاريخ</th>
+                      
+                      
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for person in qualifications %}
+                    <tr>
+                    <td>{{person.desc}}</td>
+                    <td>{{person.d_date|date:"Y/m/d"  }}</td>                      
+                    </tr>
+                   {%endfor%}
+                    </tbody>
+                  </table>
+                </div>
+                <!-- /.col -->
+                <div class="col-12 table-responsive">
+                  <table class="table table-bordered">
+                  
+                    <thead>
+                   
+                    <tr>
+                         <h6 class="float-right">تدرج وظيفى</h6><a class="btn btn-secondary" href="{% url 'managers:detils' emp_data.id   1    %}">اضافه تدرج وظيفى </a>
+                         <th>الوظيفه</th>
+                         <th>التاريخ</th>
+                         <th>تعديل</th>
+                         <th>حذف</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for person in jobs %}
+                    <tr>
+                      <td>{{person.desc}} </td>
+                      <td>{{person.d_date|date:"Y/m/d"  }}</td> 
+                      <td><a class="btn btn-info" href="{% url 'managers:detils_update' person.id  emp_data.id   %}">تعديل </a></td>       
+                      <td><a class="btn btn-danger" href="{% url 'managers:destroy' person.id    %}">حذف </a></td>    
+                    </tr>
+                   {%endfor%}
+                    </tbody>
+                  </table>
+                </div>
+                
+                 <div class="col-12 table-responsive" dir="rtl">
+                  <table class="table table-bordered">
+                  
+                    <thead>
+                   
+                    <tr>
+                         <h6 class="float-right">دورات تدريبيه </h6><a class="btn btn-secondary" href="{% url 'managers:detils' emp_data.id   4    %}">اضافه دورات تدريبيه </a>
+                         <th>الدوره</th>
+                         <th>التاريخ</th>
+                         <th>تعديل</th>
+                         <th>حذف</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for person in training %}
+                    <tr>
+                     
+                      <td>{{person.desc}}</td>
+                      <td>{{person.d_date|date:"Y/m/d"  }}</td>
+                      <td><a class="btn btn-info" href="{% url 'managers:detils_update' person.id   emp_data.id %}">تعديل </a></td>       
+                      <td><a class="btn btn-danger" href="{% url 'managers:destroy' person.id    %}">حذف </a></td>    
+                    </tr>
+                   {%endfor%}
+                    </tbody>
+                  </table>
+                </div>
+                 <div class="col-12 table-responsive">
+                  <table class="table table-bordered">
+                  
+                    <thead>
+                   
+                    <tr>
+                         <h6 class="float-right">الجزاءات </h6><a class="btn btn-secondary" href="{% url 'managers:detils' emp_data.id   5    %}">اضافه الجزاءات </a>
+                         <th>الجزاء</th>
+                         <th>التاريخ</th>
+                         <th>تعديل</th>
+                         <th>حذف</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for person in punishment %}
+                    <tr>
+                     
+                      <td>{{person.desc}}</td>
+                      <td>{{person.d_date|date:"Y/m/d"  }}</td> 
+                      <td><a class="btn btn-info" href="{% url 'managers:detils_update' person.id  emp_data.id   %}">تعديل </a></td>       
+                      <td><a class="btn btn-danger" href="{% url 'managers:managers_presonal'     %}">حذف </a></td>   
+                    </tr>
+                   {%endfor%}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <!-- /.row -->
+
+              {% comment %} <div class="row">
+                <!-- accepted payments column -->
+                <div class="col-6">
+                  <p class="lead">Payment Methods:</p>
+                  <img src="/static/assets/img/credit/visa.png" alt="Visa">
+                  <img src="/static/assets/img/credit/mastercard.png" alt="Mastercard">
+                  <img src="/static/assets/img/credit/american-express.png" alt="American Express">
+                  <img src="/static/assets/img/credit/paypal2.png" alt="Paypal">
+
+                  <p class="text-muted well well-sm shadow-none" style="margin-top: 10px;">
+                    Etsy doostang zoodles disqus groupon greplin oooj voxy zoodles, weebly ning heekya handango imeem
+                    plugg
+                    dopplr jibjab, movity jajah plickers sifteo edmodo ifttt zimbra.
+                  </p>
+                </div>
+                <!-- /.col -->
+                <div class="col-6">
+                  <p class="lead">تقييم الاداء</p>
+
+                  <div class="table-responsive">
+                    <table class="table">
+                    {% for person in taqarer %}
+                      <tr>
+                        <th style="width:50%">{{person.date_qrar|date:"Y" }}:</th>
+                        <td>{{person.help_name}}</td>
+                      </tr>
+                      {%endfor%}
+                    </table>
+                  </div>
+                </div>
+                <!-- /.col -->
+              </div> {% endcomment %}
+              <!-- /.row -->
+
+              <!-- this row will not appear when printing -->
+              <div class="row no-print">
+                <div class="col-12">
+                  <a href="invoice-print.html" rel="noopener" target="_blank" class="btn btn-default"><i class="fas fa-print"></i> Print</a>
+                  <button type="button" class="btn btn-success float-right"><i class="far fa-credit-card"></i> Submit
+                    Payment
+                  </button>
+                  <button type="button" class="btn btn-primary float-right" style="margin-right: 5px;">
+                    <i class="fas fa-download"></i> Generate PDF
+                  </button>
+                </div>
+              </div>
+            </div>
+            <!-- /.invoice -->
+          </div><!-- /.col -->
+        </div><!-- /.row -->
+      </div><!-- /.container-fluid -->
+    </section>
+    <!-- /.content -->
+  </div>
+
+{% endblock content %}
+
+<!-- Specific Page JS goes HERE  -->
+{% block javascripts %}
+
+  <!-- jQuery -->
+  <script src="/static/assets/plugins/jquery/jquery.min.js"></script>
+  <!-- Bootstrap 4 -->
+  <script src="/static/assets/plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <!-- AdminLTE App -->
+  <script src="/static/assets/js/adminlte.min.js"></script>
+  <!-- AdminLTE for demo purposes -->
+  <script src="/static/assets/js/demo.js"></script> 
+  <script src="/static/assets/ft/orgchart.js"></script>
+{% endblock javascripts %}

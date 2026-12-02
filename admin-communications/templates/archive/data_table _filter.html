@@ -1,0 +1,218 @@
+{% extends "archive/layouts/base.html" %}
+{% load qrar_detils %}
+{% load crispy_forms_tags %}
+
+{% block title %} سجل القرارات الإدارية {% endblock %}
+
+{% block body_class %} sidebar-mini sidebar-collapse {% endblock body_class %}
+
+{% block stylesheets %}
+  <!-- خط Cairo وتحسينات بصرية -->
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/assets/plugins/fontawesome-free/css/all.min.css">
+  <link rel="stylesheet" href="/static/assets/css/adminlte.min.css">
+  <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/v/dt/jszip-2.5.0/dt-1.10.18/af-2.3.0/b-1.5.2/b-colvis-1.5.2/b-flash-1.5.2/b-html5-1.5.2/b-print-1.5.2/cr-1.5.0/fh-3.1.4/r-2.2.2/datatables.min.css"/>
+
+  <style>
+    body {
+      font-family: 'Cairo', sans-serif !important;
+      background-color: #f4f6f9;
+    }
+    .card {
+      border: none;
+      box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+      border-radius: 0.75rem;
+    }
+    .status-icon-check { color: #28a745; font-size: 1.25rem; }
+    .status-icon-null { color: #dee2e6; }
+    #table_id thead th {
+      background-color: #f8f9fa;
+      text-align: center;
+      vertical-align: middle;
+    }
+    #table_id tbody td {
+      text-align: center;
+      vertical-align: middle;
+    }
+    .btn-action {
+      padding: 0.35rem 0.6rem;
+      border-radius: 0.4rem;
+    }
+    .no-print {
+      @media print { display: none !important; }
+    }
+  </style>
+{% endblock stylesheets %}
+
+{% block content %}
+<div class="content-wrapper" dir="rtl">
+  <!-- عنوان الصفحة -->
+  <section class="content-header">
+    <div class="container-fluid">
+      <div class="row mb-2">
+        <div class="col-sm-6">
+          <h1 class="m-0 text-dark"><i class="fas fa-file-invoice ml-2 text-info"></i> سجل القرارات الإدارية</h1>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- المحتوى الرئيسي -->
+  <section class="content">
+    <div class="container-fluid">
+      
+      <!-- قسم البحث (يختفي عند الطباعة) -->
+      <div class="card card-info card-outline no-print mb-4">
+        <div class="card-header">
+          <h3 class="card-title font-weight-bold"><i class="fas fa-search ml-2"></i> تصفية متقدمة</h3>
+          <div class="card-tools">
+            <button type="button" class="btn btn-tool" data-card-widget="collapse"><i class="fas fa-minus"></i></button>
+          </div>
+        </div>
+        <div class="card-body">
+          <form method="get">
+            <div class="row">
+              <div class="col-md-4"> {{ filter.form.order_code|as_crispy_field }} </div>
+              <div class="col-md-4"> {{ filter.form.year|as_crispy_field }} </div>
+              <div class="col-md-4"> {{ filter.form.order_kind|as_crispy_field }} </div>
+              
+            </div>
+
+            {% if request.user.is_superuser %}
+            <div class="row border-top pt-3 mt-2">
+              <div class="col-md-3"> {{ filter.form.efect_tarkea|as_crispy_field }} </div>
+              <div class="col-md-3"> {{ filter.form.efect_tqarer|as_crispy_field }} </div>
+              <div class="col-md-3"> {{ filter.form.efect_alwat|as_crispy_field }} </div>
+              <div class="col-md-3"> {{ filter.form.eskat_moda|as_crispy_field }} </div>
+            </div>
+            {% endif %}
+
+            <div class="row border-top pt-3 mt-2">
+              <div class="col-md-3"> {{ filter.form.start_date|as_crispy_field }} </div>
+              <div class="col-md-3"> {{ filter.form.end_date|as_crispy_field }} </div>
+              <div class="col-md-3"> {{ filter.form.reserved_date|as_crispy_field }} </div>
+              <div class="col-md-3"> {{ filter.form.date_range|as_crispy_field }} </div>
+            </div>
+
+            <div class="text-center mt-4">
+              <button type="submit" class="btn btn-info px-5 shadow-sm">
+                <i class="fas fa-filter ml-1"></i> بـحـث
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- جدول البيانات -->
+      <div class="card shadow-sm">
+        <div class="card-header bg-white">
+          <h3 class="card-title font-weight-bold"><i class="fas fa-list ml-2"></i> قائمة القرارات المسجلة</h3>
+        </div>
+        <div class="card-body p-3">
+          <div class="table-responsive">
+            <table id="table_id" class="table table-hover table-bordered w-100">
+              <thead>
+                <tr>
+                  <th>رقم القرار0</th>
+                  <th>نوع القرار</th>
+                  <th>تاريخ القرار</th>
+                  <th>اعتبارا من</th>
+                  <th>الملاحظات</th>
+                  <th>المنفذ عليهم</th>
+                  <th>ترقيات</th>
+                  <th>تقارير</th>
+                  <th>علاوات</th>
+                  <th>إسقاط</th>
+                  <th class="no-print">تفاصيل</th>
+                  {% if request.user.is_superuser %}
+                  <th class="no-print">حذف</th>
+                  <th class="no-print">تعديل</th>
+                  {% endif %}
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in filter.qs %}
+                <tr>
+                  <td class="font-weight-bold text-info">{{ item.order_code }}/{{ item.order_date|date:"Y" }}</td>
+                  <td><span class="badge badge-light border px-2 py-1">{{ item.id_help.help_name }}</span></td>
+                  <td>{{ item.order_date|date:"Y/m/d" }}</td>
+                  <td>{{ item.do_order_from_date|date:"Y/m/d" }}</td>
+                  <td class="text-truncate" style="max-width: 150px;" title="{{ item.order_note_1 }}">{{ item.order_note_1 }}</td>
+                  <td class="small text-muted">{% get_qrar_detils item.id %}</td>
+                  
+                  <td>{% if item.efect_tarkea == 1 %}<i class="fas fa-check-circle status-icon-check"></i>{% else %}<span class="status-icon-null">-</span>{% endif %}</td>
+                  <td>{% if item.efect_tqarer == 1 %}<i class="fas fa-check-circle status-icon-check"></i>{% else %}<span class="status-icon-null">-</span>{% endif %}</td>
+                  <td>{% if item.efect_alwat == 1 %}<i class="fas fa-check-circle status-icon-check"></i>{% else %}<span class="status-icon-null">-</span>{% endif %}</td>
+                  <td>{% if item.eskat_moda == 1 %}<i class="fas fa-check-circle status-icon-check"></i>{% else %}<span class="status-icon-null">-</span>{% endif %}</td>
+
+                  <td class="no-print">
+                    <a href="{% url 'docmanag:order_details' item.id %}" class="btn btn-outline-info btn-action" target="_blank">
+                      <i class="fas fa-eye"></i>
+                    </a>
+                  </td>
+
+                  {% if request.user.is_superuser %}
+                  <td class="no-print">
+                    <a href="{% url 'docmanag:delet' item.id %}" class="btn btn-outline-danger btn-action" onclick="return confirm('هل تريد حذف القرار؟')">
+                      <i class="fas fa-trash-alt"></i>
+                    </a>
+                  </td>
+                  <td class="no-print">
+                    <a href="{% url 'docmanag:edit' item.id %}" class="btn btn-outline-warning btn-action" target="_blank">
+                      <i class="fas fa-edit"></i>
+                    </a>
+                  </td>
+                  {% endif %}
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+</div>
+{% endblock content %}
+
+{% block javascripts %}
+  <script src="/static/assets/plugins/jquery/jquery.min.js"></script>
+  <script src="/static/assets/plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/assets/js/adminlte.min.js"></script>
+  
+  <!-- DataTables -->
+  <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.36/pdfmake.min.js"></script>
+  <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.36/vfs_fonts.js"></script>
+  <script type="text/javascript" src="https://cdn.datatables.net/v/dt/jszip-2.5.0/dt-1.10.18/af-2.3.0/b-1.5.2/b-colvis-1.5.2/b-flash-1.5.2/b-html5-1.5.2/b-print-1.5.2/cr-1.5.0/fh-3.1.4/r-2.2.2/datatables.min.js"></script>
+  <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.8.4/moment.min.js"></script>
+  <script type="text/javascript" src="https://cdn.datatables.net/plug-ins/1.10.19/sorting/datetime-moment.js"></script>
+
+  <script>
+    $(document).ready(function() {
+      $.fn.dataTable.moment('YYYY/MM/DD');
+      
+      $('#table_id').DataTable({
+        dom: 'Bfrtip',
+        buttons: [
+          { extend: 'copy', text: 'نسخ' },
+          { extend: 'excel', text: 'Excel' },
+          { extend: 'pdf', text: 'PDF' },
+          { 
+            extend: 'print', 
+            text: 'طباعة',
+            exportOptions: { columns: ':not(.no-print)' },
+            customize: function(win) {
+              $(win.document.body).css('direction', 'rtl').addClass('text-right');
+            }
+          }
+        ],
+        language: {
+          url: '//cdn.datatables.net/plug-ins/1.10.24/i18n/Arabic.json'
+        },
+        order: [[0, 'desc']],
+        responsive: true
+      });
+    });
+  </script>
+{% endblock javascripts %}

@@ -21,6 +21,19 @@ urlpatterns = [
     path("reports/", include("reports.urls")),
     path("chat/", include("chat.urls")),
     path("followup/", include("followup.urls")),
+    # أرشيف القرارات داخل نفس المنظومة
+    path("archive/", include("docmanag.urls")),
+    path("archive/", include("managers.urls")),
+    path("archive/hr/", include("hr_decisions.urls")),
+    path("archive/api/v1/", include("api.urls")),
+]
+
+# خدمة ملفات media المرفوعة (خطة Render المجانية: static() لا يعمل مع DEBUG=False)
+from django.urls import re_path
+from django.views.static import serve as media_serve
+
+urlpatterns += [
+    re_path(r"^media/(?P<path>.*)$", media_serve, {"document_root": settings.MEDIA_ROOT}),
 ]
 
 if settings.DEBUG:
