@@ -57,7 +57,7 @@ class Command(BaseCommand):
         if unit is None:
             raise CommandError("الوحدة التنظيمية %s غير موجودة" % opts["unit_code"])
 
-        mapping, created_n, skipped = {}, 0, []
+        mapping, created_n, adopted_n, skipped = {}, 0, 0, []
         for row in rows:
             old_id = row.get("id")
             username = (row.get("username") or "").strip()
@@ -65,8 +65,38 @@ class Command(BaseCommand):
             if not old_id or not username or not pw_hash:
                 skipped.append(row)
                 continue
-            if User.objects.filter(username=username).exists() or \
-               User.objects.filter(legacy_archive_id=old_id).exists():
+            if User.objects.filter(legacy_archive_id=old_id).exists():
+                skipped.append(row)
+                continue
+            existing = User.objects.filter(username=username, legacy_archive_id__isnull=True).first()
+            if existing is not None:
+                # اسم الدخول موجود مسبقا (مثل مدير المنظومة): نربطه بالرقم القديم ونطبق كلمة السر القديمة كما هي.
+                existing.legacy_archive_id = old_id
+                existing.password = pw_hash
+                if row.get("first_name"):
+                    existing.first_name = row.get("first_name", "")
+                existing.is_staff = existing.is_staff or bool(row.get("is_staff"))
+                existing.is_superuser = existing.is_superuser or bool(row.get("is_superuser"))
+                if existing.employee_id is None:
+                    emp, _ = Employee.objects.get_or_create(
+                        employee_number="ARCH-%s" % old_id,
+                        defaults={
+                            "full_name": (existing.first_name or username),
+                            "job_title": "قسم التسويات",
+                            "current_unit": unit,
+                        },
+                    )
+                    if not PositionAssignment.objects.filter(employee=emp).exists():
+                        PositionAssignment.objects.create(
+                            employee=emp, org_unit=unit, position_title=emp.job_title,
+                            start_date=timezone.localdate(), is_current=True,
+                        )
+                    existing.employee = emp
+                existing.save()
+                mapping[str(old_id)] = existing.id
+                adopted_n += 1
+                continue
+            if User.objects.filter(username=username).exists():
                 skipped.append(row)
                 continue
             emp, _ = Employee.objects.get_or_create(
@@ -86,6 +116,8 @@ class Command(BaseCommand):
                 username=username,
                 first_name=row.get("first_name", ""),
                 last_name=row.get("last_name", ""),
+                email=row.get("email", "") or "",
+                is_active=row.get("is_active", True),
                 is_staff=bool(row.get("is_staff")),
                 is_superuser=bool(row.get("is_superuser")),
                 employee=emp,
@@ -98,5 +130,5 @@ class Command(BaseCommand):
 
         with open(opts["mapping_out"], "w", encoding="utf-8") as fh:
             json.dump(mapping, fh, ensure_ascii=False, indent=1)
-        self.stdout.write("تم استيراد %d مستخدم، تم تخطي %d. ملف المطابقة: %s"
-                          % (created_n, len(skipped), opts["mapping_out"]))
+        self.stdout.write("تم استيراد %d مستخدم، ربط %d حساب موجود، تم تخطي %d. ملف المطابقة: %s"
+                          % (created_n, adopted_n, len(skipped), opts["mapping_out"]))
