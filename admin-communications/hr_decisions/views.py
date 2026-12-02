@@ -2365,3 +2365,6 @@ def parallel_score_report_view(request):
     }
     return render(request, 'hr_decisions/parallel_score_report.html', context)
     
+
+# تقرير الموازنة يعتمد على view اسمه current_employee_status غير موجود في المعاينة: رسالة "غير متاح" بدل 500
+monthly_budget_report = demo_sqlserver_safe(monthly_budget_report)
