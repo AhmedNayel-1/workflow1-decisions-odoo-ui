@@ -59,7 +59,7 @@ def apps_home(request):
         "icon": "gavel",
         "img": None,
         "external": True,
-        "url": os.environ.get("DECISIONS_ARCHIVE_URL", "https://decisions-archive-demo.onrender.com"),
+        "url": os.environ.get("DECISIONS_ARCHIVE_URL", "https://decisions-archive.onrender.com"),
     })
     return render(request, "apps/home.html", {"apps": apps_list})
 
