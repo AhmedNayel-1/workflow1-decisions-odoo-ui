@@ -194,3 +194,28 @@ body.odoo-ui .arch-cal .fc-state-active,body.odoo-ui .arch-cal .fc-state-down{ba
 body.odoo-ui .arch-cal .fc-today{background:var(--brand-soft)}
 body.odoo-ui .arch-cal .fc-event{border-radius:6px;padding:2px 4px;font-size:12px;border:0}
 body.odoo-ui .arch-cal th{text-align:center;background:var(--panel-2);padding:8px 0}
+
+/* حقول crispy داخل صفحات الأرشيف */
+body.odoo-ui .form-group .form-control,body.odoo-ui .form-group select{width:100%}
+body.odoo-ui .form-group .asteriskField{color:#c0392b;margin-inline-start:3px}
+body.odoo-ui .row.center .form-group .form-check{margin:0}
+
+/* نموذج تعديل القرار (صفحة /archive/edit/<id>) */
+body.odoo-ui .arch-form{padding:16px 18px 18px;display:block}
+body.odoo-ui .arch-form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 16px}
+body.odoo-ui .arch-field{margin-bottom:14px;min-width:0}
+body.odoo-ui .arch-field>label{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px}
+body.odoo-ui .arch-field input[type=text],
+body.odoo-ui .arch-field input[type=date],
+body.odoo-ui .arch-field input[type=number],
+body.odoo-ui .arch-field select,
+body.odoo-ui .arch-field textarea{display:block;width:100%;max-width:100%;box-sizing:border-box;border:1px solid var(--line-2);border-radius:var(--r-sm);padding:8px 11px;height:auto;font-size:13.5px;font-family:inherit;color:var(--ink);background:var(--panel)}
+body.odoo-ui .arch-field textarea{min-height:92px;resize:vertical;line-height:1.7}
+body.odoo-ui .arch-field input:focus,body.odoo-ui .arch-field select:focus,body.odoo-ui .arch-field textarea:focus{border-color:var(--brand);box-shadow:var(--ring);outline:0}
+body.odoo-ui .arch-checks{display:flex;flex-wrap:wrap;gap:10px 14px;margin:2px 0 18px}
+body.odoo-ui .arch-check{display:inline-flex;align-items:center;gap:9px;margin:0;padding:9px 14px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel-2);cursor:pointer;font-size:13px;font-weight:600;color:var(--ink-2)}
+body.odoo-ui .arch-check:hover{border-color:var(--brand);background:var(--brand-soft);color:var(--brand)}
+body.odoo-ui .arch-check input[type=checkbox]{flex:0 0 auto;width:16px;height:16px;margin:0;padding:0;border-radius:3px;accent-color:var(--brand);cursor:pointer}
+body.odoo-ui .arch-form-actions{display:flex;gap:8px;padding-top:4px}
+body.odoo-ui .arch-form-actions .btn.primary{background:var(--brand);border:1px solid var(--brand);color:#fff;padding:8px 18px}
+body.odoo-ui .arch-form-actions .btn.primary:hover{background:var(--brand-h);border-color:var(--brand-h)}
