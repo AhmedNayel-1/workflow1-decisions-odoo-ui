@@ -1,4 +1,5 @@
 import json
+import os
 from django.apps import apps
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -50,6 +51,16 @@ def apps_home(request):
     from .modules import launcher_visible, user_module_keys
     allowed = set(user_module_keys(request.user))
     apps_list = [{**a, "url": reverse(a["url_name"])} for a in APPS if a["key"] in allowed and launcher_visible(request.user, a)]
+    # بلاطة خارجية: أرشيف القرارات (تطبيق منفصل تماماً - رابط عادي بدون أي مشاركة بيانات).
+    # يُضبط العنوان من متغير البيئة DECISIONS_ARCHIVE_URL.
+    apps_list.append({
+        "key": "decisions_archive",
+        "name": "القرارات",
+        "icon": "gavel",
+        "img": None,
+        "external": True,
+        "url": os.environ.get("DECISIONS_ARCHIVE_URL", "https://decisions-archive-demo.onrender.com"),
+    })
     return render(request, "apps/home.html", {"apps": apps_list})
 
 
