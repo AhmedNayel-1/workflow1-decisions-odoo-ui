@@ -23,7 +23,7 @@
 
       <section class="nf-sec"><h3 class="nf-sec-h">2. الملاحظات والمرفقات</h3>
         <div class="nf-book">
-          <div class="nf-tabs" role="tablist"><button type="button" class="on" role="tab" data-of-tab="note">ملاحظات القرار</button><button type="button" role="tab" data-of-tab="files">المرفقات <small>(اختياري)</small></button></div>
+          <div class="nf-tabs" role="tablist"><button type="button" role="tab" data-of-tab="files">المرفقات <small>(اختياري)</small></button><button type="button" class="on" role="tab" data-of-tab="note">ملاحظات القرار</button></div>
           <div class="nf-pane" data-of-pane="note"><label class="nf-f nf-wide"><span>ملاحظات القرار</span><textarea name="order_note_1" rows="3" data-x="1" placeholder="لو تركتها فارغة وأرفقت صورة، يُستخرج النص منها تلقائيا">{{ pf.note }}</textarea></label></div>
           <div class="nf-pane" data-of-pane="files" hidden><label class="nf-f nf-wide"><span>صور القرار</span><input type="file" name="uploadfoles" multiple id="of-files"></label>{% if pf.files %}<div class="of-exist"><b>مرفقات حالية:</b> {% for f in pf.files %}<a href="{{ f.files.url }}" target="_blank">ملف {{ forloop.counter }}</a>{% endfor %}</div>{% endif %}<small class="nf-hint" id="of-file-count">لم يتم اختيار ملفات</small></div>
         </div>
