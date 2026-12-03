@@ -1,4 +1,5 @@
 from django.db import models
+from django.db.models import functions as _fn  # noqa
 from django.db.models.fields import AutoField
 from django.conf import settings
 from django.db.models.signals import post_save
@@ -244,7 +245,11 @@ class uploadfile(models.Model):
     order  =  models.ForeignKey('OrdersPost',related_name='file',on_delete=models.CASCADE, blank=True, null=True)
     is_hidden = models.BooleanField(default=False)   # حذف ناعم: الملف يبقى على الخادم ويمكن استعادته
     hidden_at = models.DateTimeField(blank=True, null=True)
-    
+    sort_pos = models.IntegerField(blank=True, null=True)   # مكان العرض: الملف البديل يأخذ مكان الملف المحذوف
+
+    class Meta:
+        ordering = [_fn.Coalesce('sort_pos', 'id'), 'id']
+
     def __str__(self):
         return str(self.order) 
 

@@ -226,26 +226,37 @@ def my_view(request, id):
                 # المرفقات الجديدة
                 from .templatetags_helpers import file_label
                 files = request.FILES.getlist("uploadfoles")
-                for f in files:
-                    uploadfile.objects.create(order=instance, files=f)
-                if files:
-                    changes.append({"label": "المرفقات", "kind": "val", "old": "—", "new": "أضيف %d ملف" % len(files)})
                 own = {str(u.id): u for u in uploadfile.objects.filter(order_id=id)}
                 replaced = set()
                 for key, up in request.FILES.items():
                     if key.startswith("replace_") and key[8:] in own and not own[key[8:]].is_hidden:
                         old_f = own[key[8:]]
-                        uploadfile.objects.create(order=instance, files=up)
+                        uploadfile.objects.create(order=instance, files=up, sort_pos=old_f.sort_pos or old_f.id)
                         old_f.is_hidden, old_f.hidden_at = True, timezone.now()
                         old_f.save(update_fields=["is_hidden", "hidden_at"])
                         replaced.add(key[8:])
                         changes.append({"label": "استبدال مرفق", "kind": "val", "old": file_label(old_f), "new": up.name})
+                # ملف محذوف + ملف جديد: الجديد يأخذ مكان المحذوف (بالترتيب)، والزائد إضافة أو حذف عاديين
+                del_ids = []
                 for fid in request.POST.getlist("del_file"):
                     f0 = own.get(fid)
-                    if f0 and not f0.is_hidden and fid not in replaced:
-                        f0.is_hidden, f0.hidden_at = True, timezone.now()
-                        f0.save(update_fields=["is_hidden", "hidden_at"])
+                    if f0 and not f0.is_hidden and fid not in replaced and fid not in del_ids:
+                        del_ids.append(fid)
+                del_ids.sort(key=lambda x: ((own[x].sort_pos or own[x].id), own[x].id))
+                for fid in del_ids:
+                    f0 = own[fid]
+                    if files:
+                        nf = files.pop(0)
+                        uploadfile.objects.create(order=instance, files=nf, sort_pos=f0.sort_pos or f0.id)
+                        changes.append({"label": "استبدال مرفق", "kind": "val", "old": file_label(f0), "new": nf.name})
+                    else:
                         changes.append({"label": "حذف مرفق", "kind": "val", "old": file_label(f0), "new": "حُذف (يمكن استعادته)"})
+                    f0.is_hidden, f0.hidden_at = True, timezone.now()
+                    f0.save(update_fields=["is_hidden", "hidden_at"])
+                for f in files:
+                    uploadfile.objects.create(order=instance, files=f)
+                if files:
+                    changes.append({"label": "المرفقات", "kind": "val", "old": "—", "new": "أضيف %d ملف" % len(files)})
                 for fid in request.POST.getlist("restore_file"):
                     f0 = own.get(fid)
                     if f0 and f0.is_hidden and fid not in request.POST.getlist("del_file"):

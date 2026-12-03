@@ -1,5 +1,5 @@
 {# نموذج تسجيل القرار: نفس أسلوب شاشة "موضوع جديد" #}
-{% load ui_extras %}
+{% load ui_extras static %}
 <form method="post" enctype="multipart/form-data" class="nf" id="order-form" dir="rtl">{% csrf_token %}
   <div class="nf-cp">
     <div class="nf-crumb"><a href="/archive/all_orders">سجل القرارات</a> <span>/</span> <b>{{ form_title|default:"تسجيل قرار جديد" }}</b></div>
@@ -26,7 +26,7 @@
         <div class="nf-book">
           <div class="nf-tabs" role="tablist"><button type="button" class="on" role="tab" data-of-tab="files">المرفقات <small>(اختياري)</small></button><button type="button" role="tab" data-of-tab="note">ملاحظات القرار</button></div>
           <div class="nf-pane" data-of-pane="note" hidden><label class="nf-f nf-wide"><span>ملاحظات القرار</span><textarea name="order_note_1" rows="3" data-x="1" placeholder="لو تركتها فارغة وأرفقت صورة، يُستخرج النص منها تلقائيا">{{ pf.note }}</textarea></label></div>
-          <div class="nf-pane" data-of-pane="files"><label class="nf-f nf-wide"><span>صور القرار</span><input type="file" name="uploadfoles" multiple id="of-files"></label>{% if pf.files %}<div class="doc-list"><b>المرفقات الحالية</b>{% for f in pf.files %}<div class="attachment-file-row row between wrap note" role="button" tabindex="0" aria-label="معاينة {{ f.files.name|doc_name }}" data-pv data-pv-name="{{ f.files.name|doc_name }}" data-pv-url="{{ f.files.url }}" data-pv-dl="{{ f.files.url }}" data-pv-page="{{ f.files.url }}" data-pv-kind="{{ f.files.name|doc_kind }}">  <span class="row gap-s trunc attachment-file-main">{% icon 'clip' 'sm' %}<span class="trunc">{{ f.files.name|doc_name }}</span></span>  <span class="row gap-s attachment-file-actions"><span class="btn sm" data-pv-btn>{% icon 'eye' 'sm' %}معاينة</span><a class="btn sm" href="{{ f.files.url }}" download aria-label="تنزيل {{ f.files.name|doc_name }}">{% icon 'download' 'sm' %}</a><button type="button" class="btn sm" data-rp="{{ f.id }}">استبدال</button><button type="button" class="btn sm" data-dl="{{ f.id }}">حذف</button><input type="file" name="replace_{{ f.id }}" data-rpin="{{ f.id }}" hidden></span></div>{% endfor %}</div>{% endif %}{% if pf.hidden_files %}<div class="doc-list"><b>مرفقات محذوفة (يمكن استعادتها)</b>{% for f in pf.hidden_files %}<div class="note row between wrap"><span class="trunc">{{ f.files.name|doc_name }}</span><button type="button" class="btn sm" data-rs="{{ f.id }}">استعادة</button></div>{% endfor %}</div>{% endif %}<div class="doc-list" id="of-chosen"></div><small class="nf-hint" id="of-file-count">لم يتم اختيار ملفات</small></div>
+          <div class="nf-pane" data-of-pane="files"><label class="nf-f nf-wide"><span>صور القرار</span><input type="file" name="uploadfoles" multiple id="of-files" data-lite-thumbs></label>{% if pf.files %}<div class="doc-list"><b>المرفقات الحالية</b>{% for f in pf.files %}<div class="attachment-file-row row between wrap note" role="button" tabindex="0" aria-label="معاينة {{ f.files.name|doc_name }}" data-pv data-pv-name="{{ f.files.name|doc_name }}" data-pv-url="{{ f.files.url }}" data-pv-dl="{{ f.files.url }}" data-pv-page="{{ f.files.url }}" data-pv-kind="{{ f.files.name|doc_kind }}">  <span class="row gap-s trunc attachment-file-main">{% icon 'clip' 'sm' %}<span class="trunc">{{ f.files.name|doc_name }}</span></span>  <span class="row gap-s attachment-file-actions"><span class="btn sm" data-pv-btn>{% icon 'eye' 'sm' %}معاينة</span><a class="btn sm" href="{{ f.files.url }}" download aria-label="تنزيل {{ f.files.name|doc_name }}">{% icon 'download' 'sm' %}</a><button type="button" class="btn sm" data-rp="{{ f.id }}">استبدال</button><button type="button" class="btn sm" data-dl="{{ f.id }}">حذف</button><input type="file" name="replace_{{ f.id }}" data-rpin="{{ f.id }}" hidden></span></div>{% endfor %}</div>{% endif %}{% if pf.hidden_files %}<div class="doc-list"><b>مرفقات محذوفة (يمكن استعادتها)</b>{% for f in pf.hidden_files %}<div class="note row between wrap"><span class="trunc">{{ f.files.name|doc_name }}</span><button type="button" class="btn sm" data-rs="{{ f.id }}">استعادة</button></div>{% endfor %}</div>{% endif %}<div class="doc-list" id="of-chosen"></div><small class="nf-hint" id="of-file-count">لم يتم اختيار ملفات</small></div>
         </div>
       </section>
 
@@ -95,6 +95,8 @@
 .of-save{margin:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.of-savebtn,.of-saveok,.of-savex{border:1px solid #714B67;background:#fff;color:#714B67;border-radius:6px;padding:5px 14px;font:inherit;cursor:pointer}.of-saveok{background:#714B67;color:#fff}.of-saveform{display:inline-flex;gap:6px}.of-saveform input{border:1px solid #c9a9c0;border-radius:6px;padding:5px 10px;font:inherit;min-width:240px}.of-savemsg{color:#6b7280;font-size:13px}
 .of-scope-h{margin-bottom:8px}.of-scope-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px;max-height:300px;overflow:auto}.of-pick{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid #e5e7eb;border-radius:6px;cursor:pointer}.of-pick span{flex:1}.of-star{font-style:normal;color:#d4a017;font-size:18px;cursor:pointer}
 </style>
+<script>window.LITE_PDFJS={lib:"{% static 'vendor/pdfjs/pdf.min.js' %}",worker:"{% static 'vendor/pdfjs/pdf.worker.min.js' %}"};</script>
+<script src="{% static 'js/lite-thumbs.js' %}?v=1"></script>
 <script>
 (function(){
   function init(){
@@ -113,15 +115,17 @@
     });
     f.addEventListener('change',function(e){var inp=e.target.closest('[data-rpin]');if(!inp)return;var row=inp.closest('[data-pv]'),b=row.querySelector('[data-rp]');
       if(inp.files.length){b.textContent='سيُستبدل بـ '+inp.files[0].name;row.classList.remove('of-del');var dl=row.querySelector('[data-dl]');dl.textContent='حذف';var ex=f.querySelector('[data-tmp="del_file'+inp.dataset.rpin+'"]');if(ex)ex.remove()}else b.textContent='استبدال'});
+    (function(){var lst=null;function addX(){lst=fi.parentNode.querySelector('.th-list')||(fi.closest('label')||document).querySelector('.th-list');if(!lst)return;
+      [].forEach.call(lst.querySelectorAll('.th-item'),function(it){if(it.querySelector('.th-x'))return;it.style.position='relative';
+        var x=document.createElement('button');x.type='button';x.className='th-x';x.setAttribute('aria-label','إزالة الملف');x.title='إزالة الملف';x.textContent='×';
+        x.style.cssText='position:absolute;top:6px;left:6px;width:26px;height:26px;border-radius:50%;border:0;background:#c0392b;color:#fff;font-size:18px;line-height:24px;cursor:pointer;padding:0;z-index:2';
+        x.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();var idx=[].indexOf.call(lst.querySelectorAll('.th-item'),it),dt=new DataTransfer();
+          [].forEach.call(fi.files,function(f,i){if(i!==idx)dt.items.add(f)});fi.files=dt.files;fi.dispatchEvent(new Event('change',{bubbles:true}))});
+        it.appendChild(x)})}
+      new MutationObserver(addX).observe(fi.closest('.nf-pane')||document.body,{childList:true,subtree:true});addX()})();
     var chosen=document.getElementById('of-chosen'),urls=[];
     fi.addEventListener('change',function(){fc.textContent=fi.files.length?('تم اختيار '+fi.files.length+' ملف'):'لم يتم اختيار ملفات';
-      urls.forEach(function(u){URL.revokeObjectURL(u)});urls=[];chosen.innerHTML='';
-      [].forEach.call(fi.files,function(file){var u=URL.createObjectURL(file);urls.push(u);var t=/^image\//.test(file.type)?'image':file.type==='application/pdf'?'pdf':/^text\/plain/.test(file.type)?'text':'other';
-        var row=document.createElement('div');row.className='attachment-file-row row between wrap note';row.setAttribute('role','button');row.tabIndex=0;
-        row.setAttribute('data-pv','');row.dataset.pvName=file.name;row.dataset.pvUrl=u;row.dataset.pvDl=u;row.dataset.pvPage=u;row.dataset.pvKind=t;
-        row.innerHTML='<span class="row gap-s trunc attachment-file-main"><span class="trunc"></span></span><span class="row gap-s attachment-file-actions"><span class="btn sm" data-pv-btn>معاينة</span></span>';
-        row.querySelector('.trunc').textContent=file.name+' (جديد، لم يُحفظ بعد)';
-        chosen.appendChild(row)})});
+      urls.forEach(function(u){URL.revokeObjectURL(u)});urls=[];chosen.innerHTML='';});
     function nz(t){return String(t||'').toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim()}
     var CAP=300;
     f.querySelectorAll('[data-dual]').forEach(function(root){
