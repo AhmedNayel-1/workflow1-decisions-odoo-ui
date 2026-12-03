@@ -25,14 +25,14 @@ def executor_scope_ids(user):
 
 
 def _unit_wide_scope(user):
-    """المدير العام وسكرتارية أي جهة: كل موظفي جهتهم ووحداتها الفرعية (كل الأقسام بموظفيها)."""
+    """المدير العام والمشرف وسكرتارية أي جهة: كل موظفي جهتهم ووحداتها الفرعية (كل الأقسام بموظفيها)."""
     from django.contrib.auth import get_user_model
     from accounts.models import UserRoleAssignment
     own = getattr(user, "current_unit", None)
     if own is None:
         return set()
     if not UserRoleAssignment.objects.filter(user=user, is_active=True,
-                                             role__code__in=["GENERAL_MANAGER", "SECRETARIAT"]).exists():
+                                             role__code__in=["GENERAL_MANAGER", "SECRETARIAT", "SUPERVISOR"]).exists():
         return set()
     unit_ids = own.get_descendant_ids() | {own.id}
     return set(get_user_model().objects.filter(is_active=True, employee__current_unit_id__in=unit_ids)
