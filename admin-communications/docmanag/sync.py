@@ -96,7 +96,7 @@ def refresh_counts():
             .values("user_re").annotate(c=Count("reserver_id")))
     users = {u.id: u for u in User.objects.filter(id__in=[p["user_re"] for p in pend])}
     CountUsersNotReseved.objects.bulk_create([
-        CountUsersNotReseved(id=i, cou=p["c"], first_name=(users[p["user_re"]].first_name or users[p["user_re"]].username))
+        CountUsersNotReseved(id=i, cou=p["c"], first_name=(users[p["user_re"]].first_name or users[p["user_re"]].username or "")[:30])
         for i, p in enumerate(pend, start=1)])
 
 
