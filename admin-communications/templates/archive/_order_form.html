@@ -2,21 +2,21 @@
 <form method="post" enctype="multipart/form-data" class="nf" id="order-form" dir="rtl">{% csrf_token %}
   <div class="nf-cp">
     <div class="nf-crumb"><a href="/archive/all_orders">سجل القرارات</a> <span>/</span> <b>{{ form_title|default:"تسجيل قرار جديد" }}</b></div>
-    <div class="nf-actions"><button class="btn primary" type="submit">حفظ وتسجيل القرار</button><a class="btn" href="/archive/all_orders">تجاهل</a></div>
+    <div class="nf-actions"><button class="btn primary" type="submit">{% if edit_obj %}حفظ التعديل{% else %}حفظ وتسجيل القرار{% endif %}</button><a class="btn" href="{% if edit_obj %}{% url 'docmanag:get_qrar_detils' edit_obj.id %}{% else %}/archive/all_orders{% endif %}">تجاهل</a></div>
   </div>
   <div class="nf-sheet">
-    <div class="nf-statusbar"><small class="nf-hint" style="margin-inline-start:0">الحقول المعلّمة بنجمة مطلوبة. بعد الحفظ تُفتح صفحة تفاصيل القرار.</small></div>
+    <div class="nf-statusbar"><small class="nf-hint" style="margin-inline-start:0">الحقول المعلّمة بنجمة مطلوبة. بعد الحفظ تُفتح صفحة تفاصيل القرار.{% if edit_obj %} كل تعديل يُسجَّل باسمك، ومن استلم القرار يصله إشعار بالتعديل.{% endif %}</small>{% for e in pf.errors %}<div class="of-err">{{ e }}</div>{% endfor %}</div>
     <div class="nf-body">
 
       <section class="nf-sec"><h3 class="nf-sec-h">1. بيانات القرار</h3>
         <div class="nf-groups">
           <div class="nf-group">
-            <label class="nf-f"><span>رقم القرار *</span><input type="text" name="order_code" required maxlength="60" placeholder="رقم القرار"></label>
-            <label class="nf-f"><span>نوع القرار *</span><select name="kind" required>{% for item in kinds %}<option value="{{ item.id }}">{{ item.help_name }}</option>{% endfor %}</select></label>
+            <label class="nf-f"><span>رقم القرار *</span><input type="text" name="order_code" required maxlength="60" placeholder="رقم القرار" value="{{ pf.order_code }}"></label>
+            <label class="nf-f"><span>نوع القرار *</span><select name="kind" required>{% for item in kinds %}<option value="{{ item.id }}"{% if item.id == pf.kind_id %} selected{% endif %}>{{ item.help_name }}</option>{% endfor %}</select></label>
           </div>
           <div class="nf-group">
-            <label class="nf-f"><span>تاريخ القرار *</span><input type="date" name="order_date" required></label>
-            <label class="nf-f"><span>اعتبارا من *</span><input type="date" name="do_order_from_date" required></label>
+            <label class="nf-f"><span>تاريخ القرار *</span><input type="date" name="order_date" required value="{{ pf.order_date }}"></label>
+            <label class="nf-f"><span>اعتبارا من *</span><input type="date" name="do_order_from_date" required value="{{ pf.from_date }}"></label>
           </div>
         </div>
       </section>
@@ -24,25 +24,25 @@
       <section class="nf-sec"><h3 class="nf-sec-h">2. الملاحظات والمرفقات</h3>
         <div class="nf-book">
           <div class="nf-tabs" role="tablist"><button type="button" class="on" role="tab" data-of-tab="note">ملاحظات القرار</button><button type="button" role="tab" data-of-tab="files">المرفقات <small>(اختياري)</small></button></div>
-          <div class="nf-pane" data-of-pane="note"><label class="nf-f nf-wide"><span>ملاحظات القرار</span><textarea name="order_note_1" rows="3" placeholder="لو تركتها فارغة وأرفقت صورة، يُستخرج النص منها تلقائيا"></textarea></label></div>
-          <div class="nf-pane" data-of-pane="files" hidden><label class="nf-f nf-wide"><span>صور القرار</span><input type="file" name="uploadfoles" multiple id="of-files"></label><small class="nf-hint" id="of-file-count">لم يتم اختيار ملفات</small></div>
+          <div class="nf-pane" data-of-pane="note"><label class="nf-f nf-wide"><span>ملاحظات القرار</span><textarea name="order_note_1" rows="3" data-x="1" placeholder="لو تركتها فارغة وأرفقت صورة، يُستخرج النص منها تلقائيا">{{ pf.note }}</textarea></label></div>
+          <div class="nf-pane" data-of-pane="files" hidden><label class="nf-f nf-wide"><span>صور القرار</span><input type="file" name="uploadfoles" multiple id="of-files"></label>{% if pf.files %}<div class="of-exist"><b>مرفقات حالية:</b> {% for f in pf.files %}<a href="{{ f.files.url }}" target="_blank">ملف {{ forloop.counter }}</a>{% endfor %}</div>{% endif %}<small class="nf-hint" id="of-file-count">لم يتم اختيار ملفات</small></div>
         </div>
       </section>
 
       <section class="nf-sec"><h3 class="nf-sec-h">3. تأثير القرار</h3>
         <div class="of-eff">
-          <label class="of-chk"><input type="checkbox" name="customSwitch" value="True"><span>يؤثر في الترقيات</span></label>
-          <label class="of-chk"><input type="checkbox" name="customSwitch1" value="True"><span>يؤثر في العلاوات</span></label>
-          <label class="of-chk"><input type="checkbox" name="customSwitch2" value="True"><span>يؤثر في التقارير</span></label>
-          <label class="of-chk"><input type="checkbox" name="customSwitch3" value="True"><span>إسقاط مدة</span></label>
-          <label class="of-chk"><input type="checkbox" name="customSwitch4" value="True"><span>يؤثر في قطاع الإسكندرية</span></label>
-          <label class="of-chk"><input type="checkbox" name="customSwitch5" value="True"><span>يؤثر في قطاع البحيرة</span></label>
+          <label class="of-chk"><input type="checkbox" name="customSwitch" value="True"{% if pf.eff.0 %} checked{% endif %}><span>يؤثر في الترقيات</span></label>
+          <label class="of-chk"><input type="checkbox" name="customSwitch1" value="True"{% if pf.eff.1 %} checked{% endif %}><span>يؤثر في العلاوات</span></label>
+          <label class="of-chk"><input type="checkbox" name="customSwitch2" value="True"{% if pf.eff.2 %} checked{% endif %}><span>يؤثر في التقارير</span></label>
+          <label class="of-chk"><input type="checkbox" name="customSwitch3" value="True"{% if pf.eff.3 %} checked{% endif %}><span>إسقاط مدة</span></label>
+          <label class="of-chk"><input type="checkbox" name="customSwitch4" value="True"{% if pf.eff.4 %} checked{% endif %}><span>يؤثر في قطاع الإسكندرية</span></label>
+          <label class="of-chk"><input type="checkbox" name="customSwitch5" value="True"{% if pf.eff.5 %} checked{% endif %}><span>يؤثر في قطاع البحيرة</span></label>
         </div>
       </section>
 
       <section class="nf-sec"><h3 class="nf-sec-h">4. الموظفون داخل القرار <small>(اختر من القائمة اليمنى وانقل إلى اليسرى)</small></h3>
         <div class="of-dual" data-dual="emp_in" data-label="موظف">
-          <select name="emp_in" multiple hidden>{% for item in emps_data %}<option value="{{ item.id }}">{{ item.id }} - {{ item.empname }} - {{ item.mgal }}</option>{% endfor %}</select>
+          <select name="emp_in" multiple hidden>{% for item in emps_data %}<option value="{{ item.id }}"{% if item.id in pf.emp_ids %} selected{% endif %}>{{ item.id }} - {{ item.empname }} - {{ item.mgal }}</option>{% endfor %}</select>
         </div>
       </section>
 
@@ -53,7 +53,7 @@
         <div class="of-grp" data-for="resevers" hidden><div class="of-grp-top"><b>مجموعاتي</b><span class="of-grp-list"></span><span class="of-grp-empty">لا توجد مجموعات بعد. اضغط "إنشاء مجموعة جديدة".</span></div><div class="of-save"><button type="button" class="of-savebtn">+ إنشاء مجموعة جديدة</button><span class="of-saveform" hidden><input type="text" maxlength="80" placeholder="اسم المجموعة (مثل: فريق المتابعة)"><button type="button" class="of-saveok">حفظ المجموعة</button><button type="button" class="of-savex">إلغاء</button></span><span class="of-savemsg"></span></div><div class="of-grp-hint" hidden>اختر الموظفين والأقسام من الشجرة، أو من "المتاحون" لمن هم خارج نطاقك، ثم اكتب الاسم واضغط "حفظ المجموعة".</div></div>
         <div class="of-scope" data-for="resevers"></div>
         <div class="of-dual" data-dual="resevers" data-label="مستخدم" hidden>
-          <select name="resevers" multiple hidden>{% for person in users_list %}<option value="{{ person.pk }}" data-scope="{% if person.in_scope %}1{% endif %}">{{ person.first_name }}</option>{% endfor %}</select>
+          <select name="resevers" multiple hidden>{% for person in users_list %}<option value="{{ person.pk }}" data-scope="{% if person.in_scope %}1{% endif %}"{% if person.pk in pf.res_ids %} selected{% endif %}>{{ person.first_name }}</option>{% endfor %}</select>
         </div>
         <label class="of-chk" style="margin-top:12px"><input type="checkbox" name="resevers_all_settlements" value="1" id="resevers_all_settlements"><span>توزيع القرار على كل مستخدمي قسم التسويات</span></label>
       </section>
@@ -62,6 +62,8 @@
 </form>
 
 <style>
+  .of-err{margin-top:8px;padding:8px 12px;border-radius:8px;background:#fdecec;color:#b42318;font-size:13.5px}
+  .of-exist{margin:8px 0;font-size:13.5px}.of-exist a{margin-inline-start:10px}
   .of-eff{display:flex;flex-wrap:wrap;gap:10px}
   .of-chk{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border:1px solid var(--ox-line,#dfe3ea);border-radius:999px;cursor:pointer;background:#fff;font-size:14px;user-select:none}
   .of-chk input{width:16px;height:16px;margin:0;accent-color:var(--ox-brand,#714b67)}

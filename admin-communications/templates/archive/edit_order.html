@@ -1,0 +1,7 @@
+{% extends "archive/layouts/base.html" %}
+{% block title %}تعديل القرار{% endblock %}
+{% block heading %}تعديل القرار{% endblock %}
+{% block body_class %} sidebar-mini sidebar-collapse {% endblock body_class %}
+{% block content %}
+{% include "archive/_order_form.html" with kinds=QararKinds form_title="تعديل القرار" %}
+{% endblock content %}

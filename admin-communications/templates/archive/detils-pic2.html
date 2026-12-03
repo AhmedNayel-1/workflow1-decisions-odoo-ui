@@ -97,7 +97,7 @@
         <div class="dt-main">
           <section class="panel"><div class="panel-b">
             <div class="dt-kv">
-              <div><small>قرار رقم</small><b>{{master.order_code}} / {{master.order_date|date:"Y"}}</b></div>
+              <div><small>قرار رقم</small><b>{{master.order_code}} / {{master.order_date|date:"Y"}}</b> {% include "archive/partials/_edited_badge.html" %}</div>
               <div><small>نوع القرار</small><b>{{master.id_help.help_name}}</b></div>
               <div><small>بتاريخ</small><b class="num">{{master.order_date|date:'d-m-Y'}}</b></div>
               <div><small>اعتبارا من</small><b class="num">{{master.do_order_from_date|date:'d-m-Y'}}</b></div>

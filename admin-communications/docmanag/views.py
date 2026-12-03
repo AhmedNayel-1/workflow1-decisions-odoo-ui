@@ -103,34 +103,149 @@ def update(self,emptid,id):
 
 
 
+def _log_simple(request, order_id, label, removed, added, received=()):
+    from .editlog import record_edit
+    try:
+        record_edit(order_id, request.user, [_set_change(label, removed, added)], received)
+    except Exception:
+        pass
+
+
+EFFECT_FIELDS = [("efect_tarkea", "customSwitch", "يؤثر في الترقيات"), ("efect_alwat", "customSwitch1", "يؤثر في العلاوات"),
+                 ("efect_tqarer", "customSwitch2", "يؤثر في التقارير"), ("eskat_moda", "customSwitch3", "إسقاط مدة"),
+                 ("efect_1", "customSwitch4", "يؤثر في قطاع الإسكندرية"), ("efect_2", "customSwitch5", "يؤثر في قطاع البحيرة")]
+
+
+def _fmt_date(d):
+    if not d:
+        return ""
+    if timezone.is_aware(d):
+        d = timezone.localtime(d)
+    return d.strftime("%Y-%m-%d")
+
+
+def _set_change(label, removed, added):
+    return {"label": label, "kind": "set", "removed": removed[:25], "added": added[:25],
+            "removed_n": len(removed), "added_n": len(added)}
+
+
 @archive_admin_required
 def my_view(request, id):
-    users_list= User.objects.all() 
-    detailsdata=OrderDetails.objects.filter(id=id)
-    empReservers=EmpReservers.objects.filter(id=id)
+    """تعديل القرار: نفس نموذج الإنشاء معبأ ببيانات القرار، وحفظ واحد يعدّل ويسجل ويُشعر من استلم."""
+    from .editlog import record_edit
     instance = get_object_or_404(OrdersPost, id=id)
-    form = OrdersPostForm(request.POST or None , instance=instance)
-    if form.is_valid():
-          with transaction.atomic():
-              form.save()
-              sync_order(id)
-        #   us=request.POST.get('resevers') 
-        #   if us  is not None :
-        #     emp_users_list    = request.POST.getlist('resevers',None)  
-        #     users             = User.objects.filter(id__in=emp_users_list)
-        #     dobj4=EmpReservers.objects.filter(id=id).delete()
-        #     for re in users:
-                        
-        #                 obj4=EmpReservers.objects.update_or_create(
-        #                         user_re=User.objects.get(pk=re.id),
-        #                         reserver_name=re.first_name,
-        #                         reserved_data=datetime.now(),
-        #                         id=OrdersPost.objects.get(id=id)
-        #                 )
+    users_list = User.objects.all()
+    kinds = QararKinds.objects.all()
+    errors = []
+    old_emp = {d.emptid: d.emp_name for d in OrderDetails.objects.filter(id=id) if d.emptid is not None}
+    old_res = {r.user_re_id: r for r in EmpReservers.objects.filter(id=id) if r.user_re_id}
 
-          
-          return redirect('docmanag:items-list2' ,id)
-    return render(request, 'archive/my_template.html', {'form': form,'detailsdata':detailsdata,'empReservers':empReservers,'users_list':users_list})  
+    if request.method == 'POST':
+        code_raw = (request.POST.get('order_code') or '').strip()
+        try:
+            new_code = int(code_raw)
+        except ValueError:
+            new_code = None
+            errors.append('رقم القرار يجب أن يكون رقما صحيحا.')
+        try:
+            new_date = datetime.strptime(request.POST.get('order_date', ''), '%Y-%m-%d')
+            new_from = datetime.strptime(request.POST.get('do_order_from_date', ''), '%Y-%m-%d')
+        except ValueError:
+            errors.append('تاريخ القرار وتاريخ "اعتبارا من" مطلوبان.')
+        kind_id = request.POST.get('kind') or None
+        new_kind = QararKinds.objects.filter(id=kind_id).first() if kind_id else None
+        if not errors:
+            changes = []
+            received = {uid for uid, r in old_res.items() if r.done == 1}
+            with transaction.atomic():
+                def chg(label, old, new):
+                    if (old or "") != (new or ""):
+                        changes.append({"label": label, "kind": "val", "old": str(old) if old not in (None, "") else "—",
+                                        "new": str(new) if new not in (None, "") else "—"})
+                chg("رقم القرار", instance.order_code, new_code)
+                chg("نوع القرار", instance.id_help.help_name if instance.id_help_id else "", new_kind.help_name if new_kind else "")
+                chg("تاريخ القرار", _fmt_date(instance.order_date), _fmt_date(new_date))
+                chg("اعتبارا من", _fmt_date(instance.do_order_from_date), _fmt_date(new_from))
+                new_note = request.POST.get('order_note_1', '')
+                if new_note.strip() or not request.FILES.getlist("uploadfoles"):
+                    chg("ملاحظات القرار", instance.order_note_1 or "", new_note)
+                    instance.order_note_1 = new_note
+                for fld, post, label in EFFECT_FIELDS:
+                    old_v = bool(getattr(instance, fld))
+                    new_v = request.POST.get(post) == "True"
+                    if old_v != new_v:
+                        chg(label, "نعم" if old_v else "لا", "نعم" if new_v else "لا")
+                    setattr(instance, fld, new_v)
+                old_code = instance.order_code
+                instance.order_code = new_code
+                instance.order_date = new_date
+                instance.do_order_from_date = new_from
+                instance.id_help = new_kind
+                instance.save()
+                if old_code != new_code:
+                    OrderDetails.objects.filter(id=id).update(code_order=new_code)
+
+                # الموظفون داخل القرار
+                want_emp = {int(x) for x in request.POST.getlist('emp_in') if str(x).isdigit()}
+                gone = [e for e in old_emp if e not in want_emp]
+                new_ids = [e for e in want_emp if e not in old_emp]
+                added_names = []
+                for emp_id in new_ids:
+                    ed = VSearch.objects.filter(id=emp_id).first()
+                    if ed is None:
+                        continue
+                    OrderDetails.objects.create(id=instance, emptid=ed.id, emp_name=ed.empname, code_order=new_code,
+                                                job_name=ed.jobname, num_drga=ed.num_drga, num_drga_text=ed.drga,
+                                                num_mgal=ed.num_mgal, num_mgal_text=ed.mgal, department=ed.deparments_code,
+                                                department_text=ed.departments, sector=ed.sector, date1=ed.date1,
+                                                last_drga=ed.last_drga)
+                    added_names.append(ed.empname or str(ed.id))
+                removed_names = [old_emp[e] or str(e) for e in gone]
+                if gone:
+                    OrderDetails.objects.filter(id=id, emptid__in=gone).delete()
+                if added_names or removed_names:
+                    changes.append(_set_change("الموظفون داخل القرار", removed_names, added_names))
+
+                # المنفذون المسؤولون عن الاستلام
+                want_res = {int(x) for x in request.POST.getlist('resevers') if str(x).isdigit()}
+                if request.POST.get('resevers_all_settlements'):
+                    want_res |= {u.id for u in settlements_users()}
+                gone_r = [u for u in old_res if u not in want_res]
+                add_r = [u for u in want_res if u not in old_res]
+                add_users = list(User.objects.filter(id__in=add_r))
+                for u in add_users:
+                    EmpReservers.objects.create(user_re=u, reserver_name=(u.first_name or u.username)[:50],
+                                                reserved_data=timezone.now(), id=instance)
+                rem_names = [(old_res[u].reserver_name or str(u)) + (" (استلم)" if old_res[u].done == 1 else "") for u in gone_r]
+                if gone_r:
+                    EmpReservers.objects.filter(id=id, user_re_id__in=gone_r).delete()
+                if add_users or rem_names:
+                    changes.append(_set_change("المنفذون المسؤولون عن الاستلام", rem_names,
+                                               [u.first_name or u.username for u in add_users]))
+
+                # المرفقات الجديدة
+                files = request.FILES.getlist("uploadfoles")
+                for f in files:
+                    uploadfile.objects.create(order=instance, files=f)
+                if files:
+                    changes.append({"label": "المرفقات", "kind": "val", "old": "—", "new": "أضيف %d ملف" % len(files)})
+                sync_order(id)
+                record_edit(id, request.user, changes, received)
+            messages.success(request, "تم حفظ التعديل." if changes else "لا توجد تغييرات للحفظ.")
+            return redirect('docmanag:get_qrar_detils', id)
+
+    emp_ids = list(old_emp)
+    emps_data = list(VSearch.objects.filter(sector__in=[1, 2]))
+    have = {e.id for e in emps_data}
+    emps_data += list(VSearch.objects.filter(id__in=[e for e in emp_ids if e not in have]))
+    pf = {"order_code": instance.order_code if instance.order_code is not None else "", "kind_id": instance.id_help_id,
+          "order_date": _fmt_date(instance.order_date), "from_date": _fmt_date(instance.do_order_from_date),
+          "note": instance.order_note_1 or "", "emp_ids": emp_ids, "res_ids": list(old_res),
+          "eff": [bool(getattr(instance, f)) for f, _p, _l in EFFECT_FIELDS],
+          "files": list(uploadfile.objects.filter(order_id=id)), "errors": errors}
+    ctx = {'QararKinds': kinds, 'emps_data': emps_data, 'users_list': users_list, 'pf': pf, 'edit_obj': instance}
+    ctx.update(form_context(request.user, users_list))
+    return render(request, 'archive/edit_order.html', ctx)  
 
 
 
@@ -896,7 +1011,8 @@ def all_detils(request,id):
     for f in myfile:
             obj5=uploadfile.objects.create(order=OrdersPost.objects.get(id=obj.id),files=f) 
 
-    return  render(request,'archive/detils-pic2.html',{'qrar_detils':qrar_detils,'emp_detils':emp_detils,'master':master,'uploadfiles':uploadfiles,'firstfile':firstfile}) 
+    from .editlog import logs_for
+    return  render(request,'archive/detils-pic2.html',{'qrar_detils':qrar_detils,'emp_detils':emp_detils,'master':master,'uploadfiles':uploadfiles,'firstfile':firstfile,'edit_logs':logs_for(id)}) 
 
 
 def home(request):        
@@ -1012,23 +1128,30 @@ def add_to_cart(request, id , empid ):
                      )
 
 
+    if obj[1]:
+        _log_simple(request, id, "الموظفون داخل القرار", [], [VSearch.objects.get(id=item.emptid).empname or str(item.emptid)])
     return redirect('docmanag:items-list2', id=id)
 
 
 
 def remove_emp(request, id , empid ):
     qs=get_object_or_404(OrderDetails, id=id,emptid=empid) 
+    _gone = qs.emp_name or str(empid)
     qs.delete()
+    _log_simple(request, id, "الموظفون داخل القرار", [_gone], [])
     return redirect('docmanag:items-list2', id=id)                 
 
 
 def remove_resever(request, id , user_re_id ):
     qs=get_object_or_404(EmpReservers, id=id,user_re_id=user_re_id) 
+    _gone = (qs.reserver_name or str(user_re_id)) + (" (استلم)" if qs.done == 1 else "")
+    _recv = set(EmpReservers.objects.filter(id=id, done=1).values_list('user_re_id', flat=True))
     rid = qs.reserver_id
     qs.delete()
     from .models import Alldataforuser
     Alldataforuser.objects.filter(id=id, user_re_id=user_re_id).delete()
     sync_order(id)
+    _log_simple(request, id, "المنفذون المسؤولون عن الاستلام", [_gone], [], _recv)
     return redirect('docmanag:get_qrar_detils', id=id)   
 
 
@@ -1069,10 +1192,14 @@ def Reservers_add(request,id):
         #re=User.objects.filter(id=id)
         if request.method=='POST' and request.POST.get('all_settlements'):
            have = set(EmpReservers.objects.filter(id=obj.id).values_list('user_re_id', flat=True))
+           _recv = set(EmpReservers.objects.filter(id=obj.id, done=1).values_list('user_re_id', flat=True))
+           _added = []
            for su in settlements_users():
                if su.id not in have:
                    EmpReservers.objects.create(user_re=su, reserver_name=su.first_name, reserved_data=datetime.now(), id=obj)
+                   _added.append(su.first_name or su.username)
            sync_order(obj.id)
+           _log_simple(request, obj.id, "المنفذون المسؤولون عن الاستلام", [], _added, _recv)
            return redirect('docmanag:get_qrar_detils', id=id)
         if request.method=='POST' :
            u_id = request.POST.get('emp_in') 
@@ -1080,6 +1207,8 @@ def Reservers_add(request,id):
            user = User.objects.get(id=u_id)
            obj4=EmpReservers.objects.create(user_re_id=u_id,reserver_name=user.first_name,reserved_data=datetime.now(),id=OrdersPost.objects.get(id=obj.id))
            sync_order(obj.id)
+           _log_simple(request, obj.id, "المنفذون المسؤولون عن الاستلام", [], [user.first_name or user.username],
+                       set(EmpReservers.objects.filter(id=obj.id, done=1).values_list('user_re_id', flat=True)))
            return redirect('docmanag:get_qrar_detils', id=id)
 
         else:
@@ -1205,9 +1334,14 @@ def edit_order_note(request, id):
         order = get_object_or_404(OrdersPost, id=id)
         
         # تعديل حقل order_note_1
+        from .editlog import record_edit
+        old_note = order.order_note_1 or ''
+        received = set(EmpReservers.objects.filter(id=id, done=1).values_list('user_re_id', flat=True))
         order.order_note_1 = order_note
         order.save()
         sync_order(id)
+        if old_note != (order_note or ''):
+            record_edit(id, request.user, [{"label": "ملاحظات القرار", "kind": "val", "old": old_note or "—", "new": order_note or "—"}], received)
         
         # إعادة توجيه المستخدم بعد الحفظ
         return redirect('docmanag:get_qrar_detils', id)  # أو اسم ال URL الخاص بالعرض الذي تريد العودة إليه
@@ -1383,7 +1517,8 @@ def order_details(request, id):
         'emp_detils': emp_detils,
         'master': master,
         'uploadfiles': uploadfiles,
-        'firstfile': firstfile
+        'firstfile': firstfile,
+        'edit_logs': __import__('docmanag.editlog', fromlist=['logs_for']).logs_for(id)
     })
 
 

@@ -735,3 +735,17 @@ class ExecutorGroup(models.Model):
     class Meta:
         unique_together = ("owner", "name")
         db_table = "archive_executor_group"
+
+
+class OrderEditLog(models.Model):
+    """سجل تعديل القرار: من عدّل ومتى، وكل حقل تغير بقيمته قبل وبعد (changes قائمة JSON)."""
+    order_id_ref = models.IntegerField(db_index=True)
+    editor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    editor_name = models.CharField(max_length=80, blank=True, default="")
+    edited_at = models.DateTimeField(auto_now_add=True)
+    after_receipt = models.BooleanField(default=False)
+    changes = models.JSONField(default=list)
+
+    class Meta:
+        db_table = "archive_order_edit_log"
+        ordering = ["-edited_at", "-id"]
