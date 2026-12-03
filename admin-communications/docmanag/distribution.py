@@ -62,7 +62,7 @@ def scope_tree(users):
 
     def node(uid):
         o = units[uid]
-        return {"name": o.name,
+        return {"id": o.id, "name": o.name,
                 "users": [{"id": str(x.pk), "name": x.first_name or x.username}
                           for x in sorted(by_unit.get(uid, []), key=lambda x: x.first_name or x.username)],
                 "children": [node(c) for c in sorted(kids.get(uid, []), key=lambda i: units[i].name)]}
@@ -80,10 +80,35 @@ def favorite_ids(user):
     return list(ExecutorFavorite.objects.filter(owner=user).values_list("target_id", flat=True))
 
 
-def groups_data(user):
+def _unit_user_ids(tree):
+    """unit id -> كل ids المستخدمين ضمن نطاقه في الشجرة (مع الوحدات الفرعية)."""
+    out = {}
+
+    def walk(n):
+        ids = [u["id"] for u in n["users"]]
+        for c in n["children"]:
+            ids += walk(c)
+        if n.get("id"):
+            out[n["id"]] = ids
+        return ids
+    for r in tree:
+        walk(r)
+    return out
+
+
+def groups_data(user, tree=()):
+    """المجموعة = الأعضاء المحفوظون + الحالي من موظفي الأقسام المحفوظة كاملة (يدخل الجديد تلقائياً)."""
     from .models import ExecutorGroup
-    return [{"id": g.id, "name": g.name, "ids": [str(i) for i in g.members.values_list("id", flat=True)]}
-            for g in ExecutorGroup.objects.filter(owner=user).order_by("name")]
+    um = _unit_user_ids(tree)
+    res = []
+    for g in ExecutorGroup.objects.filter(owner=user).order_by("name"):
+        ids = [str(i) for i in g.members.values_list("id", flat=True)]
+        for uid in g.units.values_list("id", flat=True):
+            for x in um.get(uid, []):
+                if x not in ids:
+                    ids.append(x)
+        res.append({"id": g.id, "name": g.name, "ids": ids})
+    return res
 
 
 def form_context(user, users_list):
@@ -92,5 +117,6 @@ def form_context(user, users_list):
     for p in users:
         p.in_scope = p.pk in scope
     in_scope = [p for p in users if p.in_scope]
+    tree = scope_tree(in_scope)
     return {"users_list": users, "executor_favs": favorite_ids(user), "scope_count": len(scope),
-            "scope_tree": scope_tree(in_scope), "executor_groups": groups_data(user)}
+            "scope_tree": tree, "executor_groups": groups_data(user, tree)}

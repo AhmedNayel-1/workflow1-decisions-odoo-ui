@@ -139,6 +139,7 @@
         var tree=[];try{tree=JSON.parse(document.getElementById('of-tree-data').textContent)}catch(e){}
         var byVal={};opts.forEach(function(o){byVal[o.value]=o});var closed={};
         function ids(n){var r=n.users.map(function(u){return u.id});n.children.forEach(function(c){r=r.concat(ids(c))});return r}
+        var ids_=ids;
         function drawScope(){
           sc.innerHTML='';var mine=opts.filter(function(o){return o.dataset.scope==='1'});
           var head=document.createElement('div');head.className='of-scope-h';head.innerHTML='<label class="of-chk"><input type="checkbox"><span>تحديد كل منفذي نطاقي ('+mine.length+')</span></label>';sc.appendChild(head);
@@ -183,7 +184,9 @@
         svb.addEventListener('click',function(){var n=opts.filter(function(o){return o.selected}).length;if(!n){svm.textContent='اختر منفذين أولاً ثم احفظهم كمجموعة';return}svm.textContent='';svb.hidden=true;svf.hidden=false;svi.focus()});
         svf.querySelector('.of-savex').addEventListener('click',function(){svf.hidden=true;svb.hidden=false});
         svf.querySelector('.of-saveok').addEventListener('click',function(){var name=svi.value.trim();var ids=opts.filter(function(o){return o.selected}).map(function(o){return o.value});if(!name){svi.focus();return}
-          var fd=new FormData();fd.append('name',name);ids.forEach(function(i){fd.append('ids',i)});
+          var fd=new FormData();fd.append('name',name);var cov={};
+            (function top(ns){ns.forEach(function(n){var a=ids_(n),s=a.filter(function(i){return byVal[i]&&byVal[i].selected}).length;if(n.id&&a.length&&s===a.length){fd.append('units',n.id);a.forEach(function(i){cov[i]=1})}else top(n.children)})})(tree);
+            ids.forEach(function(i){if(!cov[i])fd.append('ids',i)});
           fetch('{% url "docmanag:executor_group_save" %}',{method:'POST',headers:{'X-CSRFToken':tk()},credentials:'same-origin',body:fd}).then(function(r){return r.json()}).then(function(g){if(g.error){svm.textContent=g.error;return}
             groups=groups.filter(function(y){return y.id!==g.id}).concat([g]);drawGroups();svi.value='';svf.hidden=true;svb.hidden=false;svm.textContent='تم حفظ المجموعة'})});
         function drawFav(){fl.innerHTML='';fav.hidden=!favs.length&&!groups.length;favs.forEach(function(v){var o=opts.filter(function(x){return x.value===v})[0];if(!o)return;

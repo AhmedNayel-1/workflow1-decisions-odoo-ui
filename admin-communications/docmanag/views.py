@@ -1426,12 +1426,17 @@ def executor_group_save(request):
     from .models import ExecutorGroup
     name = (request.POST.get('name') or '').strip()[:80]
     ids = [int(x) for x in request.POST.getlist('ids') if str(x).isdigit()]
-    if not name or not ids:
+    if not name or not (ids or request.POST.getlist('units')):
         return JsonResponse({"error": "الاسم والأعضاء مطلوبان"}, status=400)
+    from organization.models import OrgUnit
+    from .distribution import form_context, groups_data
+    uids = [int(x) for x in request.POST.getlist('units') if str(x).isdigit()]
     members = list(User.objects.filter(id__in=ids, is_active=True))
     g, _ = ExecutorGroup.objects.get_or_create(owner=request.user, name=name)
     g.members.set(members)
-    return JsonResponse({"id": g.id, "name": g.name, "ids": [str(u.id) for u in members]})
+    g.units.set(OrgUnit.objects.filter(id__in=uids))
+    tree = form_context(request.user, User.objects.filter(is_active=True))["scope_tree"]
+    return JsonResponse([x for x in groups_data(request.user, tree) if x["id"] == g.id][0])
 
 
 @login_required
