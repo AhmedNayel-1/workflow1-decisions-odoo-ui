@@ -59,6 +59,25 @@
         var rd = new FileReader(); rd.onload = function () { pdfFirstPage({ data: new Uint8Array(rd.result) }, th); }; rd.readAsArrayBuffer(f);
       }
     });
+    addX(inp, box);
+  }
+  /* زر × لإزالة ملف مختار قبل الحفظ (اختياري: data-thumbs-x). يعاد بناء قائمة ملفات الحقل بدون الملف المحذوف. */
+  function addX(inp, box) {
+    if (!inp.hasAttribute('data-thumbs-x')) return;
+    [].forEach.call(box.querySelectorAll('.th-item'), function (it, idx) {
+      if (it.querySelector('.th-x')) return;
+      it.style.position = 'relative';
+      var x = document.createElement('button'); x.type = 'button'; x.className = 'th-x'; x.textContent = '\u00d7';
+      x.title = 'إزالة الملف'; x.setAttribute('aria-label', 'إزالة الملف');
+      x.style.cssText = 'position:absolute;top:6px;left:6px;width:26px;height:26px;border-radius:50%;border:0;background:#c0392b;color:#fff;font-size:18px;line-height:24px;cursor:pointer;padding:0;z-index:2';
+      x.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        var dt = new DataTransfer();
+        [].forEach.call(inp.files, function (f, i) { if (i !== idx) dt.items.add(f); });
+        inp.files = dt.files; inp.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      it.appendChild(x);
+    });
   }
   document.querySelectorAll('input[type=file][data-lite-thumbs]').forEach(function (inp) {
     var box = document.createElement('div'); box.className = 'th-list';
