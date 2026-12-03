@@ -80,6 +80,12 @@ def favorite_ids(user):
     return list(ExecutorFavorite.objects.filter(owner=user).values_list("target_id", flat=True))
 
 
+def groups_data(user):
+    from .models import ExecutorGroup
+    return [{"id": g.id, "name": g.name, "ids": [str(i) for i in g.members.values_list("id", flat=True)]}
+            for g in ExecutorGroup.objects.filter(owner=user).order_by("name")]
+
+
 def form_context(user, users_list):
     scope = executor_scope_ids(user)
     users = list(users_list)
@@ -87,4 +93,4 @@ def form_context(user, users_list):
         p.in_scope = p.pk in scope
     in_scope = [p for p in users if p.in_scope]
     return {"users_list": users, "executor_favs": favorite_ids(user), "scope_count": len(scope),
-            "scope_tree": scope_tree(in_scope)}
+            "scope_tree": scope_tree(in_scope), "executor_groups": groups_data(user)}

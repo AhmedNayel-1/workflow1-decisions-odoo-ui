@@ -1417,3 +1417,26 @@ def executor_favorite_toggle(request, user_id):
         return JsonResponse({"favorite": False})
     ExecutorFavorite.objects.create(owner=request.user, target=target)
     return JsonResponse({"favorite": True})
+
+
+@login_required
+@require_POST
+def executor_group_save(request):
+    """حفظ مجموعة منفذين باسم من اختيار المستخدم (إنشاء أو تحديث بنفس الاسم)."""
+    from .models import ExecutorGroup
+    name = (request.POST.get('name') or '').strip()[:80]
+    ids = [int(x) for x in request.POST.getlist('ids') if str(x).isdigit()]
+    if not name or not ids:
+        return JsonResponse({"error": "الاسم والأعضاء مطلوبان"}, status=400)
+    members = list(User.objects.filter(id__in=ids, is_active=True))
+    g, _ = ExecutorGroup.objects.get_or_create(owner=request.user, name=name)
+    g.members.set(members)
+    return JsonResponse({"id": g.id, "name": g.name, "ids": [str(u.id) for u in members]})
+
+
+@login_required
+@require_POST
+def executor_group_delete(request, group_id):
+    from .models import ExecutorGroup
+    get_object_or_404(ExecutorGroup, id=group_id, owner=request.user).delete()
+    return JsonResponse({"deleted": True})

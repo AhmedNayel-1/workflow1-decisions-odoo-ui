@@ -11,6 +11,8 @@ urlpatterns = [
     path('event/', event, name="order-event"),
     path('order/<int:id>', EventCreateView_new, name='order_entry'),
     path('executor-favorite/<int:user_id>', executor_favorite_toggle, name='executor_favorite'),
+    path('executor-group/save', executor_group_save, name='executor_group_save'),
+    path('executor-group/<int:group_id>/delete', executor_group_delete, name='executor_group_delete'),
     path('order2/<int:id>', EventCreateView_new_2, name='order_entry2'),
     path('api/employees/', employee_search, name='employee_search'),
 

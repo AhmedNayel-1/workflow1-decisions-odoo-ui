@@ -722,3 +722,15 @@ class ExecutorFavorite(models.Model):
         unique_together = ("owner", "target")
         db_table = "archive_executor_favorite"
 
+
+
+class ExecutorGroup(models.Model):
+    """مجموعة منفذين باسم يختاره المستخدم (تخص صاحبها فقط). الأعضاء مستخدمون يُحفظون وقت الإنشاء."""
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="executor_groups")
+    name = models.CharField(max_length=80)
+    members = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name="+", blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("owner", "name")
+        db_table = "archive_executor_group"

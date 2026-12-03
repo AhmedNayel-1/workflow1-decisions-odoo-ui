@@ -47,9 +47,10 @@
       </section>
 
       <section class="nf-sec"><h3 class="nf-sec-h">5. المنفّذون المسؤولون عن الاستلام <small>(موظفو القسم المختصون بتنفيذ القرار)</small></h3>
-        {{ executor_favs|json_script:"of-favs-data" }}{{ scope_tree|json_script:"of-tree-data" }}
+        {{ executor_favs|json_script:"of-favs-data" }}{{ scope_tree|json_script:"of-tree-data" }}{{ executor_groups|json_script:"of-groups-data" }}
         <div class="of-mode" data-for="resevers"><button type="button" data-mode="scope" class="on">ضمن نطاقي</button><button type="button" data-mode="all">خارج النطاق (الكل)</button><span class="of-mode-note"></span></div>
-        <div class="of-fav" data-for="resevers" hidden><b>★ المفضلة</b><span class="of-fav-list"></span></div>
+        <div class="of-fav" data-for="resevers" hidden><div class="of-fav-row"><b>★ المفضلة</b><span class="of-fav-list"></span></div><div class="of-fav-row of-grp-row"><b>▣ مجموعاتي</b><span class="of-grp-list"></span></div></div>
+        <div class="of-save"><button type="button" class="of-savebtn">+ حفظ المحدد كمجموعة</button><span class="of-saveform" hidden><input type="text" maxlength="80" placeholder="اسم المجموعة (مثل: فريق المتابعة)"><button type="button" class="of-saveok">حفظ</button><button type="button" class="of-savex">إلغاء</button></span><span class="of-savemsg"></span></div>
         <div class="of-scope" data-for="resevers"></div>
         <div class="of-dual" data-dual="resevers" data-label="مستخدم" hidden>
           <select name="resevers" multiple hidden>{% for person in users_list %}<option value="{{ person.pk }}" data-scope="{% if person.in_scope %}1{% endif %}">{{ person.first_name }}</option>{% endfor %}</select>
@@ -85,6 +86,8 @@
 .of-mode{display:flex;gap:0;align-items:center;margin:4px 0 12px;flex-wrap:wrap}.of-mode button{border:1px solid #714B67;background:#fff;color:#714B67;padding:6px 16px;font:inherit;cursor:pointer}.of-mode button:first-child{border-radius:0 6px 6px 0}.of-mode button:nth-child(2){border-radius:6px 0 0 6px;border-right:0}.of-mode button.on{background:#714B67;color:#fff}.of-mode-note{margin-right:14px;color:#6b7280;font-size:13px}
 .of-fav{margin:0 0 12px;padding:8px 12px;background:#faf5f9;border:1px dashed #c9a9c0;border-radius:8px}.of-fav b{color:#714B67;margin-left:10px}.of-chip{border:1px solid #d9c3d2;background:#fff;border-radius:16px;padding:3px 12px;margin:2px;font:inherit;cursor:pointer}.of-chip.on{background:#714B67;color:#fff;border-color:#714B67}
 .of-tree,.of-tree ul{list-style:none;margin:0;padding:0 18px 0 0}.of-tree{padding:0}.of-nrow{display:flex;align-items:center;gap:8px;padding:6px 8px;background:#f6f1f5;border-radius:6px;margin:4px 0;font-weight:600}.of-nrow small{margin-right:auto;color:#6b7280;font-weight:400}.of-tg{border:1px solid #714B67;background:#fff;border-radius:4px;cursor:pointer;color:#714B67;font-size:16px;line-height:1;width:24px;height:24px;padding:0}.of-leaf .of-pick{margin:3px 0 3px 0}.of-empty{padding:12px;color:#6b7280}
+.of-fav-row{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:2px 0}.of-gchip{display:inline-flex;align-items:center;padding:0}.of-gchip button{border:0;background:none;font:inherit;cursor:pointer;color:inherit;padding:3px 10px}.of-gchip .of-gdel{padding:3px 8px 3px 4px;opacity:.7}
+.of-save{margin:0 0 10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.of-savebtn,.of-saveok,.of-savex{border:1px solid #714B67;background:#fff;color:#714B67;border-radius:6px;padding:5px 14px;font:inherit;cursor:pointer}.of-saveok{background:#714B67;color:#fff}.of-saveform{display:inline-flex;gap:6px}.of-saveform input{border:1px solid #c9a9c0;border-radius:6px;padding:5px 10px;font:inherit;min-width:240px}.of-savemsg{color:#6b7280;font-size:13px}
 .of-scope-h{margin-bottom:8px}.of-scope-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px;max-height:300px;overflow:auto}.of-pick{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid #e5e7eb;border-radius:6px;cursor:pointer}.of-pick span{flex:1}.of-star{font-style:normal;color:#d4a017;font-size:18px;cursor:pointer}
 </style>
 <script>
@@ -165,13 +168,31 @@
             parent.appendChild(li)}
           tree.forEach(function(n,k){build(n,ul,String(k),0)});
         }
-        function drawFav(){fl.innerHTML='';fav.hidden=!favs.length;favs.forEach(function(v){var o=opts.filter(function(x){return x.value===v})[0];if(!o)return;
+        var groups=[];try{groups=JSON.parse(document.getElementById('of-groups-data').textContent)}catch(e){}
+        var gl=fav.querySelector('.of-grp-list');
+        function tk(){var x=f.querySelector('[name=csrfmiddlewaretoken]');return x?x.value:''}
+        function drawGroups(){gl.innerHTML='';fav.hidden=!favs.length&&!groups.length;fav.querySelector('.of-grp-row').hidden=!groups.length;
+          groups.forEach(function(g){var all=g.ids.filter(function(i){return byVal[i]});var n=all.filter(function(i){return byVal[i].selected}).length;
+            var w=document.createElement('span');w.className='of-chip of-gchip'+(all.length&&n===all.length?' on':'');
+            var b=document.createElement('button');b.type='button';b.className='of-gname';b.textContent=g.name+' ('+all.length+')';b.title='اختيار/إلغاء كل أعضاء المجموعة';
+            b.addEventListener('click',function(){var m=all.filter(function(i){return byVal[i].selected}).length;var on=!(all.length&&m===all.length);all.forEach(function(i){byVal[i].selected=on});cur=render();if(!sc.hidden)drawScope();upd();drawGroups()});
+            var x=document.createElement('button');x.type='button';x.className='of-gdel';x.textContent='×';x.title='حذف المجموعة';
+            x.addEventListener('click',function(){if(!confirm('حذف المجموعة '+g.name+'؟'))return;fetch('{% url "docmanag:executor_group_delete" 0 %}'.replace(/0\/delete$/,g.id+'/delete'),{method:'POST',headers:{'X-CSRFToken':tk()},credentials:'same-origin'}).then(function(){groups=groups.filter(function(y){return y.id!==g.id});drawGroups()})});
+            w.appendChild(b);w.appendChild(x);gl.appendChild(w)})}
+        var sv=f.querySelector('.of-save'),svb=sv.querySelector('.of-savebtn'),svf=sv.querySelector('.of-saveform'),svi=svf.querySelector('input'),svm=sv.querySelector('.of-savemsg');
+        svb.addEventListener('click',function(){var n=opts.filter(function(o){return o.selected}).length;if(!n){svm.textContent='اختر منفذين أولاً ثم احفظهم كمجموعة';return}svm.textContent='';svb.hidden=true;svf.hidden=false;svi.focus()});
+        svf.querySelector('.of-savex').addEventListener('click',function(){svf.hidden=true;svb.hidden=false});
+        svf.querySelector('.of-saveok').addEventListener('click',function(){var name=svi.value.trim();var ids=opts.filter(function(o){return o.selected}).map(function(o){return o.value});if(!name){svi.focus();return}
+          var fd=new FormData();fd.append('name',name);ids.forEach(function(i){fd.append('ids',i)});
+          fetch('{% url "docmanag:executor_group_save" %}',{method:'POST',headers:{'X-CSRFToken':tk()},credentials:'same-origin',body:fd}).then(function(r){return r.json()}).then(function(g){if(g.error){svm.textContent=g.error;return}
+            groups=groups.filter(function(y){return y.id!==g.id}).concat([g]);drawGroups();svi.value='';svf.hidden=true;svb.hidden=false;svm.textContent='تم حفظ المجموعة'})});
+        function drawFav(){fl.innerHTML='';fav.hidden=!favs.length&&!groups.length;favs.forEach(function(v){var o=opts.filter(function(x){return x.value===v})[0];if(!o)return;
           var b=document.createElement('button');b.type='button';b.className='of-chip'+(o.selected?' on':'');b.textContent=(o.dataset.scope==='1'?'':'↗ ')+o.text;b.title=o.dataset.scope==='1'?'ضمن النطاق':'خارج النطاق';
           b.addEventListener('click',function(){o.selected=!o.selected;cur=render();drawFav();if(root.hidden)drawScope()});fl.appendChild(b)})}
         function upd(){var n=opts.filter(function(o){return o.selected}).length,out=opts.filter(function(o){return o.selected&&o.dataset.scope!=='1'}).length;note.textContent='تم اختيار '+n+(out?' (منهم '+out+' خارج النطاق)':'');drawFav()}
         mode.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;[].forEach.call(mode.querySelectorAll('button'),function(x){x.classList.toggle('on',x===b)});
           var all=b.dataset.mode==='all';root.hidden=!all;sc.hidden=all;if(all)cur=render();else drawScope();upd()});
-        drawScope();upd();
+        drawScope();upd();drawGroups();
         A.addEventListener('click',function(){setTimeout(upd,0)});S.addEventListener('click',function(){setTimeout(upd,0)});btn.addEventListener('click',function(){setTimeout(upd,0)});
       }
     });
