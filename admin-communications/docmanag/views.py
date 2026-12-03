@@ -267,6 +267,7 @@ from PIL import Image
 from datetime import datetime
 from django.utils import timezone
 import re
+from .distribution import form_context
 from .sync import sync_order, remove_order, refresh_counts, settlements_users
 try:
     import cv2
@@ -443,6 +444,7 @@ def EventCreateView_new(request, id):
             'users_list': users_list,
             'emps_data': emps_data
         }
+        context.update(form_context(request.user, users_list))
 
         return render(request, 'archive/home.html', context)
 
@@ -614,6 +616,7 @@ def EventCreateView_new_2(request, id):
             'users_list': users_list,
             'emps_data': emps_data
         }
+        context.update(form_context(request.user, users_list))
 
         return render(request, 'archive/home_2.html', context)
 
@@ -1401,3 +1404,16 @@ from django.db import connection
 def date_calc (request):
 
     return render(request, "archive/date_calc.html")
+
+@login_required
+@require_POST
+def executor_favorite_toggle(request, user_id):
+    """إضافة/إزالة منفذ من مفضلة المستخدم الحالي (تخص صاحبها فقط)."""
+    from .models import ExecutorFavorite
+    target = get_object_or_404(User, id=user_id, is_active=True)
+    row = ExecutorFavorite.objects.filter(owner=request.user, target=target).first()
+    if row:
+        row.delete()
+        return JsonResponse({"favorite": False})
+    ExecutorFavorite.objects.create(owner=request.user, target=target)
+    return JsonResponse({"favorite": True})

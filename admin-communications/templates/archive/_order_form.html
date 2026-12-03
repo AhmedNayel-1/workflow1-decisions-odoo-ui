@@ -47,11 +47,12 @@
       </section>
 
       <section class="nf-sec"><h3 class="nf-sec-h">5. المنفّذون المسؤولون عن الاستلام <small>(موظفو القسم المختصون بتنفيذ القرار)</small></h3>
+        {{ executor_favs|json_script:"of-favs-data" }}
         <div class="of-mode" data-for="resevers"><button type="button" data-mode="scope" class="on">ضمن نطاقي</button><button type="button" data-mode="all">خارج النطاق (الكل)</button><span class="of-mode-note"></span></div>
         <div class="of-fav" data-for="resevers" hidden><b>★ المفضلة</b><span class="of-fav-list"></span></div>
         <div class="of-scope" data-for="resevers"></div>
         <div class="of-dual" data-dual="resevers" data-label="مستخدم" hidden>
-          <select name="resevers" multiple hidden>{% for person in users_list %}<option value="{{ person.pk }}" data-scope="{% if forloop.counter <= 9 %}1{% endif %}">{{ person.first_name }}</option>{% endfor %}</select>
+          <select name="resevers" multiple hidden>{% for person in users_list %}<option value="{{ person.pk }}" data-scope="{% if person.in_scope %}1{% endif %}">{{ person.first_name }}</option>{% endfor %}</select>
         </div>
         <label class="of-chk" style="margin-top:12px"><input type="checkbox" name="resevers_all_settlements" value="1" id="resevers_all_settlements"><span>توزيع القرار على كل مستخدمي قسم التسويات</span></label>
       </section>
@@ -129,15 +130,15 @@
         else if(a==='rem')move(cur.s.filter(function(o){return hi.S[o.value]}),false)});
       if(root.dataset.dual==='resevers'){
         var mode=f.querySelector('.of-mode[data-for=resevers]'),sc=f.querySelector('.of-scope[data-for=resevers]'),fav=f.querySelector('.of-fav[data-for=resevers]'),fl=fav.querySelector('.of-fav-list'),note=mode.querySelector('.of-mode-note');
-        var FK='of_fav_resevers',favs=[];try{favs=JSON.parse(localStorage.getItem(FK)||'[]')}catch(e){}
-        function saveFav(){try{localStorage.setItem(FK,JSON.stringify(favs))}catch(e){}}
+        var favs=[];try{favs=JSON.parse(document.getElementById('of-favs-data').textContent).map(String)}catch(e){}
+        function saveFav(uid){var tk=f.querySelector('[name=csrfmiddlewaretoken]');fetch('{% url "docmanag:executor_favorite" 0 %}'.replace(/0$/,uid),{method:'POST',headers:{'X-CSRFToken':tk?tk.value:''},credentials:'same-origin'}).catch(function(){})}
         function drawScope(){
           var mine=opts.filter(function(o){return o.dataset.scope==='1'});sc.innerHTML='';
           var head=document.createElement('div');head.className='of-scope-h';head.innerHTML='<label class="of-chk"><input type="checkbox" id="of-scope-all"><span>تحديد كل منفذي نطاقي ('+mine.length+')</span></label>';sc.appendChild(head);
           var g=document.createElement('div');g.className='of-scope-grid';
           mine.forEach(function(o){var l=document.createElement('label');l.className='of-pick';l.innerHTML='<input type="checkbox"><span></span><i class="of-star" title="مفضلة">'+(favs.indexOf(o.value)>-1?'★':'☆')+'</i>';l.querySelector('span').textContent=o.text;var c=l.querySelector('input');c.checked=o.selected;
             c.addEventListener('change',function(){o.selected=c.checked;cur=render();upd()});
-            l.querySelector('.of-star').addEventListener('click',function(e){e.preventDefault();var i=favs.indexOf(o.value);if(i>-1)favs.splice(i,1);else favs.push(o.value);saveFav();drawScope();drawFav()});g.appendChild(l)});
+            l.querySelector('.of-star').addEventListener('click',function(e){e.preventDefault();var i=favs.indexOf(o.value);if(i>-1)favs.splice(i,1);else favs.push(o.value);saveFav(o.value);drawScope();drawFav()});g.appendChild(l)});
           sc.appendChild(g);
           var all=head.querySelector('input');all.checked=mine.every(function(o){return o.selected});
           all.addEventListener('change',function(){mine.forEach(function(o){o.selected=all.checked});cur=render();drawScope()});

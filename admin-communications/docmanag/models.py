@@ -710,3 +710,15 @@ class Department(models.Model):
     def __str__(self):
         return self.Dept_Text or str(self.Dept_Text)
 
+
+
+class ExecutorFavorite(models.Model):
+    """مفضلة المنفذين: لكل مستخدم قائمته الخاصة من المنفذين المسؤولين عن الاستلام."""
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="executor_favorites")
+    target = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("owner", "target")
+        db_table = "archive_executor_favorite"
+

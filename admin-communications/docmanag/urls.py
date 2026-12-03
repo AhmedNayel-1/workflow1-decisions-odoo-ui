@@ -10,6 +10,7 @@ urlpatterns = [
     path('edit_order_note/<int:id>/', edit_order_note, name='edit_order_note'),
     path('event/', event, name="order-event"),
     path('order/<int:id>', EventCreateView_new, name='order_entry'),
+    path('executor-favorite/<int:user_id>', executor_favorite_toggle, name='executor_favorite'),
     path('order2/<int:id>', EventCreateView_new_2, name='order_entry2'),
     path('api/employees/', employee_search, name='employee_search'),
 
