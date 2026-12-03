@@ -18,9 +18,26 @@ def executor_scope_ids(user):
         probe = Subject(sector=sector, confidentiality=conf, org_unit=own,
                         origin_type=Subject.OriginType.INTERNAL)
         ids, _units, _root = PermissionService.get_incoming_routing_scope(user, probe)
-        return set(ids)
+        ids = set(ids)
+        if not ids:
+            ids = _secretariat_unit_scope(user)
+        return ids
     except Exception:
         return set()
+
+
+def _secretariat_unit_scope(user):
+    """سكرتارية القسم بلا تفويض: موظفو قسمها (ووحداته الفرعية) النشطون، مثل مشرف القسم."""
+    from django.contrib.auth import get_user_model
+    from accounts.models import UserRoleAssignment
+    own = getattr(user, "current_unit", None)
+    if own is None:
+        return set()
+    if not UserRoleAssignment.objects.filter(user=user, is_active=True, role__code="SECRETARIAT").exists():
+        return set()
+    unit_ids = own.get_descendant_ids() | {own.id}
+    return set(get_user_model().objects.filter(is_active=True, employee__current_unit_id__in=unit_ids)
+               .exclude(id=user.id).values_list("id", flat=True))
 
 
 def favorite_ids(user):
