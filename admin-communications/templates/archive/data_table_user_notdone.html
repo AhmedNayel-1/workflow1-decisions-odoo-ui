@@ -15,17 +15,21 @@
   <link rel="stylesheet" href="/static/assets/plugins/pace-progress/themes/black/pace-theme-flat-top.css">
   <!-- adminlte-->
   <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.10.19/js/jquery.dataTables.js"></script>
+<style>
+    .dr-title{font-size:22px;font-weight:700;margin:6px 0}
+    .arch.content-wrapper.dr-page{max-width:1280px;margin-left:auto!important;margin-right:auto!important}
+  </style>
 {% endblock stylesheets %}
 
 {% block content %}  
 
-  <div data-no-pg class="arch content-wrapper" dir="rtl">
+  <div data-no-pg class="arch content-wrapper dr-page" dir="rtl">
     <!-- Content Header (Page header) -->
     <section class="content-header">
       <div class="container-fluid">
         <div class="row mb-2">
           <div class="col-sm-6">
-            <h4>كل القرارات الغير المستلمه اليكترونيا الخاصه  ب{{ request.user.username }}</h4>
+            <h4 class="dr-title">كل القرارات الغير المستلمه اليكترونيا الخاصه  ب{{ request.user.username }}</h4>
           </div>
           
         </div>
@@ -36,9 +40,9 @@
     <section class="content">
 
       <!-- Default box -->
-      <div class="card">
-        <div class="card-header">
-          <h3 class="card-title">القائمة</h3>
+      <div class="panel">
+        <div class="panel-h">
+          <h3 class="card-title" style="margin:0;font-size:15px;font-weight:700">القائمة</h3>
 
           <div class="card-tools">
             <button type="button" class="btn btn-tool" data-card-widget="collapse" title="Collapse">
@@ -49,7 +53,7 @@
             </button>
           </div>
         </div>
-        <div class="card-body">
+        <div class="panel-b">
           <table id="table_id" class="table table-bordered table-hover">
                 <thead>
                     <tr>
@@ -114,7 +118,7 @@
                 </td>
                  <td><form method="post" action="{% url 'docmanag:done' item.id %}" style="display:inline" onsubmit="return confirm('تأكيد استلام القرار؟')">{% csrf_token %}<button type="submit" class="btn btn-warning">استلام</button></form> </td>
                 </td>
-                <td class="no-print"><a href="{% url 'docmanag:order_details' item.id %}" class="btn btn-success btn-sm" target="_blank">تفاصيل</a></td>
+                <td class="no-print"><a href="{% url 'docmanag:order_details' item.id %}" class="btn sm ok" target="_blank">تفاصيل</a></td>
                 <td>
                   <a href="/archive/hr/execute/{{ item.id }}/" target="_blank" class="btn ink-reaction btn-floating-action btn-success" title="تنفيذ إلكتروني">
                     <i class="fa fa-check"></i>

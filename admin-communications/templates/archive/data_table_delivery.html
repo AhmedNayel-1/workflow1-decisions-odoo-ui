@@ -41,6 +41,10 @@
     #table_id td:nth-child(2) {
         display: none !important;
     }
+    .dr-title{font-size:22px;font-weight:700;margin:6px 0}
+    .dr-form{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0}
+    .dr-form .in{width:auto;min-width:170px}
+    .arch.content-wrapper.dr-page{max-width:1280px;margin-left:auto!important;margin-right:auto!important}
   </style>
  
   <link rel="stylesheet" href="/static/assets/plugins/fontawesome-free/css/all.min.css">
@@ -54,29 +58,27 @@
 
 {% block content %}  
 
-  <div data-no-pg class="arch content-wrapper" dir="rtl">
+  <div data-no-pg class="arch content-wrapper dr-page" dir="rtl">
     <section class="content-header">
       <div class="container-fluid">
         <div class="row mb-2">
-          <div class="col-sm-6"><h4>كشوف تسليم الوارد</h4></div>
+          <div class="col-sm-6"><h4 class="dr-title">كشوف تسليم الوارد</h4></div>
         </div>
       </div>
     </section>
 
     <section class="content">
-      <div class="card">
-        <div class="card-header">
-          <form method="GET" action="" class="form-inline">
-            <div class="form-group mx-sm-3 mb-2">
-              <label for="report_date" class="ml-2">اختر التاريخ: </label>
-              <input type="date" name="report_date" id="report_date" class="form-control" value="{{ selected_date }}">
-            </div>
-            <button type="submit" class="btn btn-primary mb-2">عرض التقرير</button>
-            <a href="{% url 'docmanag:delivery_report' %}" class="btn btn-secondary mb-2 mr-2">اليوم</a>
+      <div class="panel">
+        <div class="panel-h">
+          <form method="GET" action="" class="dr-form">
+            <label for="report_date" class="lbl-t">اختر التاريخ:</label>
+            <input type="date" name="report_date" id="report_date" class="in sm" value="{{ selected_date }}">
+            <button type="submit" class="btn primary">عرض التقرير</button>
+            <a href="{% url 'docmanag:delivery_report' %}" class="btn">اليوم</a>
           </form>
         </div>
 
-        <div class="card-body">
+        <div class="panel-b">
           <table id="table_id" class="table table-bordered table-hover" dir="rtl">
                 <thead>
                     <tr>
