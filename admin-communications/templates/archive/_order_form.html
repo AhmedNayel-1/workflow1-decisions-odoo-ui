@@ -41,17 +41,17 @@
       </section>
 
       <section class="nf-sec"><h3 class="nf-sec-h">4. الموظفون داخل القرار <small>(اختر من القائمة اليمنى وانقل إلى اليسرى)</small></h3>
-        <div class="of-mode" data-for="emp_in"><button type="button" data-mode="scope" class="on">ضمن نطاقي</button><button type="button" data-mode="all">خارج النطاق (الكل)</button><span class="of-mode-note"></span></div>
-        <div class="of-fav" data-for="emp_in" hidden><b>★ المفضلة</b><span class="of-fav-list"></span></div>
-        <div class="of-scope" data-for="emp_in"></div>
-        <div class="of-dual" data-dual="emp_in" data-label="موظف" hidden>
-          <select name="emp_in" multiple hidden>{% for item in emps_data %}<option value="{{ item.id }}" data-scope="{% if item.sector == 1 %}1{% endif %}">{{ item.id }} - {{ item.empname }} - {{ item.mgal }}</option>{% endfor %}</select>
+        <div class="of-dual" data-dual="emp_in" data-label="موظف">
+          <select name="emp_in" multiple hidden>{% for item in emps_data %}<option value="{{ item.id }}">{{ item.id }} - {{ item.empname }} - {{ item.mgal }}</option>{% endfor %}</select>
         </div>
       </section>
 
       <section class="nf-sec"><h3 class="nf-sec-h">5. المنفّذون المسؤولون عن الاستلام <small>(موظفو القسم المختصون بتنفيذ القرار)</small></h3>
-        <div class="of-dual" data-dual="resevers" data-label="مستخدم">
-          <select name="resevers" multiple hidden>{% for person in users_list %}<option value="{{ person.pk }}">{{ person.first_name }}</option>{% endfor %}</select>
+        <div class="of-mode" data-for="resevers"><button type="button" data-mode="scope" class="on">ضمن نطاقي</button><button type="button" data-mode="all">خارج النطاق (الكل)</button><span class="of-mode-note"></span></div>
+        <div class="of-fav" data-for="resevers" hidden><b>★ المفضلة</b><span class="of-fav-list"></span></div>
+        <div class="of-scope" data-for="resevers"></div>
+        <div class="of-dual" data-dual="resevers" data-label="مستخدم" hidden>
+          <select name="resevers" multiple hidden>{% for person in users_list %}<option value="{{ person.pk }}" data-scope="{% if forloop.counter <= 9 %}1{% endif %}">{{ person.first_name }}</option>{% endfor %}</select>
         </div>
         <label class="of-chk" style="margin-top:12px"><input type="checkbox" name="resevers_all_settlements" value="1" id="resevers_all_settlements"><span>توزيع القرار على كل مستخدمي قسم التسويات</span></label>
       </section>
@@ -80,7 +80,6 @@
   .of-btns button:hover{background:#f6f8fc;border-color:var(--ox-brand,#714b67)}
   @media(max-width:768px){.of-dual{grid-template-columns:1fr}.of-btns{flex-direction:row}}
 </style>
-
 <style>
 .of-mode{display:flex;gap:0;align-items:center;margin:4px 0 12px;flex-wrap:wrap}.of-mode button{border:1px solid #714B67;background:#fff;color:#714B67;padding:6px 16px;font:inherit;cursor:pointer}.of-mode button:first-child{border-radius:0 6px 6px 0}.of-mode button:nth-child(2){border-radius:6px 0 0 6px;border-right:0}.of-mode button.on{background:#714B67;color:#fff}.of-mode-note{margin-right:14px;color:#6b7280;font-size:13px}
 .of-fav{margin:0 0 12px;padding:8px 12px;background:#faf5f9;border:1px dashed #c9a9c0;border-radius:8px}.of-fav b{color:#714B67;margin-left:10px}.of-chip{border:1px solid #d9c3d2;background:#fff;border-radius:16px;padding:3px 12px;margin:2px;font:inherit;cursor:pointer}.of-chip.on{background:#714B67;color:#fff;border-color:#714B67}
@@ -128,14 +127,13 @@
         else if(a==='none')move(cur.s,false);
         else if(a==='add')move(cur.a.filter(function(o){return hi.A[o.value]}),true);
         else if(a==='rem')move(cur.s.filter(function(o){return hi.S[o.value]}),false)});
-
-      if(root.dataset.dual==='emp_in'){
-        var mode=f.querySelector('.of-mode[data-for=emp_in]'),sc=f.querySelector('.of-scope[data-for=emp_in]'),fav=f.querySelector('.of-fav[data-for=emp_in]'),fl=fav.querySelector('.of-fav-list'),note=mode.querySelector('.of-mode-note');
-        var FK='of_fav_emp',favs=[];try{favs=JSON.parse(localStorage.getItem(FK)||'[]')}catch(e){}
+      if(root.dataset.dual==='resevers'){
+        var mode=f.querySelector('.of-mode[data-for=resevers]'),sc=f.querySelector('.of-scope[data-for=resevers]'),fav=f.querySelector('.of-fav[data-for=resevers]'),fl=fav.querySelector('.of-fav-list'),note=mode.querySelector('.of-mode-note');
+        var FK='of_fav_resevers',favs=[];try{favs=JSON.parse(localStorage.getItem(FK)||'[]')}catch(e){}
         function saveFav(){try{localStorage.setItem(FK,JSON.stringify(favs))}catch(e){}}
         function drawScope(){
           var mine=opts.filter(function(o){return o.dataset.scope==='1'});sc.innerHTML='';
-          var head=document.createElement('div');head.className='of-scope-h';head.innerHTML='<label class="of-chk"><input type="checkbox" id="of-scope-all"><span>تحديد كل موظفي نطاقي ('+mine.length+')</span></label>';sc.appendChild(head);
+          var head=document.createElement('div');head.className='of-scope-h';head.innerHTML='<label class="of-chk"><input type="checkbox" id="of-scope-all"><span>تحديد كل منفذي نطاقي ('+mine.length+')</span></label>';sc.appendChild(head);
           var g=document.createElement('div');g.className='of-scope-grid';
           mine.forEach(function(o){var l=document.createElement('label');l.className='of-pick';l.innerHTML='<input type="checkbox"><span></span><i class="of-star" title="مفضلة">'+(favs.indexOf(o.value)>-1?'★':'☆')+'</i>';l.querySelector('span').textContent=o.text;var c=l.querySelector('input');c.checked=o.selected;
             c.addEventListener('change',function(){o.selected=c.checked;cur=render();upd()});
@@ -145,7 +143,7 @@
           all.addEventListener('change',function(){mine.forEach(function(o){o.selected=all.checked});cur=render();drawScope()});
         }
         function drawFav(){fl.innerHTML='';fav.hidden=!favs.length;favs.forEach(function(v){var o=opts.filter(function(x){return x.value===v})[0];if(!o)return;
-          var b=document.createElement('button');b.type='button';b.className='of-chip'+(o.selected?' on':'');b.textContent=(o.dataset.scope==='1'?'':'↗ ')+o.text.split(' - ')[1];b.title=o.dataset.scope==='1'?'ضمن النطاق':'خارج النطاق';
+          var b=document.createElement('button');b.type='button';b.className='of-chip'+(o.selected?' on':'');b.textContent=(o.dataset.scope==='1'?'':'↗ ')+o.text;b.title=o.dataset.scope==='1'?'ضمن النطاق':'خارج النطاق';
           b.addEventListener('click',function(){o.selected=!o.selected;cur=render();drawFav();if(root.hidden)drawScope()});fl.appendChild(b)})}
         function upd(){var n=opts.filter(function(o){return o.selected}).length,out=opts.filter(function(o){return o.selected&&o.dataset.scope!=='1'}).length;note.textContent='تم اختيار '+n+(out?' (منهم '+out+' خارج النطاق، سيُسجَّل ذلك)':'');drawFav()}
         mode.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;[].forEach.call(mode.querySelectorAll('button'),function(x){x.classList.toggle('on',x===b)});
