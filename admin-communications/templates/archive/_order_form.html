@@ -1,4 +1,5 @@
 {# نموذج تسجيل القرار: نفس أسلوب شاشة "موضوع جديد" #}
+{% load ui_extras %}
 <form method="post" enctype="multipart/form-data" class="nf" id="order-form" dir="rtl">{% csrf_token %}
   <div class="nf-cp">
     <div class="nf-crumb"><a href="/archive/all_orders">سجل القرارات</a> <span>/</span> <b>{{ form_title|default:"تسجيل قرار جديد" }}</b></div>
@@ -25,7 +26,7 @@
         <div class="nf-book">
           <div class="nf-tabs" role="tablist"><button type="button" class="on" role="tab" data-of-tab="files">المرفقات <small>(اختياري)</small></button><button type="button" role="tab" data-of-tab="note">ملاحظات القرار</button></div>
           <div class="nf-pane" data-of-pane="note" hidden><label class="nf-f nf-wide"><span>ملاحظات القرار</span><textarea name="order_note_1" rows="3" data-x="1" placeholder="لو تركتها فارغة وأرفقت صورة، يُستخرج النص منها تلقائيا">{{ pf.note }}</textarea></label></div>
-          <div class="nf-pane" data-of-pane="files"><label class="nf-f nf-wide"><span>صور القرار</span><input type="file" name="uploadfoles" multiple id="of-files"></label>{% if pf.files %}<div class="of-exist"><b>مرفقات حالية:</b> {% for f in pf.files %}<a href="{{ f.files.url }}" target="_blank">ملف {{ forloop.counter }}</a>{% endfor %}</div>{% endif %}<small class="nf-hint" id="of-file-count">لم يتم اختيار ملفات</small></div>
+          <div class="nf-pane" data-of-pane="files"><label class="nf-f nf-wide"><span>صور القرار</span><input type="file" name="uploadfoles" multiple id="of-files"></label>{% if pf.files %}<div class="doc-list"><b>المرفقات الحالية</b>{% for f in pf.files %}<div class="attachment-file-row row between wrap note" role="button" tabindex="0" aria-label="معاينة {{ f.files.name|doc_name }}" data-pv data-pv-name="{{ f.files.name|doc_name }}" data-pv-url="{{ f.files.url }}" data-pv-dl="{{ f.files.url }}" data-pv-page="{{ f.files.url }}" data-pv-kind="{{ f.files.name|doc_kind }}">  <span class="row gap-s trunc attachment-file-main">{% icon 'clip' 'sm' %}<span class="trunc">{{ f.files.name|doc_name }}</span></span>  <span class="row gap-s attachment-file-actions"><span class="btn sm" data-pv-btn>{% icon 'eye' 'sm' %}معاينة</span><a class="btn sm" href="{{ f.files.url }}" download aria-label="تنزيل {{ f.files.name|doc_name }}">{% icon 'download' 'sm' %}</a></span></div>{% endfor %}</div>{% endif %}<div class="doc-list" id="of-chosen"></div><small class="nf-hint" id="of-file-count">لم يتم اختيار ملفات</small></div>
         </div>
       </section>
 
@@ -62,6 +63,7 @@
 </form>
 
 <style>
+  .doc-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
   .of-err{margin-top:8px;padding:8px 12px;border-radius:8px;background:#fdecec;color:#b42318;font-size:13.5px}
   .of-exist{margin:8px 0;font-size:13.5px}.of-exist a{margin-inline-start:10px}
   .of-eff{display:flex;flex-wrap:wrap;gap:10px}
@@ -99,7 +101,15 @@
     var f=document.getElementById('order-form');
     f.querySelectorAll('[data-of-tab]').forEach(function(t){t.addEventListener('click',function(){f.querySelectorAll('[data-of-tab]').forEach(function(x){x.classList.toggle('on',x===t)});f.querySelectorAll('[data-of-pane]').forEach(function(p){p.hidden=p.dataset.ofPane!==t.dataset.ofTab})})});
     var fi=document.getElementById('of-files'),fc=document.getElementById('of-file-count');
-    fi.addEventListener('change',function(){fc.textContent=fi.files.length?('تم اختيار '+fi.files.length+' ملف'):'لم يتم اختيار ملفات'});
+    var chosen=document.getElementById('of-chosen'),urls=[];
+    fi.addEventListener('change',function(){fc.textContent=fi.files.length?('تم اختيار '+fi.files.length+' ملف'):'لم يتم اختيار ملفات';
+      urls.forEach(function(u){URL.revokeObjectURL(u)});urls=[];chosen.innerHTML='';
+      [].forEach.call(fi.files,function(file){var u=URL.createObjectURL(file);urls.push(u);var t=/^image\//.test(file.type)?'image':file.type==='application/pdf'?'pdf':/^text\/plain/.test(file.type)?'text':'other';
+        var row=document.createElement('div');row.className='attachment-file-row row between wrap note';row.setAttribute('role','button');row.tabIndex=0;
+        row.setAttribute('data-pv','');row.dataset.pvName=file.name;row.dataset.pvUrl=u;row.dataset.pvDl=u;row.dataset.pvPage=u;row.dataset.pvKind=t;
+        row.innerHTML='<span class="row gap-s trunc attachment-file-main"><span class="trunc"></span></span><span class="row gap-s attachment-file-actions"><span class="btn sm" data-pv-btn>معاينة</span></span>';
+        row.querySelector('.trunc').textContent=file.name+' (جديد، لم يُحفظ بعد)';
+        chosen.appendChild(row)})});
     function nz(t){return String(t||'').toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim()}
     var CAP=300;
     f.querySelectorAll('[data-dual]').forEach(function(root){

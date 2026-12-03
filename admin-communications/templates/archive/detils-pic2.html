@@ -89,6 +89,7 @@
   .dt-upload{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
   .dt-upload input.in[type=file]{width:auto;flex:0 1 420px;max-width:420px}
   .dt-upload{padding:0 2px}
+  .doc-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 </style>
 
   <div data-no-pg class="arch content-wrapper dt-page" dir="rtl">
@@ -162,12 +163,11 @@
             {% if firstfile %}<button type="button" class="print-button btn sm" onclick="printImage()">{% icon 'print' %} طباعة الصورة</button>{% endif %}
           </div><div class="panel-b">
             {% if firstfile %}
-              <div class="dt-img">
-              {% for i in firstfile %}<img src="{{ i.files.url }}" class="product-image" alt="صورة القرار">{% endfor %}
-              </div>
-              <div class="product-image-thumbs">
-              {% for i in firstfile %}<div class="product-image-thumb active"><img src="{{ i.files.url }}" alt="مصغرة"></div>{% endfor %}
-              {% for i in uploadfiles %}<div class="product-image-thumb"><img src="{{ i.files.url }}" alt="مصغرة"></div>{% endfor %}
+              {% for i in firstfile %}{% if i.files.name|doc_kind == 'image' %}
+              <div class="dt-img"><img src="{{ i.files.url }}" class="product-image" alt="صورة القرار"></div>
+              {% endif %}{% endfor %}
+              <div class="doc-list">
+              {% for i in uploadfiles %}<div class="attachment-file-row row between wrap note" role="button" tabindex="0" aria-label="معاينة {{ i.files.name|doc_name }}" data-pv data-pv-name="{{ i.files.name|doc_name }}" data-pv-url="{{ i.files.url }}" data-pv-dl="{{ i.files.url }}" data-pv-page="{{ i.files.url }}" data-pv-kind="{{ i.files.name|doc_kind }}">  <span class="row gap-s trunc attachment-file-main">{% icon 'clip' 'sm' %}<span class="trunc">{{ i.files.name|doc_name }}</span></span>  <span class="row gap-s attachment-file-actions"><span class="btn sm" data-pv-btn>{% icon 'eye' 'sm' %}معاينة</span><a class="btn sm" href="{{ i.files.url }}" download aria-label="تنزيل {{ i.files.name|doc_name }}">{% icon 'download' 'sm' %}</a></span></div>{% endfor %}
               </div>
             {% else %}
               <div class="empty"><div class="ico">{% icon 'clip' %}</div><h4>لا توجد مرفقات</h4><span>لم تُرفع مرفقات لهذا القرار بعد.</span></div>

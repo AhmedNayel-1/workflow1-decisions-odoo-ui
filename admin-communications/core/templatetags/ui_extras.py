@@ -219,3 +219,24 @@ def nav_app(context):
     if module_for_path(request.path) == "administration" or (m and m.view_name in _ADMIN_VIEWS):
         return "administration"
     return "full"
+
+
+_IMG = {"jpg", "jpeg", "png", "gif", "webp", "bmp", "svg"}
+
+
+@register.filter
+def doc_kind(name):
+    """نوع المرفق للمعاينة: image / pdf / text / other (حسب الامتداد)."""
+    ext = str(name or "").rsplit(".", 1)[-1].lower() if "." in str(name or "") else ""
+    if ext in _IMG:
+        return "image"
+    if ext == "pdf":
+        return "pdf"
+    if ext == "txt":
+        return "text"
+    return "other"
+
+
+@register.filter
+def doc_name(name):
+    return str(name or "").replace("\\", "/").rsplit("/", 1)[-1]
