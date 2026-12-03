@@ -84,8 +84,11 @@
   #editModal .modal-header .close{border:0;background:transparent;font-size:24px;line-height:1;color:var(--muted);cursor:pointer}
   #editModal .modal-body{padding:20px 22px}
   #editModal .modal-footer{display:flex;gap:8px;padding:14px 22px;border-top:1px solid var(--line);background:var(--panel-2);border-radius:0 0 16px 16px}
+  .dt-modal{display:none;opacity:1;position:fixed;inset:0;z-index:1050;background:rgba(15,23,42,.5);overflow-y:auto;padding:30px 12px}
+  .dt-modal.dt-open{display:block!important;opacity:1!important}
   .dt-upload{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-  .dt-upload .in{max-width:420px}
+  .dt-upload input.in[type=file]{width:auto;flex:0 1 420px;max-width:420px}
+  .dt-upload{padding:0 2px}
 </style>
 
   <div data-no-pg class="arch content-wrapper dt-page" dir="rtl">
@@ -102,14 +105,14 @@
           </div></section>
 
           <section class="panel"><div class="panel-h"><h3>{% icon 'note' %} ديباجة القرار</h3>
-            <button type="button" class="btn sm primary" data-toggle="modal" data-target="#editModal">{% icon 'edit' %} تعديل</button>
+            <button type="button" class="btn sm primary" data-open-modal="editModal">{% icon 'edit' %} تعديل</button>
           </div><div class="panel-b" style="line-height:1.9">{{ master.order_note_1 }}</div></section>
-          <div class="modal fade" id="editModal" tabindex="-1" role="dialog" aria-labelledby="editModalLabel" aria-hidden="true">
+          <div class="modal fade dt-modal" id="editModal" tabindex="-1" role="dialog" aria-labelledby="editModalLabel" aria-hidden="true">
                   <div class="modal-dialog modal-lg" role="document"> <!-- class "modal-lg" لتكبير الحجم -->
                     <div class="modal-content">
                       <div class="modal-header">
                         <h5 class="modal-title" id="editModalLabel">تعديل دباجة القرار</h5>
-                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <button type="button" class="close" data-close-modal aria-label="Close">
                           <span aria-hidden="true">&times;</span>
                         </button>
                       </div>
@@ -122,7 +125,7 @@
                           </div>
                         </div>
                         <div class="modal-footer">
-                          <button type="button" class="btn" data-dismiss="modal">إغلاق</button>
+                          <button type="button" class="btn" data-close-modal>إغلاق</button>
                           <button type="submit" class="btn primary">حفظ التعديلات</button>
                         </div>
                       </form>
@@ -237,6 +240,18 @@
         });
       });
     });
+  </script>
+  <script>
+    (function(){
+      function openM(id){var m=document.getElementById(id);if(m){m.classList.add('dt-open');m.setAttribute('aria-hidden','false')}}
+      function closeM(m){m.classList.remove('dt-open');m.setAttribute('aria-hidden','true')}
+      document.addEventListener('click',function(e){
+        var o=e.target.closest('[data-open-modal]');if(o){e.preventDefault();openM(o.getAttribute('data-open-modal'));return}
+        var c=e.target.closest('[data-close-modal]');if(c){var m=c.closest('.dt-modal');if(m)closeM(m);return}
+        if(e.target.classList&&e.target.classList.contains('dt-modal'))closeM(e.target);
+      });
+      document.addEventListener('keydown',function(e){if(e.key==='Escape'){document.querySelectorAll('.dt-modal.dt-open').forEach(closeM)}});
+    })();
   </script>
   <script>
     function printImage() {
