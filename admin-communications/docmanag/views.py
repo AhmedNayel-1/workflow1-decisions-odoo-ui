@@ -82,23 +82,6 @@ def mobile(request):
         return False
 
 
-def update(self,emptid,id):
-    obj2=get_object_or_404(OrderDetails, emptid=emptid,id=id).delete() 
-    obj3=OrderDetails.objects.create(
-    id=get_object_or_404(OrdersPost, id=id) ,
-    code_order=get_object_or_404(OrdersPost, id=id).order_code ,
-    emptid= VSearch.objects.get(id=emptid).id,                        
-    emp_name= VSearch.objects.get(id=emptid).empname,                      
-    job_name = VSearch.objects.get(id=emptid).jobname,                    
-    num_drga = VSearch.objects.get(id=emptid).num_drga,
-    num_drga_text = VSearch.objects.get(id=emptid).drga,
-    num_mgal = VSearch.objects.get(id=emptid).num_mgal,
-    num_mgal_text = VSearch.objects.get(id=emptid).mgal,
-    department = VSearch.objects.get(id=emptid).deparments_code,
-    department_text = VSearch.objects.get(id=emptid).departments,
-    sector = VSearch.objects.get(id=emptid).sector,  
-    )  
-    return redirect('docmanag:get_qrar_detils',id )                 
 
 
 
@@ -1100,81 +1083,10 @@ def done(requset,id):
 
 
 
-def itemslist2(request,id):
-    url = request.META.get('HTTP_REFERER') 
-    try:
-            # cat1     =   Item.objects.filter(category=1)
-            # cat2     =   Item.objects.filter(category=2)
-            # order    =   Order.objects.get(ordered=False,Patient=pid)
-            order_detil= OrderDetails.objects.filter(id=id)    
-            #order        =   get_object_or_404(models.Order, ordered=False,Patient=pid)
-            cat_all     =   EmpData.objects.all()
-            #editdata = models.Order.objects.get(Patient=pid) 
-            Patientdata  =   get_object_or_404(OrdersPost, id=id)
-            # orderitems= Order.items
-            
-                   
-            context={
-                
-                'Patientdata': Patientdata,
-                'cat_all':cat_all,
-                'order_detil':order_detil,
-
-            }
-                    
-            return render(request,"archive/shop2.html",context)
-    except (ObjectDoesNotExist, MultipleObjectsReturned):
-            # cat1     =   models.Item.objects.filter(category=1)
-            # cat2     =   models.Item.objects.filter(category=2)
-            # #order    =   models.Order.objects.get(ordered=False,Patient=pid)
-            Patientdata  =   get_object_or_404(OrdersPost, id=id)
-            cat_all     =   EmpData.objects.all()
-            order_detil= OrderDetails.objects.filter(id=id) 
-            context={
-                # 'cat1':cat1,
-                # 'cat2':cat2,
-                'cat_all':cat_all,
-                'Patientdata': Patientdata,
-                'order_detil':order_detil
-                
-            }
-              
-            #messages.error(request, "You do not have an active order")
-            return render(request,"archive/shop2.html",context)  
-
-def add_to_cart(request, id , empid ):
-    item = get_object_or_404(EmpData, emptid=empid)
-    Patient=get_object_or_404(OrdersPost, id=id)
-    
-    
-    obj = OrderDetails.objects.get_or_create( 
-                     id=get_object_or_404(OrdersPost, id=id) ,     
-                     emptid=item.emptid,   #VSearch.objects.get(id=ar.id),
-                     emp_name= VSearch.objects.get(id=item.emptid).empname,
-                     code_order=Patient.order_code , 
-                     job_name = VSearch.objects.get(id=item.emptid).jobname,
-                     num_drga = VSearch.objects.get(id=item.emptid).num_drga,
-                     num_drga_text = VSearch.objects.get(id=item.emptid).drga,
-                     num_mgal = VSearch.objects.get(id=item.emptid).num_mgal,
-                     num_mgal_text = VSearch.objects.get(id=item.emptid).mgal,
-                     department = VSearch.objects.get(id=item.emptid).deparments_code,
-                     department_text = VSearch.objects.get(id=item.emptid).departments,
-                     sector = VSearch.objects.get(id=item.emptid).sector,    
-                     )
-
-
-    if obj[1]:
-        _log_simple(request, id, "الموظفون داخل القرار", [], [VSearch.objects.get(id=item.emptid).empname or str(item.emptid)])
-    return redirect('docmanag:items-list2', id=id)
 
 
 
-def remove_emp(request, id , empid ):
-    qs=get_object_or_404(OrderDetails, id=id,emptid=empid) 
-    _gone = qs.emp_name or str(empid)
-    qs.delete()
-    _log_simple(request, id, "الموظفون داخل القرار", [_gone], [])
-    return redirect('docmanag:items-list2', id=id)                 
+
 
 
 def remove_resever(request, id , user_re_id ):

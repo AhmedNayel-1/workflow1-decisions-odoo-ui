@@ -41,10 +41,6 @@ urlpatterns = [
     path('delet_resever/<int:id>/<int:user_re_id>', remove_resever, name='delet_resever'),
     path('Reserver_add/<int:id>', Reservers_add, name='Reservers_add'),
     path('edit/<int:id>', my_view, name='edit'),
-    path("itemslist2/<int:id>/", itemslist2, name="items-list2"),
-    path('add-to-cart/<int:id>/<int:empid>/', add_to_cart, name='add-to-cart'), 
-    path('delet/<int:id>/<int:empid>/', remove_emp, name='remove_emp'),
-    path('update/<int:emptid>/<int:id>', update, name='update'),
     path('detils_user/<int:id>', detils_user, name='detils_user'),
 
     
