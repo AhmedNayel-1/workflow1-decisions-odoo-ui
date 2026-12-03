@@ -1,114 +1,65 @@
 {% extends "archive/layouts/base.html" %}
-{% load crispy_forms_tags %}
-{% block title %}تسجيل المستلمين{% endblock %} 
-
-<!-- Element injected in the BODY element -->
-{% block body_class %} sidebar-mini pace-primary {% endblock body_class %}
-
-<!-- Specific Page CSS goes HERE  -->
+{% load ui_extras %}
+{% block title %}تسجيل المستلمين{% endblock %}
+{% block body_class %} sidebar-mini sidebar-collapse {% endblock body_class %}
 {% block stylesheets %}
+  <style>
+    .ra-page{max-width:900px;margin-left:auto!important;margin-right:auto!important;padding:4px 0 24px}
+    .ra-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 14px}
+    .ra-head h1{font-size:22px;margin:0}
+    .ra-crumb{font-size:14px;color:var(--muted)}
+    .ra-crumb a{color:var(--brand)}
+    .ra-forms{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+    .ra-forms form{display:flex;flex-wrap:wrap;gap:8px}
+    .ra-forms form.ra-main{flex:1;min-width:280px}
+    .ra-forms form.ra-main select{flex:1;min-width:200px}
+    .ra-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+    .ra-list li{display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+  </style>
+{% endblock stylesheets %}
 
-  <!-- Google Font: Source Sans Pro -->
-  <!-- Font Awesome -->
-  <link rel="stylesheet" href="/static/assets/plugins/fontawesome-free/css/all.min.css">
-  <!-- pace-progress -->
-  <link rel="stylesheet" href="/static/assets/plugins/pace-progress/themes/black/pace-theme-flat-top.css">
-  <!-- adminlte-->
-  {% endblock stylesheets %}
-
-{% block content %}  
-
-  <div data-no-pg class="arch content-wrapper">
-    <!-- Content Header (Page header) -->
-    <section class="content-header">
-      <div class="container-fluid">
-        <div class="row mb-2">
-          <div class="col-sm-6">
-            <h1><i class="fas fa-user-plus ml-2 text-info"></i> تسجيل المستلمين</h1>
-          </div>
-          <div class="col-sm-6">
-            <ol class="breadcrumb float-sm-right">
-              <li class="breadcrumb-item"><a href="/archive/">لوحة التحكم</a></li>
-              <li class="breadcrumb-item active">تسجيل المستلمين</li>
-            </ol>
-          </div>
-        </div>
-      </div><!-- /.container-fluid -->
-    </section>
-
-    <!-- Main content -->
-    <section class="content">
-
-      <!-- Default box -->
-      <div class="card">
-        <div class="card-header">
-          <h3 class="card-title"><i class="fas fa-users ml-1"></i> إضافة مستلم للقرار</h3>
-
-          <div class="card-tools">
-            <button type="button" class="btn btn-tool" data-card-widget="collapse" title="Collapse">
-              <i class="fas fa-minus"></i>
-            </button>
-            <button type="button" class="btn btn-tool" data-card-widget="remove" title="Remove">
-              <i class="fas fa-times"></i>
-            </button>
-          </div>
-        </div>
-        <div class="card-body">
-          {% comment %} <form action="/archive/your-name/" method="post">
-              {% csrf_token %}
-              {% crispy form %}
-              <input type="submit" value="Submit">
-          </form> {% endcomment %}
-
-
-            <div class="d-flex flex-wrap align-items-start" style="gap:10px">
-            <form  method="post" class="d-flex flex-wrap" style="gap:8px;flex:1;min-width:280px">
-            {% csrf_token %}
-              <select  name="emp_in" class="form-control" style="flex:1;min-width:200px" aria-label=".form-select-lg example">
-                <option value="" selected>اختر المستخدم...</option>
-                {% for item in all_users %} 
-                <option value="{{item.pk}}">{{item.first_name}}</option>
-                {% endfor %} 
-              </select>
-              <input type="submit" value="إضافة المستخدم" class="btn btn-primary">
-          </form>
-          <form method="post">
-            {% csrf_token %}
-            <input type="hidden" name="all_settlements" value="1">
-            <input type="submit" value="توزيع على كل مستخدمي قسم التسويات" class="btn btn-success">
-          </form>
-          </div>
-
-       <h6 class="mt-4 mb-2 font-weight-bold"><i class="fas fa-user-check ml-1 text-success"></i> المستلمون الحاليون</h6>
-       {% if not emps %}<div class="text-muted small py-3 text-center" style="border:2px dashed #dfe3ea;border-radius:10px">لا يوجد مستلمون مضافون بعد</div>{% endif %}
-       <ul class="list-group">
-       {% for item in emps %}
-         <li class="list-group-item">{{item.reserver_name}}</li>
-       {% endfor %}
-</ul>
-        </div>
-
-        <!-- /.card-body -->
-        
-        <!-- /.card-footer-->
-      </div>
-      <!-- /.card -->
-
-    </section>
-    <!-- /.content -->
+{% block content %}
+<div data-no-pg class="arch content-wrapper ra-page" dir="rtl">
+  <div class="ra-head">
+    <h1>تسجيل المستلمين</h1>
+    <div class="ra-crumb"><a href="/archive/">لوحة التحكم</a> / تسجيل المستلمين</div>
   </div>
 
+  <section class="panel">
+    <div class="panel-h"><h3>{% icon 'usercheck' %} إضافة مستلم للقرار</h3></div>
+    <div class="panel-b">
+      <div class="ra-forms">
+        <form method="post" class="ra-main">
+          {% csrf_token %}
+          <select name="emp_in" class="in" aria-label="اختر المستخدم">
+            <option value="" selected>اختر المستخدم...</option>
+            {% for item in all_users %}
+            <option value="{{item.pk}}">{{item.first_name}}</option>
+            {% endfor %}
+          </select>
+          <input type="submit" value="إضافة المستخدم" class="btn primary">
+        </form>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="all_settlements" value="1">
+          <input type="submit" value="توزيع على كل مستخدمي قسم التسويات" class="btn ok">
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-h"><h3>{% icon 'users' %} المستلمون الحاليون</h3></div>
+    <div class="panel-b">
+      {% if not emps %}
+        <div class="empty"><div class="ico">{% icon 'users' %}</div><h4>لا يوجد مستلمون</h4><span>لم يُضف مستلمون لهذا القرار بعد.</span></div>
+      {% endif %}
+      <ul class="ra-list">
+        {% for item in emps %}
+        <li><span class="avatar sm">{{ item.reserver_name|default:"-"|slice:":1" }}</span>{{item.reserver_name}}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+</div>
 {% endblock content %}
-
-<!-- Specific Page JS goes HERE  -->
-{% block javascripts %}
-
-  <!-- jQuery -->
-  <script src="/static/assets/plugins/jquery/jquery.min.js"></script>
-  <!-- Bootstrap 4 -->
-  <script src="/static/assets/plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
-    <!-- pace-progress -->
-  <script src="/static/assets/plugins/pace-progress/pace.min.js"></script>
-  <!-- AdminLTE App -->
-  <!-- AdminLTE for demo purposes -->
-  {% endblock javascripts %}
