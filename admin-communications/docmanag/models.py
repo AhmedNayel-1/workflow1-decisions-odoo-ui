@@ -242,6 +242,8 @@ class uploadfile(models.Model):
     files  =  models.FileField(upload_to='documents/')
     #files  =  models.FileField(upload_to=lambda instance, filename: 'documents/images/{0}/{1}'.format(instance.order.order_code, filename))
     order  =  models.ForeignKey('OrdersPost',related_name='file',on_delete=models.CASCADE, blank=True, null=True)
+    is_hidden = models.BooleanField(default=False)   # حذف ناعم: الملف يبقى على الخادم ويمكن استعادته
+    hidden_at = models.DateTimeField(blank=True, null=True)
     
     def __str__(self):
         return str(self.order) 

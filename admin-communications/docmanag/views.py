@@ -224,11 +224,34 @@ def my_view(request, id):
                                                [u.first_name or u.username for u in add_users]))
 
                 # المرفقات الجديدة
+                from .templatetags_helpers import file_label
                 files = request.FILES.getlist("uploadfoles")
                 for f in files:
                     uploadfile.objects.create(order=instance, files=f)
                 if files:
                     changes.append({"label": "المرفقات", "kind": "val", "old": "—", "new": "أضيف %d ملف" % len(files)})
+                own = {str(u.id): u for u in uploadfile.objects.filter(order_id=id)}
+                replaced = set()
+                for key, up in request.FILES.items():
+                    if key.startswith("replace_") and key[8:] in own and not own[key[8:]].is_hidden:
+                        old_f = own[key[8:]]
+                        uploadfile.objects.create(order=instance, files=up)
+                        old_f.is_hidden, old_f.hidden_at = True, timezone.now()
+                        old_f.save(update_fields=["is_hidden", "hidden_at"])
+                        replaced.add(key[8:])
+                        changes.append({"label": "استبدال مرفق", "kind": "val", "old": file_label(old_f), "new": up.name})
+                for fid in request.POST.getlist("del_file"):
+                    f0 = own.get(fid)
+                    if f0 and not f0.is_hidden and fid not in replaced:
+                        f0.is_hidden, f0.hidden_at = True, timezone.now()
+                        f0.save(update_fields=["is_hidden", "hidden_at"])
+                        changes.append({"label": "حذف مرفق", "kind": "val", "old": file_label(f0), "new": "حُذف (يمكن استعادته)"})
+                for fid in request.POST.getlist("restore_file"):
+                    f0 = own.get(fid)
+                    if f0 and f0.is_hidden and fid not in request.POST.getlist("del_file"):
+                        f0.is_hidden, f0.hidden_at = False, None
+                        f0.save(update_fields=["is_hidden", "hidden_at"])
+                        changes.append({"label": "استعادة مرفق", "kind": "val", "old": "محذوف", "new": file_label(f0)})
                 sync_order(id)
                 record_edit(id, request.user, changes, received)
             messages.success(request, "تم حفظ التعديل." if changes else "لا توجد تغييرات للحفظ.")
@@ -242,7 +265,8 @@ def my_view(request, id):
           "order_date": _fmt_date(instance.order_date), "from_date": _fmt_date(instance.do_order_from_date),
           "note": instance.order_note_1 or "", "emp_ids": emp_ids, "res_ids": list(old_res),
           "eff": [bool(getattr(instance, f)) for f, _p, _l in EFFECT_FIELDS],
-          "files": list(uploadfile.objects.filter(order_id=id)), "errors": errors}
+          "files": list(uploadfile.objects.filter(order_id=id, is_hidden=False)),
+          "hidden_files": list(uploadfile.objects.filter(order_id=id, is_hidden=True)), "errors": errors}
     ctx = {'QararKinds': kinds, 'emps_data': emps_data, 'users_list': users_list, 'pf': pf, 'edit_obj': instance}
     ctx.update(form_context(request.user, users_list))
     return render(request, 'archive/edit_order.html', ctx)  
@@ -1003,8 +1027,8 @@ def all_detils(request,id):
     master       =get_object_or_404(OrdersPost, id=id)
     qrar_detils  =OrderDetails.objects.filter(id=id) 
     emp_detils   =EmpReservers.objects.filter(id=id)
-    uploadfiles  =uploadfile.objects.filter(order_id=id)
-    firstfile    =uploadfile.objects.filter(order_id=id)[:1]
+    uploadfiles  =uploadfile.objects.filter(order_id=id, is_hidden=False)
+    firstfile    =uploadfile.objects.filter(order_id=id, is_hidden=False)[:1]
     obj = get_object_or_404(OrdersPost, id=id)
     myfile= request.FILES.getlist("uploadfoles")
     #return  render(request,'archive/invoice.html',{'qrar_detils':qrar_detils,'emp_detils':emp_detils,'master':master})    detils-pic.html
@@ -1499,8 +1523,8 @@ def order_details(request, id):
     master       = get_object_or_404(OrdersPost, id=id)
     qrar_detils  = OrderDetails.objects.filter(id=id) 
     emp_detils   = EmpReservers.objects.filter(id=id)
-    uploadfiles  = uploadfile.objects.filter(order_id=id)
-    firstfile    = uploadfile.objects.filter(order_id=id)[:1]
+    uploadfiles  = uploadfile.objects.filter(order_id=id, is_hidden=False)
+    firstfile    = uploadfile.objects.filter(order_id=id, is_hidden=False)[:1]
 
     # لو المستخدم رفع صورة
     if request.method == 'POST' and 'upload_image_btn' in request.POST:
