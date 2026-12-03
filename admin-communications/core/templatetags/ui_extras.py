@@ -240,3 +240,17 @@ def doc_kind(name):
 @register.filter
 def doc_name(name):
     return str(name or "").replace("\\", "/").rsplit("/", 1)[-1]
+
+
+@register.filter
+def th_kind(name):
+    """صنف بطاقة المعاينة المصغّرة (نفس تصنيف lite-thumbs)."""
+    e = str(name or "").rsplit(".", 1)[-1].lower() if "." in str(name or "") else ""
+    return {"pdf": "pdf", "doc": "word", "docx": "word", "xls": "excel", "xlsx": "excel", "csv": "excel",
+            "ppt": "ppt", "pptx": "ppt", "txt": "txt", "zip": "zip", "rar": "zip"}.get(e, "file")
+
+
+@register.filter
+def th_ext(name):
+    n = str(name or "")
+    return (n.rsplit(".", 1)[-1] if "." in n else "file")[:4].upper()
