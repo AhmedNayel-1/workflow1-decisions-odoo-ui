@@ -20,5 +20,7 @@ class Command(BaseCommand):
         if os.environ.get("REAL_DATA") == "1":
             # وضع البيانات الحقيقية: لا نزرع مستخدمي الأرشيف الوهميين لأنهم يتعارضون مع الأرقام الحقيقية.
             self.stdout.write("REAL_DATA=1: تم تخطي بيانات الأرشيف التجريبية.")
+            # موظفون وهميون فقط ليعمل قسم «الموظفون داخل القرار» على المعاينة
+            call_command("seed_fake_employees")
             return
         call_command("seed_demo")
