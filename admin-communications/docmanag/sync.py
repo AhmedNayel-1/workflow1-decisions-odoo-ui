@@ -45,8 +45,8 @@ def sync_order(order_id):
     rows = []
     for r in recs:
         u = users.get(r.user_re_id)
-        rows.append(Alldataforuser(**dict(common, id=op.id, user_re_id=r.user_re_id, expr1=0, reserver_name=r.reserver_name,
-                          first_name=(u.first_name if u else "") or (u.username if u else ""),
+        rows.append(Alldataforuser(**dict(common, id=op.id, user_re_id=r.user_re_id, expr1=0, reserver_name=(r.reserver_name or "")[:50] or None,
+                          first_name=((u.first_name if u else "") or (u.username if u else ""))[:30],
                           done=r.done, reserved_date=r.reserved_data)))
     Alldataforuser.objects.bulk_create(rows)
 
