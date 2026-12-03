@@ -18,26 +18,61 @@ def executor_scope_ids(user):
         probe = Subject(sector=sector, confidentiality=conf, org_unit=own,
                         origin_type=Subject.OriginType.INTERNAL)
         ids, _units, _root = PermissionService.get_incoming_routing_scope(user, probe)
-        ids = set(ids)
-        if not ids:
-            ids = _secretariat_unit_scope(user)
+        ids = set(ids) | _unit_wide_scope(user)
         return ids
     except Exception:
         return set()
 
 
-def _secretariat_unit_scope(user):
-    """سكرتارية القسم بلا تفويض: موظفو قسمها (ووحداته الفرعية) النشطون، مثل مشرف القسم."""
+def _unit_wide_scope(user):
+    """المدير العام وسكرتارية أي جهة: كل موظفي جهتهم ووحداتها الفرعية (كل الأقسام بموظفيها)."""
     from django.contrib.auth import get_user_model
     from accounts.models import UserRoleAssignment
     own = getattr(user, "current_unit", None)
     if own is None:
         return set()
-    if not UserRoleAssignment.objects.filter(user=user, is_active=True, role__code="SECRETARIAT").exists():
+    if not UserRoleAssignment.objects.filter(user=user, is_active=True,
+                                             role__code__in=["GENERAL_MANAGER", "SECRETARIAT"]).exists():
         return set()
     unit_ids = own.get_descendant_ids() | {own.id}
     return set(get_user_model().objects.filter(is_active=True, employee__current_unit_id__in=unit_ids)
                .exclude(id=user.id).values_list("id", flat=True))
+
+
+def scope_tree(users):
+    """شجرة: وحدة (قسم) > موظفوها ووحداتها الفرعية. users: قائمة مستخدمين ضمن النطاق."""
+    from organization.models import OrgUnit
+    by_unit = {}
+    for u in users:
+        emp = getattr(u, "employee", None)
+        uid = emp.current_unit_id if emp else None
+        by_unit.setdefault(uid, []).append(u)
+    units = {}
+    frontier = [k for k in by_unit if k]
+    while frontier:
+        found = OrgUnit.objects.filter(id__in=[i for i in frontier if i not in units])
+        frontier = []
+        for o in found:
+            units[o.id] = o
+            if o.parent_id and o.parent_id not in units:
+                frontier.append(o.parent_id)
+    kids = {}
+    for o in units.values():
+        kids.setdefault(o.parent_id if o.parent_id in units else None, []).append(o.id)
+
+    def node(uid):
+        o = units[uid]
+        return {"name": o.name,
+                "users": [{"id": str(x.pk), "name": x.first_name or x.username}
+                          for x in sorted(by_unit.get(uid, []), key=lambda x: x.first_name or x.username)],
+                "children": [node(c) for c in sorted(kids.get(uid, []), key=lambda i: units[i].name)]}
+    roots = [node(i) for i in sorted(kids.get(None, []), key=lambda i: units[i].name)]
+    while len(roots) == 1 and not roots[0]["users"] and roots[0]["children"]:
+        roots = roots[0]["children"]
+    loose = by_unit.get(None, [])
+    if loose:
+        roots.append({"name": "بدون قسم", "users": [{"id": str(x.pk), "name": x.first_name or x.username} for x in loose], "children": []})
+    return roots
 
 
 def favorite_ids(user):
@@ -50,4 +85,6 @@ def form_context(user, users_list):
     users = list(users_list)
     for p in users:
         p.in_scope = p.pk in scope
-    return {"users_list": users, "executor_favs": favorite_ids(user), "scope_count": len(scope)}
+    in_scope = [p for p in users if p.in_scope]
+    return {"users_list": users, "executor_favs": favorite_ids(user), "scope_count": len(scope),
+            "scope_tree": scope_tree(in_scope)}

@@ -47,7 +47,7 @@
       </section>
 
       <section class="nf-sec"><h3 class="nf-sec-h">5. المنفّذون المسؤولون عن الاستلام <small>(موظفو القسم المختصون بتنفيذ القرار)</small></h3>
-        {{ executor_favs|json_script:"of-favs-data" }}
+        {{ executor_favs|json_script:"of-favs-data" }}{{ scope_tree|json_script:"of-tree-data" }}
         <div class="of-mode" data-for="resevers"><button type="button" data-mode="scope" class="on">ضمن نطاقي</button><button type="button" data-mode="all">خارج النطاق (الكل)</button><span class="of-mode-note"></span></div>
         <div class="of-fav" data-for="resevers" hidden><b>★ المفضلة</b><span class="of-fav-list"></span></div>
         <div class="of-scope" data-for="resevers"></div>
@@ -84,6 +84,7 @@
 <style>
 .of-mode{display:flex;gap:0;align-items:center;margin:4px 0 12px;flex-wrap:wrap}.of-mode button{border:1px solid #714B67;background:#fff;color:#714B67;padding:6px 16px;font:inherit;cursor:pointer}.of-mode button:first-child{border-radius:0 6px 6px 0}.of-mode button:nth-child(2){border-radius:6px 0 0 6px;border-right:0}.of-mode button.on{background:#714B67;color:#fff}.of-mode-note{margin-right:14px;color:#6b7280;font-size:13px}
 .of-fav{margin:0 0 12px;padding:8px 12px;background:#faf5f9;border:1px dashed #c9a9c0;border-radius:8px}.of-fav b{color:#714B67;margin-left:10px}.of-chip{border:1px solid #d9c3d2;background:#fff;border-radius:16px;padding:3px 12px;margin:2px;font:inherit;cursor:pointer}.of-chip.on{background:#714B67;color:#fff;border-color:#714B67}
+.of-tree,.of-tree ul{list-style:none;margin:0;padding:0 18px 0 0}.of-tree{padding:0}.of-nrow{display:flex;align-items:center;gap:8px;padding:6px 8px;background:#f6f1f5;border-radius:6px;margin:4px 0;font-weight:600}.of-nrow small{margin-right:auto;color:#6b7280;font-weight:400}.of-tg{border:1px solid #714B67;background:#fff;border-radius:4px;cursor:pointer;color:#714B67;font-size:16px;line-height:1;width:24px;height:24px;padding:0}.of-leaf .of-pick{margin:3px 0 3px 0}.of-empty{padding:12px;color:#6b7280}
 .of-scope-h{margin-bottom:8px}.of-scope-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px;max-height:300px;overflow:auto}.of-pick{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid #e5e7eb;border-radius:6px;cursor:pointer}.of-pick span{flex:1}.of-star{font-style:normal;color:#d4a017;font-size:18px;cursor:pointer}
 </style>
 <script>
@@ -132,16 +133,37 @@
         var mode=f.querySelector('.of-mode[data-for=resevers]'),sc=f.querySelector('.of-scope[data-for=resevers]'),fav=f.querySelector('.of-fav[data-for=resevers]'),fl=fav.querySelector('.of-fav-list'),note=mode.querySelector('.of-mode-note');
         var favs=[];try{favs=JSON.parse(document.getElementById('of-favs-data').textContent).map(String)}catch(e){}
         function saveFav(uid){var tk=f.querySelector('[name=csrfmiddlewaretoken]');fetch('{% url "docmanag:executor_favorite" 0 %}'.replace(/0$/,uid),{method:'POST',headers:{'X-CSRFToken':tk?tk.value:''},credentials:'same-origin'}).catch(function(){})}
+        var tree=[];try{tree=JSON.parse(document.getElementById('of-tree-data').textContent)}catch(e){}
+        var byVal={};opts.forEach(function(o){byVal[o.value]=o});var closed={};
+        function ids(n){var r=n.users.map(function(u){return u.id});n.children.forEach(function(c){r=r.concat(ids(c))});return r}
         function drawScope(){
-          var mine=opts.filter(function(o){return o.dataset.scope==='1'});sc.innerHTML='';
-          var head=document.createElement('div');head.className='of-scope-h';head.innerHTML='<label class="of-chk"><input type="checkbox" id="of-scope-all"><span>تحديد كل منفذي نطاقي ('+mine.length+')</span></label>';sc.appendChild(head);
-          var g=document.createElement('div');g.className='of-scope-grid';
-          mine.forEach(function(o){var l=document.createElement('label');l.className='of-pick';l.innerHTML='<input type="checkbox"><span></span><i class="of-star" title="مفضلة">'+(favs.indexOf(o.value)>-1?'★':'☆')+'</i>';l.querySelector('span').textContent=o.text;var c=l.querySelector('input');c.checked=o.selected;
-            c.addEventListener('change',function(){o.selected=c.checked;cur=render();upd()});
-            l.querySelector('.of-star').addEventListener('click',function(e){e.preventDefault();var i=favs.indexOf(o.value);if(i>-1)favs.splice(i,1);else favs.push(o.value);saveFav(o.value);drawScope();drawFav()});g.appendChild(l)});
-          sc.appendChild(g);
-          var all=head.querySelector('input');all.checked=mine.every(function(o){return o.selected});
-          all.addEventListener('change',function(){mine.forEach(function(o){o.selected=all.checked});cur=render();drawScope()});
+          sc.innerHTML='';var mine=opts.filter(function(o){return o.dataset.scope==='1'});
+          var head=document.createElement('div');head.className='of-scope-h';head.innerHTML='<label class="of-chk"><input type="checkbox"><span>تحديد كل منفذي نطاقي ('+mine.length+')</span></label>';sc.appendChild(head);
+          var all=head.querySelector('input');all.checked=mine.length>0&&mine.every(function(o){return o.selected});
+          all.addEventListener('change',function(){mine.forEach(function(o){o.selected=all.checked});cur=render();drawScope();upd()});
+          if(!tree.length){var e=document.createElement('div');e.className='of-empty';e.textContent='لا يوجد منفذون ضمن نطاقك. استخدم "خارج النطاق (الكل)".';sc.appendChild(e)}
+          var ul=document.createElement('ul');ul.className='of-tree';sc.appendChild(ul);
+          function build(n,parent,path,depth){
+            var all_ids=ids(n),sel=all_ids.filter(function(i){return byVal[i]&&byVal[i].selected}).length;
+            var li=document.createElement('li');li.className='of-node';
+            var row=document.createElement('div');row.className='of-nrow';
+            var isClosed=closed[path]===undefined?true:closed[path];
+            row.innerHTML='<button type="button" class="of-tg">'+(isClosed?'+':'\u2212')+'</button><label class="of-chk"><input type="checkbox"><span></span></label><small></small>';
+            row.querySelector('span').textContent=n.name;row.querySelector('small').textContent=sel+' / '+all_ids.length;
+            var cb=row.querySelector('input');cb.checked=all_ids.length>0&&sel===all_ids.length;cb.indeterminate=sel>0&&sel<all_ids.length;
+            cb.addEventListener('change',function(){all_ids.forEach(function(i){if(byVal[i])byVal[i].selected=cb.checked});cur=render();drawScope();upd()});
+            row.querySelector('.of-tg').addEventListener('click',function(){closed[path]=!isClosed;drawScope()});
+            li.appendChild(row);
+            if(!isClosed){var inner=document.createElement('ul');
+              n.users.forEach(function(u){var o=byVal[u.id];if(!o)return;var l=document.createElement('li');l.className='of-leaf';
+                l.innerHTML='<label class="of-pick"><input type="checkbox"><span></span><i class="of-star" title="مفضلة">'+(favs.indexOf(u.id)>-1?'★':'☆')+'</i></label>';
+                l.querySelector('span').textContent=u.name;var c=l.querySelector('input');c.checked=o.selected;
+                c.addEventListener('change',function(){o.selected=c.checked;cur=render();drawScope();upd()});
+                l.querySelector('.of-star').addEventListener('click',function(ev){ev.preventDefault();var i=favs.indexOf(u.id);if(i>-1)favs.splice(i,1);else favs.push(u.id);saveFav(u.id);drawScope();drawFav()});
+                inner.appendChild(l)});
+              n.children.forEach(function(c,k){build(c,inner,path+'/'+k,depth+1)});li.appendChild(inner)}
+            parent.appendChild(li)}
+          tree.forEach(function(n,k){build(n,ul,String(k),0)});
         }
         function drawFav(){fl.innerHTML='';fav.hidden=!favs.length;favs.forEach(function(v){var o=opts.filter(function(x){return x.value===v})[0];if(!o)return;
           var b=document.createElement('button');b.type='button';b.className='of-chip'+(o.selected?' on':'');b.textContent=(o.dataset.scope==='1'?'':'↗ ')+o.text;b.title=o.dataset.scope==='1'?'ضمن النطاق':'خارج النطاق';
