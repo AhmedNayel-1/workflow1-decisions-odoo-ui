@@ -16,11 +16,12 @@
   <section class="panel od-list-view">
     <div class="tbl-wrap">
       <table id="table_id" class="tbl">
-        <thead><tr><th>رقم القرار</th><th>نوع القرار</th><th>تاريخ القرار</th><th>اعتبارا من</th><th>ملاحظات القرار</th><th class="c-flag">ترقيات</th><th class="c-flag">تقارير</th><th class="c-flag">علاوات</th><th class="c-flag">اسقاط فترة</th><th>إجراءات</th></tr></thead>
+        <thead><tr><th>رقم القرار</th><th>نوع القرار</th><th>تصنيف القرار</th><th>تاريخ القرار</th><th>اعتبارا من</th><th>ملاحظات القرار</th><th class="c-flag">ترقيات</th><th class="c-flag">تقارير</th><th class="c-flag">علاوات</th><th class="c-flag">اسقاط فترة</th><th>إجراءات</th></tr></thead>
         <tbody>
         {% for item in all_orders %}<tr>
           <td><b class="num">{{ item.order_code }}/{{ item|numbering_label }}</b>{% if item.confidentiality.rank > 1 or item.confidentiality.overrides_hierarchy %} <span title="{{ item.confidentiality.name }}"><small class="muted">· {{ item.confidentiality.name }}</small></span>{% endif %}</td>
           <td>{{ item.id_help.help_name }}</td>
+          <td>{{ item.classification_label|default:"—" }}</td>
           <td class="sm">{{ item.order_date|date:"Y/m/d" }}</td>
           <td class="sm">{{ item.do_order_from_date|date:"Y/m/d" }}</td>
           <td>{{ item.order_note_1 }}</td>
@@ -71,7 +72,7 @@
       $('#table_id').DataTable({
         language: Object.assign({}, window.ARCH_DT, {search:'', searchPlaceholder:'ابحث برقم القرار أو الملاحظات...', zeroRecords:emptyMsg, emptyTable:emptyMsg}),
         dom: '<"toolbar od-list-toolbar"B<"spacer"><"ol-bar-r"lf>>rt<"toolbar od-list-toolbar"ip>',
-        columnDefs: [{orderable:false, targets:[5,6,7,8,9]}],
+        columnDefs: [{orderable:false, targets:[6,7,8,9,10]}],
         buttons: {
           name: 'primary',
           buttons: [{extend:'copy',text:'نسخ'},{extend:'csv',text:'CSV'},{extend:'excel',text:'Excel'},{extend:'pdf',text:'PDF'},{extend:'print',text:'طباعة'}]

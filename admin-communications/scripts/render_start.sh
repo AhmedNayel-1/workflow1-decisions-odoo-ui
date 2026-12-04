@@ -16,9 +16,18 @@ if [ -n "$DATABASE_URL" ]; then
   # id في AllDataForUser = رقم القرار وقد يتكرر لكل مستخدم: نزيل قيد المفتاح الأساسي (آمن للتكرار)
   python manage.py shell -c "from django.db import connection as c; cur=c.cursor(); cur.execute('ALTER TABLE \"AllDataForUser\" DROP CONSTRAINT IF EXISTS \"AllDataForUser_pkey\"')"
 fi
-if [ -n "$DATABASE_URL" ]; then
-  # أعمدة القرار الجديدة: سنة الترقيم، درجة السرية، منشئ القرار (آمن للتكرار)
-  python manage.py shell -c "from django.db import connection as c; cur=c.cursor(); [cur.execute('ALTER TABLE orders_post ADD COLUMN IF NOT EXISTS %s integer' % n) for n in ('numbering_year','numbering_kind','confidentiality_id','created_by_id')]"
-fi
+# أعمدة القرار الجديدة (سنة الترقيم، نوع الترقيم، درجة السرية، منشئ القرار) في جدول orders_post الواحد المشترك.
+# آمن للتكرار: يضيف العمود فقط إن لم يكن موجودا (PostgreSQL و SQLite).
+python manage.py shell -c "
+from django.db import connection as c
+cols = ('numbering_year','numbering_kind','confidentiality_id','created_by_id')
+with c.cursor() as cur:
+    have = {x.name for x in c.introspection.get_table_description(cur, 'orders_post')}
+    for n in cols:
+        if n not in have:
+            cur.execute('ALTER TABLE orders_post ADD COLUMN %s integer' % n)
+            print('added column orders_post.' + n)
+"
+python manage.py shell -c "from docmanag.classification import ensure_rows; ensure_rows(); print('classification rows ok')"
 python manage.py bootstrap_demo
 exec waitress-serve --port="${PORT:-10000}" --threads=8 config.wsgi:application

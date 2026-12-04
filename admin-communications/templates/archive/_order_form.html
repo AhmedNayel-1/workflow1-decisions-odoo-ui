@@ -10,10 +10,11 @@
     <div class="nf-body">
 
       <section class="nf-sec"><h3 class="nf-sec-h">1. بيانات القرار</h3>
-        <style>.nf-row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 18px}.nf-row3 .nf-f{grid-template-columns:minmax(0,1fr);gap:2px;align-items:start}.nf-row3 .nf-f input,.nf-row3 .nf-f select{max-width:100%}@media(max-width:760px){.nf-row3{grid-template-columns:minmax(0,1fr)}}</style>
-        <div class="nf-row3">
+        <style>.nf-row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 18px}.nf-row3 .nf-f{grid-template-columns:minmax(0,1fr);gap:2px;align-items:start}.nf-row3 .nf-f input,.nf-row3 .nf-f select{max-width:100%}.nf-row4{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:1000px){.nf-row4{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:760px){.nf-row3,.nf-row4{grid-template-columns:minmax(0,1fr)}}</style>
+        <div class="nf-row3 nf-row4">
           <label class="nf-f"><span>رقم القرار *</span><input type="text" name="order_code" required maxlength="60" placeholder="رقم القرار" value="{{ pf.order_code }}"></label>
           <label class="nf-f"><span>نوع القرار *</span><select name="kind" required>{% for item in kinds %}<option value="{{ item.id }}"{% if item.id == pf.kind_id %} selected{% endif %}>{{ item.help_name }}</option>{% endfor %}</select></label>
+          <label class="nf-f"><span>تصنيف القرار</span><select name="classification"><option value="">غير محدد</option>{% for v, n in classification_choices %}<option value="{{ v }}"{% if pf.classification == v or not pf.classification and not pf.posted and not edit_obj and v == classification_default %} selected{% endif %}>{{ n }}</option>{% endfor %}{% if pf.kind_extra %}<option value="{{ pf.kind_extra.0 }}" selected>{{ pf.kind_extra.1 }}</option>{% endif %}</select></label>
           <label class="nf-f"><span>درجة السرية</span><select name="confidentiality_id">{% for c in conf_levels %}<option value="{{ c.id }}"{% if c.id == pf.conf_id %} selected{% elif not pf.conf_id and c.rank == 1 and not c.overrides_hierarchy %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>
         </div>
         <div class="nf-row3">

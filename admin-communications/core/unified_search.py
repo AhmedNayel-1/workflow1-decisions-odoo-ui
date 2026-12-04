@@ -243,8 +243,8 @@ def _export_rows(scope, p, user):
             rows.append((o.id_help.help_name if o.id_help else "", o.order_code,
                          o.order_date.strftime("%Y-%m-%d") if o.order_date else "",
                          o.do_order_from_date.strftime("%Y-%m-%d") if o.do_order_from_date else "",
-                         people, o.order_note_1 or ""))
-        return ["النوع", "الكود", "تاريخ القرار", "ساري من", "المنفذ عليهم", "ملاحظات"], rows
+                         people, o.order_note_1 or "", o.classification_label))
+        return ["النوع", "الكود", "تاريخ القرار", "ساري من", "المنفذ عليهم", "ملاحظات", "تصنيف القرار"], rows
     rows = [(e.empname, e.id, e.jobname or "", e.mgal or "", e.drga or "") for e in _cap(_employees(p), EXPORT_CAP)]
     return ["الاسم", "رقم العامل", "الوظيفة", "المجال", "الدرجة"], rows
 

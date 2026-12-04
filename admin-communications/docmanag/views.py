@@ -2,6 +2,7 @@ from django.contrib.auth import get_user_model
 User = get_user_model()
 from django.db.models.query_utils import select_related_descend
 #from .models import HellpAll, VSearch, emp_resevers ,OrdersPost,OrderDetails,EmpReservers,AllAllData,EmpData,Alldataforuser,uploadfile,uploadfile_record,Empqrarat,NotReseved,CountUsersNotReseved,Employee,QararKinds,DocumentEmployee, DocumentHRStaff,HrTabtadrgOnetadrgView
+from . import classification
 from .models import (
     HellpAll, VSearch, emp_resevers, OrdersPost, OrderDetails, EmpReservers, 
     AllAllData, EmpData, Alldataforuser, uploadfile, uploadfile_record, 
@@ -203,6 +204,9 @@ def my_view(request, id):
         _fx = (instance.numbering_kind or 1, instance.numbering_year or (instance.order_date.year if instance.order_date else None))
         new_ny, new_nk, new_conf, ne = _numbering_checks(request.POST, new_code, request.POST.get('order_date', ''), exclude_id=instance.id, fixed=_fx)
         errors.extend(ne)
+        new_cls, _cls_ok = classification.parse(request.POST.get('classification'), instance.order_kind_id)
+        if not _cls_ok:
+            errors.append('تصنيف القرار غير صحيح.')
         if not errors:
             changes = []
             received = {uid for uid, r in old_res.items() if r.done == 1}
@@ -230,6 +234,8 @@ def my_view(request, id):
                 instance.order_date = new_date
                 instance.do_order_from_date = new_from
                 instance.id_help = new_kind
+                chg("تصنيف القرار", classification.label(instance), new_cls.OrderkindName if new_cls else "")
+                instance.order_kind = new_cls
                 chg("درجة السرية", instance.confidentiality.name if instance.confidentiality_id else "", new_conf.name if new_conf else "")
                 instance.numbering_year = new_ny
                 instance.numbering_kind = new_nk
@@ -328,6 +334,8 @@ def my_view(request, id):
           "order_date": _fmt_date(instance.order_date), "from_date": _fmt_date(instance.do_order_from_date),
           "numbering_label": __import__("docmanag.numbering", fromlist=["label"]).label(instance.numbering_year or (instance.order_date.year if instance.order_date else None), instance.numbering_kind or 1),
           "conf_id": instance.confidentiality_id,
+          "classification": instance.order_kind_id,
+          "kind_extra": ((instance.order_kind_id, instance.order_kind.OrderkindName) if instance.order_kind_id and instance.order_kind.OrderkindName not in classification.NAMES else None),
           "note": instance.order_note_1 or "", "emp_ids": emp_ids, "res_ids": list(old_res),
           "eff": [bool(getattr(instance, f)) for f, _p, _l in EFFECT_FIELDS],
           "files": list(uploadfile.objects.filter(order_id=id, is_hidden=False)),
@@ -571,12 +579,16 @@ def EventCreateView_new(request, id):
         _code_i = int(order_code) if order_code.isdigit() else None
         c_ny, c_nk, c_conf, ne = _numbering_checks(request.POST, _code_i, order_date)
         errors.extend(ne)
+        c_cls, _cls_ok = classification.parse(request.POST.get('classification'))
+        if not _cls_ok:
+            errors.append('تصنيف القرار غير صحيح.')
     if request.method == 'POST' and errors:
         P = request.POST
         pf = {"order_code": P.get('order_code', ''), "kind_id": int(P['kind']) if str(P.get('kind', '')).isdigit() else None,
               "order_date": P.get('order_date', ''), "from_date": P.get('do_order_from_date', ''),
               "note": P.get('order_note_1', ''),
               "conf_id": int(P['confidentiality_id']) if str(P.get('confidentiality_id', '')).isdigit() else None,
+              "classification": int(P['classification']) if str(P.get('classification', '')).isdigit() else None, "posted": True,
               "emp_ids": [int(x) for x in P.getlist('emp_in') if str(x).isdigit()],
               "res_ids": [int(x) for x in P.getlist('resevers') if str(x).isdigit()],
               "eff": [P.get(k) == 'True' for k in ('customSwitch', 'customSwitch1', 'customSwitch2', 'customSwitch3', 'customSwitch4', 'customSwitch5')],
@@ -627,6 +639,7 @@ def EventCreateView_new(request, id):
             numbering_kind=c_nk,
             confidentiality=c_conf,
             created_by_id=request.user.id,
+            order_kind=c_cls,
         )
 
         if customSwitch == "True":

@@ -240,6 +240,11 @@ class OrdersPost(models.Model):
     created_by_id = models.IntegerField(blank=True, null=True)
     #myfiles = models.ForeignKey(HellpAll, db_column='Id_Help',on_delete=models.CASCADE, blank=True, null=True)
 
+    @property
+    def classification_label(self):
+        from .classification import label
+        return label(self)
+
     class Meta:
         managed = False
         db_table = 'orders_post'

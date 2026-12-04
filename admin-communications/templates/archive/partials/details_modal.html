@@ -231,7 +231,7 @@
                         </div>
                         <div class="col-6 col-md-3"><div class="meta">
                             <div class="text-secondary small">النوع:</div>
-                            <div class="fw-bold text-success">{{master.id_help.help_name}}</div></div>
+                            <div class="fw-bold text-success">{{master.id_help.help_name}}</div>{% if master.order_kind_id %}<div class="small text-secondary">التصنيف: <b>{{ master.classification_label }}</b></div>{% endif %}</div>
                         </div>
                         <div class="col-6 col-md-3"><div class="meta">
                             <div class="text-secondary small">تاريخ الإصدار:</div>
@@ -352,7 +352,7 @@
                                                         </div>
                                                         <div class="col-6 col-md-3">
                                                             <div class="text-secondary small">النوع:</div>
-                                                            <div class="fw-bold text-success">{{master.id_help.help_name}}</div>
+                                                            <div class="fw-bold text-success">{{master.id_help.help_name}}</div>{% if master.order_kind_id %}<div class="small text-secondary">التصنيف: <b>{{ master.classification_label }}</b></div>{% endif %}
                                                         </div>
                                                         <div class="col-6 col-md-3">
                                                             <div class="text-secondary small">تاريخ الإصدار:</div>
