@@ -4,6 +4,7 @@ from core import unified_search as _us
 from django.conf.urls.static import static
 from django.conf import settings
 app_name= 'docmanag'
+from .files import archive_file
 urlpatterns = [                                              
     
     path('test', home, name='test'),
@@ -51,10 +52,10 @@ urlpatterns = [
 
 
 
+    path('file/<int:pk>/', archive_file, name='archive_file'),
     path('date_calc/', date_calc, name='date_calc')
     
 ]
 
-urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
 

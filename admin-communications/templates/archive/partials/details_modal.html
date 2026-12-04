@@ -407,7 +407,7 @@
             <!-- الصورة الرئيسية -->
             {% for i in firstfile %}
             <div class="image-container">
-                <img src="{{ i.files.url }}" 
+                <img src="{% url 'docmanag:archive_file' i.id %}" 
                      class="product-image printable-image" 
                      alt="صورة القرار">
             </div>
@@ -420,12 +420,12 @@
             {% if firstfile %}<div class="product-image-thumbs mt-2">
                 {% for i in firstfile %}
                 <div class="product-image-thumb active">
-                    <img src="{{ i.files.url }}" alt="صورة مصغرة">
+                    <img src="{% url 'docmanag:archive_file' i.id %}" alt="صورة مصغرة">
                 </div>
                 {% endfor %}  
                 {% for i in uploadfiles %}  
                 <div class="product-image-thumb">
-                    <img src="{{ i.files.url }}" alt="صورة مصغرة">
+                    <img src="{% url 'docmanag:archive_file' i.id %}" alt="صورة مصغرة">
                 </div>
                 {% endfor %}
             </div>{% endif %}

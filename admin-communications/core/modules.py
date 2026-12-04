@@ -7,7 +7,7 @@ from django.shortcuts import redirect
 from .app_registry import APPS
 
 # مسارات مشتركة لا تتبع تطبيقاً (الدخول وإدارة الحسابات وشاشة التطبيقات والملفات الثابتة).
-EXEMPT_PREFIXES = ("/accounts/", "/apps/", "/static/", "/media/", "/django-admin/")
+EXEMPT_PREFIXES = ("/accounts/", "/apps/", "/static/", "/django-admin/")
 
 
 def all_keys():

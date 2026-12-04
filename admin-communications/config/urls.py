@@ -30,13 +30,7 @@ urlpatterns = [
     path("archive/api/v1/", include("api.urls")),
 ]
 
-# خدمة ملفات media المرفوعة (خطة Render المجانية: static() لا يعمل مع DEBUG=False)
-from django.urls import re_path
-from django.views.static import serve as media_serve
-
-urlpatterns += [
-    re_path(r"^media/(?P<path>.*)$", media_serve, {"document_root": settings.MEDIA_ROOT}),
-]
+# ملاحظة: لا يوجد مسار عام لـ /media/. مرفقات القرارات تُقدَّم عبر /archive/file/<id>/ بعد التحقق من الدخول والصلاحية.
 
 if settings.DEBUG:
     urlpatterns += static(settings.STATIC_URL, document_root=settings.BASE_DIR / "static")
