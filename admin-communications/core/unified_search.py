@@ -37,7 +37,9 @@ SCOPE_KEYS = {k for k, _ in SCOPES}
 FILTER_KEYS = (
     "status", "transaction_type", "org_unit", "sector", "confidentiality", "doc_type", "source",
     "date_from", "date_to", "order_code", "order_year", "kind", "emp",
+    "efect_tarkea", "efect_tqarer", "efect_alwat", "eskat_moda", "order_kind", "order_day", "date_range",
 )
+FLAG_KEYS = ("efect_tarkea", "efect_tqarer", "efect_alwat", "eskat_moda")
 SUBJECT_ONLY = ("status", "transaction_type", "org_unit")
 EXPORT_CAP = 5000
 ALL_PREVIEW = 5
@@ -157,6 +159,29 @@ def _decisions(p):
         qs = qs.filter(order_date__gte=d1)
     if d2:
         qs = qs.filter(order_date__lte=d2)
+    for k in FLAG_KEYS:
+        if p[k] in ("1", "0"):
+            qs = qs.filter(**{k: p[k] == "1"})
+    if _digits(p["order_kind"]):
+        qs = qs.filter(order_kind_id=int(p["order_kind"]))
+    d = _date(p["order_day"])
+    if d:
+        qs = qs.filter(order_date__date=d)
+    r = p["date_range"]
+    if r in ("today", "yesterday", "week", "month", "year"):
+        from datetime import timedelta
+        from django.utils import timezone
+        now = timezone.now()
+        if r == "today":
+            qs = qs.filter(order_date__date=now.date())
+        elif r == "yesterday":
+            qs = qs.filter(order_date__date=(now - timedelta(days=1)).date())
+        elif r == "week":
+            qs = qs.filter(order_date__gte=now - timedelta(days=7), order_date__lt=now + timedelta(days=1))
+        elif r == "month":
+            qs = qs.filter(order_date__year=now.year, order_date__month=now.month)
+        else:
+            qs = qs.filter(order_date__year=now.year)
     return qs
 
 
@@ -310,6 +335,9 @@ def unified_search(request):
     ctx["confidentialities"] = ConfidentialityLevel.objects.all()
     ctx["status_choices"] = Subject.Status.choices
     ctx["decision_kinds"] = QararKinds.objects.all()
+    from docmanag.models import Orderkind
+    ctx["order_kinds"] = Orderkind.objects.all()
+    ctx["date_ranges"] = (("today", "اليوم"), ("yesterday", "أمس"), ("week", "آخر 7 أيام"), ("month", "هذا الشهر"), ("year", "هذه السنة"))
     return render(request, "core/unified_search.html", ctx)
 
 
@@ -334,4 +362,25 @@ def old_empfilter(request):
     params = {"scope": "decisions"}
     if emp:
         params["emp"] = emp
+    return redirect("/search/?" + urlencode(params))
+
+
+@login_required
+def old_datafilter(request):
+    """/archive/datafilter -> unified search, decisions scope, same filters."""
+    g = request.GET
+    params = {"scope": "decisions"}
+    def put(dst, src):
+        v = (g.get(src) or "").strip()
+        if v:
+            params[dst] = v
+    put("order_code", "order_code"); put("order_year", "year")
+    put("order_kind", "order_kind"); put("date_from", "start_date"); put("date_to", "end_date")
+    put("order_day", "reserved_date"); put("date_range", "date_range")
+    for k in FLAG_KEYS:
+        v = (g.get(k) or "").strip().lower()
+        if v in ("2", "true", "on", "1"):
+            params[k] = "1"
+        elif v in ("3", "false", "0"):
+            params[k] = "0"
     return redirect("/search/?" + urlencode(params))

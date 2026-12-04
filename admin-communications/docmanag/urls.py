@@ -25,7 +25,7 @@ urlpatterns = [
 
 
 
-    path('datafilter', data_filter, name='data_filter'),
+    path('datafilter', _us.old_datafilter, name='data_filter'),
     path('empfilter', _us.old_empfilter, name='empfilter'),
 
     path('done/<int:id>/', done, name='done'),

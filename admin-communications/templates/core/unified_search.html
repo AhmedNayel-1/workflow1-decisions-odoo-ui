@@ -48,6 +48,13 @@
         <label class="fld"><span>سنة القرار</span><input class="in sm" name="order_year" value="{{ p.order_year }}" placeholder="2025" inputmode="numeric"></label>
         <label class="fld"><span>نوع القرار</span><select class="in sm" name="kind"><option value="">الكل</option>{% for k in decision_kinds %}<option value="{{ k.help_name }}" {% if p.kind == k.help_name %}selected{% endif %}>{{ k.help_name }}</option>{% endfor %}</select></label>
         <label class="fld"><span>المنفذ عليه (اسم أو رقم)</span><input class="in sm" name="emp" value="{{ p.emp }}" placeholder="اسم الموظف أو رقمه"></label>
+        <label class="fld"><span>ترقية</span><select class="in sm" name="efect_tarkea"><option value="">الكل</option><option value="1" {% if p.efect_tarkea == '1' %}selected{% endif %}>نعم</option><option value="0" {% if p.efect_tarkea == '0' %}selected{% endif %}>لا</option></select></label>
+        <label class="fld"><span>تقارير</span><select class="in sm" name="efect_tqarer"><option value="">الكل</option><option value="1" {% if p.efect_tqarer == '1' %}selected{% endif %}>نعم</option><option value="0" {% if p.efect_tqarer == '0' %}selected{% endif %}>لا</option></select></label>
+        <label class="fld"><span>علاوات</span><select class="in sm" name="efect_alwat"><option value="">الكل</option><option value="1" {% if p.efect_alwat == '1' %}selected{% endif %}>نعم</option><option value="0" {% if p.efect_alwat == '0' %}selected{% endif %}>لا</option></select></label>
+        <label class="fld"><span>إسقاط مدد</span><select class="in sm" name="eskat_moda"><option value="">الكل</option><option value="1" {% if p.eskat_moda == '1' %}selected{% endif %}>نعم</option><option value="0" {% if p.eskat_moda == '0' %}selected{% endif %}>لا</option></select></label>
+        <label class="fld"><span>تصنيف القرار</span><select class="in sm" name="order_kind"><option value="">الكل</option>{% for k in order_kinds %}<option value="{{ k.id }}" {% if p.order_kind == k.id|stringformat:'s' %}selected{% endif %}>{{ k.OrderkindName }}</option>{% endfor %}</select></label>
+        <label class="fld"><span>تاريخ القرار (يوم محدد)</span><input class="in sm" type="date" name="order_day" value="{{ p.order_day }}"></label>
+        <label class="fld"><span>خلال فترة</span><select class="in sm" name="date_range"><option value="">الكل</option>{% for v, l in date_ranges %}<option value="{{ v }}" {% if p.date_range == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
       {% endif %}
       {% if scope != 'employees' %}
         <label class="fld"><span>من تاريخ</span><input class="in sm" type="date" name="date_from" value="{{ p.date_from }}"></label>
