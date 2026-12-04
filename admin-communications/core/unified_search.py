@@ -324,3 +324,14 @@ def _redirect(scope):
 old_archive_search = _redirect("all")
 old_lookups_search = _redirect("employees")
 old_orders_page = _redirect("decisions")
+
+
+@login_required
+def old_empfilter(request):
+    """/archive/empfilter -> unified search, decisions scope, employee filter."""
+    g = request.GET
+    emp = (g.get("emptid") or g.get("emp_name") or "").strip()
+    params = {"scope": "decisions"}
+    if emp:
+        params["emp"] = emp
+    return redirect("/search/?" + urlencode(params))

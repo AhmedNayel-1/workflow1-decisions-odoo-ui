@@ -1,498 +1,139 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl" data-theme="light">
-<head>
-    <meta charset="utf-8">
-    <title>لوحة تحكم شئون العاملين | نظام الميزانية الذكي</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-
-    <!-- Bootstrap 5 RTL -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
-    <!-- Font Awesome 6 -->
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
-    <!-- Cairo Font -->
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
-
-    <style>
-        :root {
-            --primary-blue: #1e3a8a;
-            --accent-blue: #3b82f6;
-            --success-green: #059669;
-            --danger-red: #dc2626;
-            --bg-body: #f1f5f9;
-            --card-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-        }
-
-        [data-theme="dark"] {
-            --bg-body: #0f172a;
-            --primary-blue: #3b82f6;
-            color: #f8fafc;
-        }
-
-        body {
-            font-family: 'Cairo', sans-serif;
-            background-color: var(--bg-body);
-            transition: background-color 0.3s ease;
-            padding-bottom: 3rem;
-        }
-
-        /* Navbar & Filters */
-        .smart-nav {
-            background: rgba(255, 255, 255, 0.8);
-            backdrop-filter: blur(12px);
-            border-bottom: 1px solid rgba(0,0,0,0.05);
-            padding: 0.75rem 1.5rem;
-            position: sticky;
-            top: 0;
-            z-index: 1000;
-        }
-        [data-theme="dark"] .smart-nav { background: rgba(30, 41, 59, 0.8); border-color: rgba(255,255,255,0.1); }
-
-        /* Stats Cards */
-        .stat-card {
-            background: white;
-            border-radius: 20px;
-            padding: 1.5rem;
-            border: none;
-            box-shadow: var(--card-shadow);
-            transition: transform 0.3s ease;
-            text-align: center;
-        }
-        [data-theme="dark"] .stat-card { background: #1e293b; color: #f8fafc; }
-        .stat-card:hover { transform: translateY(-5px); }
-        .stat-number { font-size: 2.5rem; font-weight: 900; line-height: 1.2; margin-bottom: 0.25rem; }
-        .stat-label { font-size: 0.9rem; font-weight: 700; color: #64748b; }
-
-        /* Table Components */
-        .dashboard-card {
-            background: white;
-            border-radius: 20px;
-            border: none;
-            box-shadow: var(--card-shadow);
-            overflow: hidden;
-            height: 100%;
-            display: flex;
-            flex-direction: column;
-        }
-        [data-theme="dark"] .dashboard-card { background: #1e293b; color: #f8fafc; }
-        
-        .card-header-gradient {
-            padding: 1rem;
-            font-weight: 800;
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 15px;
-        }
-        .bg-pos { background: linear-gradient(135deg, #10b981, #059669); }
-        .bg-neg { background: linear-gradient(135deg, #ef4444, #b91c1c); }
-        .bg-neu { background: linear-gradient(135deg, #64748b, #334155); }
-        .bg-info-custom { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
-        .bg-warn { background: linear-gradient(135deg, #f59e0b, #d97706); }
-
-        /* Local Search Style */
-        .local-search-wrapper {
-            position: relative;
-            flex-grow: 1;
-            max-width: 180px;
-        }
-        .local-search-input {
-            width: 100%;
-            background: rgba(255,255,255,0.15);
-            border: 1px solid rgba(255,255,255,0.2);
-            border-radius: 8px;
-            padding: 4px 30px 4px 10px;
-            color: white;
-            font-size: 0.75rem;
-            font-weight: 600;
-            outline: none;
-            transition: all 0.2s;
-        }
-        .local-search-input::placeholder { color: rgba(255,255,255,0.7); }
-        .local-search-input:focus { background: rgba(255,255,255,0.25); border-color: rgba(255,255,255,0.4); }
-        .local-search-icon {
-            position: absolute;
-            right: 10px;
-            top: 50%;
-            transform: translateY(-50%);
-            font-size: 0.7rem;
-            color: rgba(255,255,255,0.7);
-        }
-
-        .table-container {
-            max-height: 450px;
-            overflow-y: auto;
-            flex-grow: 1;
-        }
-        .table { margin-bottom: 0; font-size: 0.85rem; }
-        .table thead th {
-            position: sticky;
-            top: 0;
-            background: #f8fafc;
-            z-index: 10;
-            border-bottom: 2px solid #e2e8f0;
-            padding: 1rem 0.5rem;
-            font-weight: 800;
-        }
-        [data-theme="dark"] .table thead th { background: #334155; color: #cbd5e1; border-color: #475569; }
-        [data-theme="dark"] .table td { border-color: #334155; }
-
-        /* Filters Styling */
-        .filter-control {
-            border-radius: 12px;
-            border: 1px solid #e2e8f0;
-            padding: 0.4rem 1rem;
-            font-size: 0.85rem;
-            font-weight: 600;
-            background: #f8fafc;
-            outline: none;
-        }
-        [data-theme="dark"] .filter-control { background: #334155; border-color: #475569; color: white; }
-
-        .btn-primary-smart {
-            background-color: var(--accent-blue);
-            color: white;
-            border: none;
-            border-radius: 12px;
-            padding: 0.4rem 1.5rem;
-            font-weight: 700;
-            transition: all 0.2s;
-        }
-        .btn-primary-smart:hover { background-color: #2563eb; transform: scale(1.02); }
-
-        ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
-    </style>
-</head>
-
-<body>
-{% include "archive/includes/topbar_standalone.html" %}
-
-<!-- NAVIGATION & FILTERS -->
-<nav class="smart-nav mb-4 shadow-sm">
-    <div class="container-fluid d-flex flex-column flex-lg-row align-items-center justify-content-between gap-3">
-        <div class="d-flex align-items-center gap-3">
-            <div class="bg-primary text-white p-2 rounded-3 shadow-sm">
-                <i class="fa-solid fa-house-laptop fa-lg"></i>
-            </div>
-            <div>
-                <h5 class="mb-0 fw-black text-primary">لوحة تحكم شئون العاملين</h5>
-                <span class="text-muted small fw-bold uppercase">الإدارة الذكية للميزانية العددية</span>
-            </div>
-        </div>
-
-        <form method="get" class="d-flex gap-2 flex-wrap justify-content-center align-items-center">
-            <input type="month" name="month" value="{{ selected_month }}" class="filter-control shadow-sm" title="شهر التقرير">
+{% extends "archive/layouts/base.html" %}
+{% block title %}لوحة الحركات{% endblock %}
+{% block body_class %} sidebar-mini sidebar-collapse  {% endblock body_class %}
+{% block stylesheets %}
+<style>.arch{max-width:1280px;margin-inline:auto}.hd-form .in{width:auto;min-width:150px}.hd-card .toolbar .in{width:200px}.hd-card .toolbar{gap:8px}.hd-form{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.hd-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:14px}.hd-stat{background:var(--surface,#fff);border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:14px;text-align:center}.hd-stat .n{font-size:26px;font-weight:700}.hd-stat .l{color:var(--muted,#6b7280);font-size:13px}.hd-stat.neg .n{color:#b42318}.hd-stat.pos .n{color:#067647}.hd-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:14px}.hd-grid2{display:grid;grid-template-columns:5fr 7fr;gap:14px}.hd-scroll{max-height:420px;overflow:auto}.hd-card{margin-bottom:0}.hd-impact td,.hd-impact th{text-align:center}.arch .xs{font-size:12px}@media(max-width:1100px){.hd-grid,.hd-grid2{grid-template-columns:1fr}}</style>
+{% endblock stylesheets %}
+{% block content %}
+<div data-no-pg class="arch" dir="rtl">
+<div class="page-h od-list-heading"><div><h2>لوحة الحركات</h2><p>متابعة قرارات شئون العاملين وتأثيرها على الميزانية العددية.</p></div></div>
+<section class="panel od-list-view" style="margin-bottom:14px"><div class="toolbar"><form method="get" class="hd-form">
+            <input type="month" name="month" value="{{ selected_month }}" class="in sm" title="شهر التقرير">
             
-            <select name="mgal" class="filter-control shadow-sm">
+            <select name="mgal" class="in sm">
                 <option value="">كل المجالات</option>
                 {% for mgal in mgals %}
                     <option value="{{ mgal }}" {% if selected_mgal == mgal %}selected{% endif %}>{{ mgal }}</option>
                 {% endfor %}
             </select>
     
-            <select name="drga" class="filter-control shadow-sm">
+            <select name="drga" class="in sm">
                 <option value="">كل الدرجات</option>
                 {% for drga in drgas %}
                     <option value="{{ drga }}" {% if selected_drga == drga %}selected{% endif %}>{{ drga }}</option>
                 {% endfor %}
             </select>
 
-            <select name="sector" class="filter-control shadow-sm">
+            <select name="sector" class="in sm">
                 <option value="">كل القطاعات</option>
                 {% for sector in sectors %}
                     <option value="{{ sector }}" {% if selected_sector == sector %}selected{% endif %}>{{ sector }}</option>
                 {% endfor %}
             </select>
     
-            <button type="submit" class="btn-primary-smart">
-                <i class="fa-solid fa-arrows-rotate me-1"></i> تحديث العرض
+            <button type="submit" class="btn sm primary">
+                تحديث العرض
             </button>
-        </form>
-
-        <button class="btn btn-outline-secondary btn-sm rounded-circle px-2" onclick="toggleTheme()" title="تغيير المظهر">
-            <i class="fa-solid fa-moon"></i>
-        </button>
-    </div>
-</nav>
-
-<div class="container-fluid px-4">
-
-    <!-- TOP STATS CARDS -->
-    <div class="row g-4 mb-4">
-        <div class="col-md-3">
-            <div class="stat-card">
-                <div class="stat-number text-primary">{{ total }}</div>
-                <div class="stat-label">إجمالي الموظفين (القطاع)</div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="stat-card">
-                <div class="stat-number text-success">{{ active }}</div>
-                <div class="stat-label">القوة الفعلية (بالخدمة)</div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="stat-card">
-                <div class="stat-number text-danger">{{ on_leave }}</div>
-                <div class="stat-label">إجازات بدون مرتب</div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="stat-card border-bottom border-4 {% if net < 0 %}border-danger{% else %}border-success{% endif %}">
-                <div class="stat-number {% if net < 0 %}text-danger{% else %}text-success{% endif %}">{{ net }}</div>
-                <div class="stat-label">صافي الميزانية العددية</div>
-            </div>
-        </div>
-    </div>
-
-    <!-- MAIN ACTION TABLES (IMPACT) -->
-    <div class="row g-4 mb-4">
-        <!-- POSITIVE ORDERS -->
-        <div class="col-xl-4">
-            <div class="dashboard-card">
-                <div class="card-header-gradient bg-pos">
-                    <span class="d-flex align-items-center"><i class="fa-solid fa-circle-plus me-2"></i> زيادات</span>
-                    <div class="local-search-wrapper">
-                        <i class="fa-solid fa-magnifying-glass local-search-icon"></i>
-                        <input type="text" class="local-search-input" placeholder="بحث بالاسم أو الكود..." onkeyup="filterTable(this, 'pos-tbody')">
-                    </div>
-                    <span class="badge bg-white text-success rounded-pill px-2">{{ positive_orders.count }}</span>
-                </div>
-                <div class="table-container">
-                    <table class="table table-hover align-middle">
-                        <thead>
-                            <tr>
-                                <th>بيانات الموظف</th>
-                                <th>نوع القرار</th>
-                                <th>المسئول</th>
-                            </tr>
-                        </thead>
-                        <tbody id="pos-tbody">
+        </form></div></section>
+<div class="hd-stats"><div class="hd-stat "><div class="n">{{ total }}</div><div class="l">إجمالي الموظفين (القطاع)</div></div><div class="hd-stat "><div class="n">{{ active }}</div><div class="l">القوة الفعلية (بالخدمة)</div></div><div class="hd-stat "><div class="n">{{ on_leave }}</div><div class="l">إجازات بدون مرتب</div></div><div class="hd-stat {% if net < 0 %}neg{% else %}pos{% endif %}"><div class="n">{{ net }}</div><div class="l">صافي الميزانية العددية</div></div></div>
+<div class="hd-grid">
+<section class="panel od-list-view hd-card">
+  <div class="toolbar"><b>زيادات</b><span class="pill ok nodot">{{ positive_orders.count }}</span><span class="spacer"></span><input type="text" class="in sm" placeholder="بحث بالاسم أو الكود..." onkeyup="filterTable(this, 'pos-tbody')"></div>
+  <div class="tbl-wrap hd-scroll"><table class="tbl"><thead><tr><th>بيانات الموظف</th><th>نوع القرار</th><th>المسئول</th></tr></thead>
+  <tbody id="pos-tbody">
                             {% for ne in positive_orders %}
                             <tr>
                                 <td>
-                                    <div class="fw-bold">{{ ne.emp_name }}</div>
-                                    <div class="text-muted x-small">كود: {{ ne.emptid }} | {{ ne.num_mgal_text }}</div>
+                                    <div class="b">{{ ne.emp_name }}</div>
+                                    <div class="muted xs">كود: {{ ne.emptid }} | {{ ne.num_mgal_text }}</div>
                                 </td>
-                                <td><span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">{{ ne.help_name }}</span></td>
-                                <td class="small">{{ ne.responsible_user_name|default:"-" }}</td>
+                                <td><span class="pill ok nodot">{{ ne.help_name }}</span></td>
+                                <td class="sm">{{ ne.responsible_user_name|default:"-" }}</td>
                             </tr>
                             {% empty %}
-                            <tr><td colspan="3" class="text-center py-5 text-muted italic">لا توجد بيانات لهذا الشهر</td></tr>
+                            <tr><td colspan="3" class="ol-empty">لا توجد بيانات لهذا الشهر</td></tr>
                             {% endfor %}
                         </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
-        <!-- NEGATIVE ORDERS -->
-        <div class="col-xl-4">
-            <div class="dashboard-card">
-                <div class="card-header-gradient bg-neg">
-                    <span class="d-flex align-items-center"><i class="fa-solid fa-circle-minus me-2"></i> نقص</span>
-                    <div class="local-search-wrapper">
-                        <i class="fa-solid fa-magnifying-glass local-search-icon"></i>
-                        <input type="text" class="local-search-input" placeholder="بحث..." onkeyup="filterTable(this, 'neg-tbody')">
-                    </div>
-                    <span class="badge bg-white text-danger rounded-pill px-2">{{ negative_orders.count }}</span>
-                </div>
-                <div class="table-container">
-                    <table class="table table-hover align-middle">
-                        <thead>
-                            <tr>
-                                <th>بيانات الموظف</th>
-                                <th>نوع القرار</th>
-                                <th>المسئول</th>
-                            </tr>
-                        </thead>
-                        <tbody id="neg-tbody">
+  </table></div></section><section class="panel od-list-view hd-card">
+  <div class="toolbar"><b>نقص</b><span class="pill bad nodot">{{ negative_orders.count }}</span><span class="spacer"></span><input type="text" class="in sm" placeholder="بحث..." onkeyup="filterTable(this, 'neg-tbody')"></div>
+  <div class="tbl-wrap hd-scroll"><table class="tbl"><thead><tr><th>بيانات الموظف</th><th>نوع القرار</th><th>المسئول</th></tr></thead>
+  <tbody id="neg-tbody">
                             {% for ne in negative_orders %}
                             <tr>
                                 <td>
-                                    <div class="fw-bold">{{ ne.emp_name }}</div>
-                                    <div class="text-muted x-small">كود: {{ ne.emptid }}</div>
+                                    <div class="b">{{ ne.emp_name }}</div>
+                                    <div class="muted xs">كود: {{ ne.emptid }}</div>
                                 </td>
-                                <td><span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25">{{ ne.help_name }}</span></td>
-                                <td class="small">{{ ne.responsible_user_name|default:"-" }}</td>
+                                <td><span class="pill bad nodot">{{ ne.help_name }}</span></td>
+                                <td class="sm">{{ ne.responsible_user_name|default:"-" }}</td>
                             </tr>
                             {% empty %}
-                            <tr><td colspan="3" class="text-center py-5 text-muted italic">لا توجد بيانات لهذا الشهر</td></tr>
+                            <tr><td colspan="3" class="ol-empty">لا توجد بيانات لهذا الشهر</td></tr>
                             {% endfor %}
                         </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
-        <!-- NEUTRAL ORDERS -->
-        <div class="col-xl-4">
-            <div class="dashboard-card">
-                <div class="card-header-gradient bg-neu">
-                    <span class="d-flex align-items-center"><i class="fa-solid fa-circle-info me-2"></i> محايدة</span>
-                    <div class="local-search-wrapper">
-                        <i class="fa-solid fa-magnifying-glass local-search-icon"></i>
-                        <input type="text" class="local-search-input" placeholder="بحث..." onkeyup="filterTable(this, 'neu-tbody')">
-                    </div>
-                    <span class="badge bg-white text-secondary rounded-pill px-2">{{ neutral_orders.count }}</span>
-                </div>
-                <div class="table-container">
-                    <table class="table table-hover align-middle">
-                        <thead>
-                            <tr>
-                                <th>بيانات الموظف</th>
-                                <th>نوع القرار</th>
-                                <th>المسئول</th>
-                            </tr>
-                        </thead>
-                        <tbody id="neu-tbody">
+  </table></div></section><section class="panel od-list-view hd-card">
+  <div class="toolbar"><b>محايدة</b><span class="pill nodot">{{ neutral_orders.count }}</span><span class="spacer"></span><input type="text" class="in sm" placeholder="بحث..." onkeyup="filterTable(this, 'neu-tbody')"></div>
+  <div class="tbl-wrap hd-scroll"><table class="tbl"><thead><tr><th>بيانات الموظف</th><th>نوع القرار</th><th>المسئول</th></tr></thead>
+  <tbody id="neu-tbody">
                             {% for ne in neutral_orders %}
                             <tr>
                                 <td>
-                                    <div class="fw-bold">{{ ne.emp_name }}</div>
-                                    <div class="text-muted x-small">كود: {{ ne.emptid }}</div>
+                                    <div class="b">{{ ne.emp_name }}</div>
+                                    <div class="muted xs">كود: {{ ne.emptid }}</div>
                                 </td>
-                                <td><span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25">{{ ne.help_name }}</span></td>
-                                <td class="small">{{ ne.responsible_user_name|default:"-" }}</td>
+                                <td><span class="pill nodot">{{ ne.help_name }}</span></td>
+                                <td class="sm">{{ ne.responsible_user_name|default:"-" }}</td>
                             </tr>
                             {% empty %}
-                            <tr><td colspan="3" class="text-center py-5 text-muted italic">لا توجد بيانات لهذا الشهر</td></tr>
+                            <tr><td colspan="3" class="ol-empty">لا توجد بيانات لهذا الشهر</td></tr>
                             {% endfor %}
                         </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- MONTHLY IMPACT SUMMARY -->
-    <div class="row g-4 mb-4">
-        <div class="col-12">
-            <div class="dashboard-card p-4 border-top border-5 border-info">
-                <div class="d-flex align-items-center mb-3 gap-2">
-                    <div class="bg-info text-white p-2 rounded-3"><i class="fa-solid fa-chart-line"></i></div>
-                    <h5 class="mb-0 fw-bold">تحليل تأثيرات الحركة الشهرية للقرارات المنفذة</h5>
-                </div>
-                <div class="table-responsive">
-                    <table class="table table-bordered text-center align-middle shadow-sm">
-                        <thead class="table-dark">
-                            <tr>
-                                <th class="py-3">المؤشر التحليلي</th>
-                                <th>إجمالي القرارات المنفذة</th>
-                                <th class="text-success">تأثير بالزيادة (+1)</th>
-                                <th class="text-danger">تأثير بالنقص (-1)</th>
-                                <th>تأثير محايد (0)</th>
-                                <th class="bg-primary">صافي التأثير النهائي</th>
-                            </tr>
-                        </thead>
-                        <tbody class="fw-bold fs-5">
-                            <tr>
-                                <td class="text-muted">إحصائيات شهر {{ selected_month }}</td>
-                                <td>{{ executed_decisions }}</td>
-                                <td class="text-success">{{ impact_plus }}</td>
-                                <td class="text-danger">{{ impact_minus }}</td>
-                                <td>{{ impact_zero }}</td>
-                                <td class="bg-primary bg-opacity-10 text-primary">{{ impact_net }}</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- BOTTOM SECTION (NON-EXECUTED & LATEST) -->
-    <div class="row g-4">
-        <!-- NON EXECUTED -->
-        <div class="col-xl-5">
-            <div class="dashboard-card">
-                <div class="card-header-gradient bg-warn">
-                    <span class="d-flex align-items-center"><i class="fa-solid fa-hourglass-half me-2"></i> معلق</span>
-                    <div class="local-search-wrapper">
-                        <i class="fa-solid fa-magnifying-glass local-search-icon"></i>
-                        <input type="text" class="local-search-input" placeholder="بحث بالاسم أو الكود..." onkeyup="filterTable(this, 'non-tbody')">
-                    </div>
-                    <span class="badge bg-white text-dark rounded-pill px-2">{{ non_executed.count }}</span>
-                </div>
-                <div class="table-container">
-                    <table class="table table-hover">
-                        <thead>
-                            <tr>
-                                <th>كود العامل</th>
-                                <th>الاسم</th>
-                                <th>المسئول</th>
-                            </tr>
-                        </thead>
-                        <tbody id="non-tbody">
+  </table></div></section>
+</div>
+<div style="margin-bottom:14px"><section class="panel od-list-view hd-card"><div class="toolbar"><b>تحليل تأثيرات الحركة الشهرية للقرارات المنفذة</b></div>
+<div class="tbl-wrap"><table class="tbl hd-impact"><thead><tr><th>المؤشر التحليلي</th><th>إجمالي القرارات المنفذة</th><th>تأثير بالزيادة (+1)</th><th>تأثير بالنقص (-1)</th><th>تأثير محايد (0)</th><th>صافي التأثير النهائي</th></tr></thead>
+<tbody><tr><td class="muted">إحصائيات شهر {{ selected_month }}</td><td>{{ executed_decisions }}</td><td>{{ impact_plus }}</td><td>{{ impact_minus }}</td><td>{{ impact_zero }}</td><td class="b">{{ impact_net }}</td></tr></tbody></table></div></section></div>
+<div class="hd-grid2">
+<section class="panel od-list-view hd-card">
+  <div class="toolbar"><b>معلق</b><span class="pill warn nodot">{{ non_executed.count }}</span><span class="spacer"></span><input type="text" class="in sm" placeholder="بحث بالاسم أو الكود..." onkeyup="filterTable(this, 'non-tbody')"></div>
+  <div class="tbl-wrap hd-scroll"><table class="tbl"><thead><tr><th>كود العامل</th><th>الاسم</th><th>المسئول</th></tr></thead>
+  <tbody id="non-tbody">
                             {% for ne in non_executed %}
                             <tr>
-                                <td class="fw-bold text-primary">{{ ne.emptid }}</td>
-                                <td class="fw-black">{{ ne.emp_name }}</td>
-                                <td class="small">{{ ne.responsible_user_name|default:"-" }}</td>
+                                <td class="b">{{ ne.emptid }}</td>
+                                <td class="b">{{ ne.emp_name }}</td>
+                                <td class="sm">{{ ne.responsible_user_name|default:"-" }}</td>
                             </tr>
                             {% empty %}
-                            <tr><td colspan="3" class="text-center py-5">لا توجد قرارات معلقة حالياً</td></tr>
+                            <tr><td colspan="3" class="ol-empty">لا توجد قرارات معلقة حالياً</td></tr>
                             {% endfor %}
                         </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
-        <!-- LATEST MOVEMENTS -->
-        <div class="col-xl-7">
-            <div class="dashboard-card">
-                <div class="card-header-gradient bg-info-custom">
-                    <span class="d-flex align-items-center"><i class="fa-solid fa-history me-2"></i> أحدث 20 حركة</span>
-                    <div class="local-search-wrapper">
-                        <i class="fa-solid fa-magnifying-glass local-search-icon"></i>
-                        <input type="text" class="local-search-input" placeholder="بحث سريع..." onkeyup="filterTable(this, 'lat-tbody')">
-                    </div>
-                </div>
-                <div class="table-container">
-                    <table class="table table-hover align-middle">
-                        <thead>
-                            <tr>
-                                <th>القرار / التاريخ</th>
-                                <th>الموظف المستهدف</th>
-                                <th>الموظف المسؤل</th>
-                                <th>المجال / الدرجة</th>
-                                <th>الحالة</th>
-                            </tr>
-                        </thead>
-                        <tbody id="lat-tbody">
+  </table></div></section><section class="panel od-list-view hd-card">
+  <div class="toolbar"><b>أحدث 20 حركة</b><span class="spacer"></span><input type="text" class="in sm" placeholder="بحث سريع..." onkeyup="filterTable(this, 'lat-tbody')"></div>
+  <div class="tbl-wrap hd-scroll"><table class="tbl"><thead><tr><th>القرار / التاريخ</th><th>الموظف المستهدف</th><th>الموظف المسؤل</th><th>المجال / الدرجة</th><th>الحالة</th></tr></thead>
+  <tbody id="lat-tbody">
                             {% for ne in latest_decisions %}
                             <tr>
                                 <td>
-                                    <div class="fw-bold small">{{ ne.help_name }}</div>
-                                    <div class="text-muted x-small">#{{ ne.order_code }} | {{ ne.order_date|date:"Y/m/d" }}</div>
+                                    <div class="b sm">{{ ne.help_name }}</div>
+                                    <div class="muted xs">#{{ ne.order_code }} | {{ ne.order_date|date:"Y/m/d" }}</div>
                                 </td>
                                 <td>
-                                    <div class="fw-bold small">{{ ne.emp_name }}</div>
-                                    <div class="text-muted x-small">كود: {{ ne.emptid }}</div>
+                                    <div class="b sm">{{ ne.emp_name }}</div>
+                                    <div class="muted xs">كود: {{ ne.emptid }}</div>
                                 </td>
-                                <td class="small">{{ ne.responsible_user_name|default:"-" }}</td>
-                                <td class="small">{{ ne.num_mgal_text }} / {{ ne.num_drga_text }}</td>
-                                <td class="text-center">
-                                    {% if ne.audit_1 == 1 %}
-                                        <span class="badge bg-success bg-opacity-10 text-success w-100 py-2 border border-success border-opacity-25">تم التنفيذ <i class="fa-solid fa-check ms-1"></i></span>
-                                    {% else %}
-                                        <span class="badge bg-warning bg-opacity-10 text-warning w-100 py-2 border border-warning border-opacity-25">قيد التنفيذ <i class="fa-solid fa-spinner fa-spin ms-1"></i></span>
-                                    {% endif %}
+                                <td class="sm">{{ ne.responsible_user_name|default:"-" }}</td>
+                                <td class="sm">{{ ne.num_mgal_text }} / {{ ne.num_drga_text }}</td>
+                                <td class="c-flag">{% if ne.audit_1 == 1 %}<span class="pill ok nodot">تم التنفيذ</span>{% else %}<span class="pill warn nodot">قيد التنفيذ</span>{% endif %}
                                 </td>
                             </tr>
                             {% empty %}
-                            <tr><td colspan="4" class="text-center py-5">لا توجد حركات مسجلة لهذا الشهر</td></tr>
+                            <tr><td colspan="4" class="ol-empty">لا توجد حركات مسجلة لهذا الشهر</td></tr>
                             {% endfor %}
                         </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
+  </table></div></section>
 </div>
-
+</div>
 <script>
     // محرك البحث المحلي للجداول
     function filterTable(input, tbodyId) {
@@ -510,21 +151,5 @@
         }
     }
 
-    function toggleTheme() {
-        const html = document.documentElement;
-        const current = html.getAttribute("data-theme");
-        const target = current === "dark" ? "light" : "dark";
-        html.setAttribute("data-theme", target);
-        localStorage.setItem("dashboard_theme_pref", target);
-    }
-
-    document.addEventListener('DOMContentLoaded', () => {
-        const savedTheme = localStorage.getItem("dashboard_theme_pref");
-        if (savedTheme) {
-            document.documentElement.setAttribute("data-theme", savedTheme);
-        }
-    });
 </script>
-
-</body>
-</html>
+{% endblock content %}

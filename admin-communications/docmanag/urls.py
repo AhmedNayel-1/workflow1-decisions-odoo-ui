@@ -26,7 +26,7 @@ urlpatterns = [
 
 
     path('datafilter', data_filter, name='data_filter'),
-    path('empfilter', emp_filter, name='empfilter'),
+    path('empfilter', _us.old_empfilter, name='empfilter'),
 
     path('done/<int:id>/', done, name='done'),
     path('all_orders_user', qrar_for_users, name='all_orders_user'),

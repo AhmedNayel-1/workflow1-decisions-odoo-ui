@@ -1,5 +1,5 @@
 {% extends "archive/layouts/base.html" %}
-{% load qrar_detils %}
+{% load qrar_detils ui_extras %}
 {% block title %}كشوف تسليم البوسطه{% endblock %} 
 
 {% block body_class %} sidebar-mini sidebar-collapse {% endblock body_class %}
@@ -8,8 +8,8 @@
   <style>
     .icon-success { color: #5CB85C; }
     .dataTables_wrapper { font-family: "Cairo"; direction: rtl; }
-    .table td:nth-child(6) { width: 30%; white-space: normal; text-align: right; } /* تعديل الترتيب ليناسب العمود الجديد */
-    .table th, .table td { text-align: right; }
+    .tbl td:nth-child(6) { width: 30%; white-space: normal; text-align: right; } /* تعديل الترتيب ليناسب العمود الجديد */
+    .tbl th, .tbl td { text-align: right; }
     
     /* تنسيق خاص لعمود الاختيار */
     table.dataTable tbody td.select-checkbox:before {
@@ -44,7 +44,7 @@
     .dr-title{font-size:22px;font-weight:700;margin:6px 0}
     .dr-form{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0}
     .dr-form .in{width:auto;min-width:170px}
-    .arch.content-wrapper.dr-page{max-width:1280px;margin-left:auto!important;margin-right:auto!important}
+    .arch.dr-page{max-width:1280px;margin-inline:auto}.arch .dataTables_wrapper .dataTables_filter,.arch .dataTables_wrapper .dataTables_length,.arch .dt-buttons{padding:10px 14px 0}
   </style>
  
   <link rel="stylesheet" href="/static/assets/plugins/fontawesome-free/css/all.min.css">
@@ -56,30 +56,21 @@
 
 {% endblock stylesheets %}
 
-{% block content %}  
-
-  <div data-no-pg class="arch content-wrapper dr-page" dir="rtl">
-    <section class="content-header">
-      <div class="container-fluid">
-        <div class="row mb-2">
-          <div class="col-sm-6"><h4 class="dr-title">كشوف تسليم الوارد</h4></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="content">
-      <div class="panel">
-        <div class="panel-h">
-          <form method="GET" action="" class="dr-form">
-            <label for="report_date" class="lbl-t">اختر التاريخ:</label>
-            <input type="date" name="report_date" id="report_date" class="in sm" value="{{ selected_date }}">
-            <button type="submit" class="btn primary">عرض التقرير</button>
-            <a href="{% url 'docmanag:delivery_report' %}" class="btn">اليوم</a>
-          </form>
-        </div>
-
-        <div class="panel-b">
-          <table id="table_id" class="table table-bordered table-hover" dir="rtl">
+{% block content %}
+<div data-no-pg class="arch dr-page" dir="rtl">
+  <div class="page-h od-list-heading"><div><h2>كشوف تسليم الوارد</h2><p>اختر التاريخ، حدّد القرارات المطلوبة، ثم اطبع كشف التسليم للاستلام.</p></div></div>
+  <section class="panel od-list-view">
+    <div class="toolbar od-list-toolbar">
+      <form method="GET" action="" class="dr-form">
+        <label for="report_date" class="lbl-t">اختر التاريخ:</label>
+        <input type="date" name="report_date" id="report_date" class="in sm" value="{{ selected_date }}">
+        <button type="submit" class="btn sm primary">عرض التقرير</button>
+        <a href="{% url 'docmanag:delivery_report' %}" class="btn sm">اليوم</a>
+      </form>
+      <span class="spacer"></span><span class="muted sm">{{ all_orders|length }} قرار</span>
+    </div>
+    <div class="tbl-wrap">
+<table id="table_id" class="tbl" dir="rtl">
                 <thead>
                     <tr>
                         <th style="width: 40px; text-align: center;">تحديد الطباعه<input type="checkbox" id="select-all"></th>
@@ -116,11 +107,9 @@
                     {% endfor %}
                 </tbody>
             </table>
-        </div>
-      </div>
-    </section>
-  </div>
-
+    </div>
+  </section>
+</div>
 {% endblock content %}
 
 {% block javascripts %}
@@ -164,7 +153,7 @@
                 {
                     extend: 'print',
                     text: '<i class="fas fa-print"></i> طباعة المختارة',
-                    className: 'btn btn-success',
+                    className: 'btn sm primary',
                     title: '', 
                     exportOptions: {
                         modifier: { selected: true },
