@@ -165,11 +165,18 @@ def _numbering_checks(P, code, date_str, exclude_id=None):
     return ny, conf, errs
 
 
-@archive_admin_required
+def _can_edit_order(user, order):
+    """التعديل: مسؤول النظام، أو منشئ القرار نفسه (ممن يحق لهم الإنشاء)."""
+    return bool(_is_archive_admin(user) or (order.created_by_id == user.id and can_create_decision(user)))
+
+
+@login_required
 def my_view(request, id):
     """تعديل القرار: نفس نموذج الإنشاء معبأ ببيانات القرار، وحفظ واحد يعدّل ويسجل ويُشعر من استلم."""
     from .editlog import record_edit
     instance = get_object_or_404(OrdersPost, id=id)
+    if not _can_edit_order(request.user, instance):
+        raise PermissionDenied
     users_list = User.objects.all()
     kinds = QararKinds.objects.all()
     errors = []
@@ -994,7 +1001,9 @@ def test(request):
 def all_orders(request):
         all_orders=visible_orders(OrdersPost.objects.all(), request.user).order_by('-id')
 
-        return render(request, 'archive/data_table.html', {'all_orders':all_orders})
+        _adm = _is_archive_admin(request.user)
+        _mine = set() if _adm or not can_create_decision(request.user) else set(OrdersPost.objects.filter(created_by_id=request.user.id).values_list('id', flat=True))
+        return render(request, 'archive/data_table.html', {'all_orders':all_orders, 'can_edit_all': _adm, 'my_order_ids': _mine})
 # from django.db.models import Q, query 
 # def delivery_report(request):
 #         today = datetime.now().date() 
