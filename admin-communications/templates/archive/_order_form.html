@@ -6,7 +6,7 @@
     <div class="nf-actions"><button class="btn primary" type="submit">{% if edit_obj %}حفظ التعديل{% else %}حفظ وتسجيل القرار{% endif %}</button><a class="btn" href="{% if edit_obj %}{% url 'docmanag:get_qrar_detils' edit_obj.id %}{% else %}/archive/all_orders{% endif %}">تجاهل</a></div>
   </div>
   <div class="nf-sheet">
-    <div class="nf-statusbar"><small class="nf-hint" style="margin-inline-start:0">الحقول المعلّمة بنجمة مطلوبة. بعد الحفظ تُفتح صفحة تفاصيل القرار.{% if edit_obj %} كل تعديل يُسجَّل باسمك، ومن استلم القرار يصله إشعار بالتعديل.{% endif %}</small>{% for e in pf.errors %}<div class="of-err">{{ e }}</div>{% endfor %}</div>
+    <div class="nf-statusbar"><span class="nf-hint" style="float:left;margin:0" title="سنة ترقيم القرارات (تُغيَّر من الإدارة)">سنة الترقيم: <b>{% if pf.numbering_label %}{{ pf.numbering_label }}{% else %}{{ numbering_current_label }}{% endif %}</b></span><small class="nf-hint" style="margin-inline-start:0">الحقول المعلّمة بنجمة مطلوبة. بعد الحفظ تُفتح صفحة تفاصيل القرار.{% if edit_obj %} كل تعديل يُسجَّل باسمك، ومن استلم القرار يصله إشعار بالتعديل.{% endif %}</small>{% for e in pf.errors %}<div class="of-err">{{ e }}</div>{% endfor %}</div>
     <div class="nf-body">
 
       <section class="nf-sec"><h3 class="nf-sec-h">1. بيانات القرار</h3>
@@ -16,8 +16,6 @@
             <label class="nf-f"><span>نوع القرار *</span><select name="kind" required>{% for item in kinds %}<option value="{{ item.id }}"{% if item.id == pf.kind_id %} selected{% endif %}>{{ item.help_name }}</option>{% endfor %}</select></label>
           </div>
           <div class="nf-group">
-            <label class="nf-f"><span>نوع السنة</span><select name="numbering_kind" data-of-nk><option value="1"{% if pf.numbering_kind != 2 %} selected{% endif %}>سنة ميلادية</option><option value="2"{% if pf.numbering_kind == 2 %} selected{% endif %}>سنة مالية (من الشهر {{ fiscal_start_month }})</option></select></label>
-            <label class="nf-f"><span>سنة الترقيم</span><input type="number" name="numbering_year" min="1900" max="2200" placeholder="تلقائي من تاريخ القرار" value="{{ pf.numbering_year|default:'' }}" data-of-ny><small class="nf-hint" data-of-nylabel></small></label>
             <label class="nf-f"><span>درجة السرية</span><select name="confidentiality_id">{% for c in conf_levels %}<option value="{{ c.id }}"{% if c.id == pf.conf_id %} selected{% elif not pf.conf_id and c.rank == 1 and not c.overrides_hierarchy %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>
           </div>
           <div class="nf-group">
@@ -65,11 +63,7 @@
       </section>
     </div>
   </div>
-<script>(function(){var d=document.querySelector('[name=order_date]'),n=document.querySelector('[data-of-ny]'),k=document.querySelector('[data-of-nk]'),lb=document.querySelector('[data-of-nylabel]'),SM={{ fiscal_start_month|default:7 }};if(!d||!n||!k)return;var touched=!!n.value;
-function calc(){var v=d.value;if(!v)return;var y=+v.slice(0,4),m=+v.slice(5,7);return k.value==='2'?(m>=SM?y:y-1):y}
-function show(){var y=+n.value;lb.textContent=y?(k.value==='2'&&SM!==1?'تظهر: '+y+'/'+(y+1):'تظهر: '+y):''}
-function upd(){if(!touched){var y=calc();if(y)n.value=y}show()}
-n.addEventListener('input',function(){touched=!!n.value;show()});d.addEventListener('change',upd);k.addEventListener('change',function(){touched=false;upd()});show();})();</script></form>
+</form>
 
 <style>
   .doc-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}

@@ -11,6 +11,7 @@ urlpatterns = [
     path('edit_order_note/<int:id>/', edit_order_note, name='edit_order_note'),
     path('event/', event, name="order-event"),
     path('order/<int:id>', EventCreateView_new, name='order_entry'),
+    path('numbering-settings/', numbering_settings, name='numbering_settings'),
     path('executor-favorite/<int:user_id>', executor_favorite_toggle, name='executor_favorite'),
     path('executor-group/save', executor_group_save, name='executor_group_save'),
     path('executor-group/<int:group_id>/delete', executor_group_delete, name='executor_group_delete'),

@@ -761,3 +761,14 @@ class OrderEditLog(models.Model):
     class Meta:
         db_table = "archive_order_edit_log"
         ordering = ["-edited_at", "-id"]
+
+
+class NumberingSetting(models.Model):
+    """سنة ترقيم القرارات الحالية (صف واحد). تُغيَّر من الإدارة فقط."""
+    kind = models.IntegerField("نوع السنة", default=1)  # 1 ميلادية، 2 مالية
+    year = models.IntegerField("السنة")
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by_id = models.IntegerField(blank=True, null=True)
+
+    class Meta:
+        verbose_name = "سنة ترقيم القرارات"

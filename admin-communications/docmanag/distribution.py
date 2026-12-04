@@ -119,7 +119,8 @@ def form_context(user, users_list):
     in_scope = [p for p in users if p.in_scope]
     tree = scope_tree(in_scope)
     from core.models import ConfidentialityLevel
-    from .numbering import fiscal_start_month
-    return {"fiscal_start_month": fiscal_start_month(), "conf_levels": list(ConfidentialityLevel.objects.filter(is_active=True).order_by("rank", "id")),
+    from . import numbering
+    _k, _y = numbering.current()
+    return {"numbering_current_label": numbering.label(_y, _k), "conf_levels": list(ConfidentialityLevel.objects.filter(is_active=True).order_by("rank", "id")),
             "users_list": users, "executor_favs": favorite_ids(user), "scope_count": len(scope),
             "scope_tree": tree, "executor_groups": groups_data(user, tree)}

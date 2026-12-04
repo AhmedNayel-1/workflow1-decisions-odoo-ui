@@ -132,25 +132,15 @@ def _set_change(label, removed, added):
             "removed_n": len(removed), "added_n": len(added)}
 
 
-def _numbering_checks(P, code, date_str, exclude_id=None):
-    """نوع الترقيم (ميلادية/مالية) + سنة الترقيم (افتراضيا من تاريخ القرار) + منع تكرار الرقم داخل نفس السنة والنوع + درجة السرية."""
+def _numbering_checks(P, code, date_str, exclude_id=None, fixed=None):
+    """سنة الترقيم لا تُدخل في النموذج: تؤخذ من الإعداد الحالي (أو من القرار نفسه عند التعديل).
+    الفحص: منع تكرار الرقم داخل نفس السنة والنوع. + درجة السرية."""
     from django.db.models import Q
     from core.models import ConfidentialityLevel
-    from .numbering import CALENDAR, FISCAL, year_for, label
+    from . import numbering
+    from .numbering import CALENDAR, FISCAL, label
     errs = []
-    kind = FISCAL if str(P.get('numbering_kind')) == str(FISCAL) else CALENDAR
-    raw = (P.get('numbering_year') or '').strip()
-    ny = None
-    if raw:
-        if raw.isdigit() and 1900 <= int(raw) <= 2200:
-            ny = int(raw)
-        else:
-            errs.append('سنة الترقيم غير صحيحة.')
-    else:
-        try:
-            ny = year_for(datetime.strptime(date_str, '%Y-%m-%d'), kind)
-        except ValueError:
-            ny = None
+    kind, ny = fixed if fixed else numbering.current()
     conf = None
     cid = P.get('confidentiality_id')
     if cid:
@@ -167,7 +157,7 @@ def _numbering_checks(P, code, date_str, exclude_id=None):
         if exclude_id:
             dup = dup.exclude(id=exclude_id)
         if dup.exists():
-            errs.append('رقم القرار %s مسجّل من قبل في %s %s.' % (code, 'السنة المالية' if kind == FISCAL else 'سنة الترقيم', label(ny, kind)))
+            errs.append('رقم القرار %s مسجّل من قبل في سنة الترقيم %s.' % (code, label(ny, kind)))
     return ny, kind, conf, errs
 
 
@@ -210,7 +200,8 @@ def my_view(request, id):
             errors.append('تاريخ القرار وتاريخ "اعتبارا من" مطلوبان.')
         kind_id = request.POST.get('kind') or None
         new_kind = QararKinds.objects.filter(id=kind_id).first() if kind_id else None
-        new_ny, new_nk, new_conf, ne = _numbering_checks(request.POST, new_code, request.POST.get('order_date', ''), exclude_id=instance.id)
+        _fx = (instance.numbering_kind or 1, instance.numbering_year or (instance.order_date.year if instance.order_date else None))
+        new_ny, new_nk, new_conf, ne = _numbering_checks(request.POST, new_code, request.POST.get('order_date', ''), exclude_id=instance.id, fixed=_fx)
         errors.extend(ne)
         if not errors:
             changes = []
@@ -239,8 +230,6 @@ def my_view(request, id):
                 instance.order_date = new_date
                 instance.do_order_from_date = new_from
                 instance.id_help = new_kind
-                if instance.numbering_year is not None:
-                    chg("سنة الترقيم", instance.numbering_year, new_ny)
                 chg("درجة السرية", instance.confidentiality.name if instance.confidentiality_id else "", new_conf.name if new_conf else "")
                 instance.numbering_year = new_ny
                 instance.numbering_kind = new_nk
@@ -337,8 +326,7 @@ def my_view(request, id):
     emps_data = list(VSearch.objects.filter(id__in=emp_ids))
     pf = {"order_code": instance.order_code if instance.order_code is not None else "", "kind_id": instance.id_help_id,
           "order_date": _fmt_date(instance.order_date), "from_date": _fmt_date(instance.do_order_from_date),
-          "numbering_year": instance.numbering_year or (instance.order_date.year if instance.order_date else ""),
-          "numbering_kind": instance.numbering_kind or 1,
+          "numbering_label": __import__("docmanag.numbering", fromlist=["label"]).label(instance.numbering_year or (instance.order_date.year if instance.order_date else None), instance.numbering_kind or 1),
           "conf_id": instance.confidentiality_id,
           "note": instance.order_note_1 or "", "emp_ids": emp_ids, "res_ids": list(old_res),
           "eff": [bool(getattr(instance, f)) for f, _p, _l in EFFECT_FIELDS],
@@ -587,7 +575,7 @@ def EventCreateView_new(request, id):
         P = request.POST
         pf = {"order_code": P.get('order_code', ''), "kind_id": int(P['kind']) if str(P.get('kind', '')).isdigit() else None,
               "order_date": P.get('order_date', ''), "from_date": P.get('do_order_from_date', ''),
-              "note": P.get('order_note_1', ''), "numbering_year": P.get('numbering_year', ''), "numbering_kind": int(P.get('numbering_kind') or 1) if str(P.get('numbering_kind')) in ('1', '2') else 1,
+              "note": P.get('order_note_1', ''),
               "conf_id": int(P['confidentiality_id']) if str(P.get('confidentiality_id', '')).isdigit() else None,
               "emp_ids": [int(x) for x in P.getlist('emp_in') if str(x).isdigit()],
               "res_ids": [int(x) for x in P.getlist('resevers') if str(x).isdigit()],
@@ -1666,3 +1654,22 @@ def executor_group_delete(request, group_id):
     from .models import ExecutorGroup
     get_object_or_404(ExecutorGroup, id=group_id, owner=request.user).delete()
     return JsonResponse({"deleted": True})
+
+
+@archive_admin_required
+def numbering_settings(request):
+    """إعداد سنة ترقيم القرارات (للمسؤول فقط): ميلادية أو مالية + قيمة السنة."""
+    from . import numbering
+    kind, year = numbering.current()
+    msg = ""
+    if request.method == 'POST':
+        k = 2 if request.POST.get('kind') == '2' else 1
+        y = (request.POST.get('year') or '').strip()
+        if y.isdigit() and 1900 <= int(y) <= 2200:
+            from .models import NumberingSetting
+            NumberingSetting.objects.update_or_create(pk=1, defaults={"kind": k, "year": int(y), "updated_by_id": request.user.id})
+            kind, year = k, int(y)
+            msg = "تم الحفظ."
+        else:
+            msg = "السنة غير صحيحة (من 1900 إلى 2200)."
+    return render(request, 'archive/numbering_settings.html', {"kind": kind, "year": year, "label": numbering.label(year, kind), "msg": msg})
