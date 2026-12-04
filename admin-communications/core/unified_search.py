@@ -1,0 +1,326 @@
+"""شاشة بحث موحّدة: صندوق واحد ونطاقات (الكل / الموضوعات / المستندات / القرارات / الموظفون).
+
+كل نطاق يحتفظ بنفس منطق البحث والصلاحيات الذي كان في الشاشات القديمة:
+- الموضوعات والمستندات: نفس مرشحات البحث المتقدم والبحث في الأرشيف، ونفس تصفية الصلاحية والسرية.
+- القرارات والموظفون: نفس بحث الأرشيف القديم، والدخول مطلوب.
+"""
+import csv
+import io
+from urllib.parse import urlencode
+
+from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
+from django.db.models import Q
+from django.http import HttpResponse
+from django.shortcuts import redirect, render
+from django.utils.dateparse import parse_date
+
+from accounts.services import PermissionService
+from core.pagination import page_size
+from docmanag.models import OrderDetails, OrdersPost, QararKinds, VSearch
+from documents.models import Document
+from organization.models import OrgUnit, Sector
+from subjects.models import Subject
+from subjects.services import SubjectService
+
+from .models import ConfidentialityLevel, DocumentType, TransactionType
+from .views import _filter_visible_documents
+
+SCOPES = (
+    ("all", "الكل"),
+    ("subjects", "الموضوعات"),
+    ("documents", "المستندات"),
+    ("decisions", "القرارات"),
+    ("employees", "الموظفون"),
+)
+SCOPE_KEYS = {k for k, _ in SCOPES}
+FILTER_KEYS = (
+    "status", "transaction_type", "org_unit", "sector", "confidentiality", "doc_type", "source",
+    "date_from", "date_to", "order_code", "order_year", "kind", "emp",
+)
+SUBJECT_ONLY = ("status", "transaction_type", "org_unit")
+EXPORT_CAP = 5000
+ALL_PREVIEW = 5
+
+
+def _date(value):
+    try:
+        return parse_date(value) if value else None
+    except ValueError:
+        return None
+
+
+def _digits(value):
+    return bool(value) and str(value).isdigit()
+
+
+def _subjects(p, user):
+    qs = Subject.objects.select_related(
+        "transaction_type", "sector", "org_unit", "confidentiality", "priority", "current_owner"
+    ).prefetch_related("referrals__recipients", "memos", "decisions")
+    q = p["q"]
+    if q:
+        qs = qs.filter(
+            Q(internal_number__icontains=q) | Q(incoming_number__icontains=q)
+            | Q(outgoing_paper_number__icontains=q) | Q(outgoing_auto_number__icontains=q)
+            | Q(title__icontains=q) | Q(description__icontains=q) | Q(keywords__icontains=q)
+            | Q(applicant_name__icontains=q) | Q(external_source__icontains=q)
+            | Q(documents__internal_number__icontains=q) | Q(documents__external_in_out_number__icontains=q)
+            | Q(documents__title__icontains=q) | Q(documents__summary__icontains=q)
+        ).distinct()
+    if _digits(p["transaction_type"]):
+        qs = qs.filter(transaction_type_id=int(p["transaction_type"]))
+    if _digits(p["doc_type"]):
+        qs = qs.filter(documents__doc_type_id=int(p["doc_type"])).distinct()
+    if p["source"]:
+        s = p["source"]
+        qs = qs.filter(
+            Q(external_source__icontains=s) | Q(applicant_name__icontains=s)
+            | Q(documents__sender_entity__icontains=s) | Q(documents__receiver_entity__icontains=s)
+        ).distinct()
+    if _digits(p["sector"]):
+        qs = qs.filter(sector_id=int(p["sector"]))
+    if _digits(p["org_unit"]):
+        qs = qs.filter(org_unit_id=int(p["org_unit"]))
+    if p["status"]:
+        qs = qs.filter(status=p["status"])
+    if _digits(p["confidentiality"]):
+        qs = qs.filter(confidentiality_id=int(p["confidentiality"]))
+    d1, d2 = _date(p["date_from"]), _date(p["date_to"])
+    if d1:
+        qs = qs.filter(created_at__date__gte=d1)
+    if d2:
+        qs = qs.filter(created_at__date__lte=d2)
+    return PermissionService.filter_visible_subjects(qs, user)
+
+
+def _documents(p, user):
+    qs = Document.objects.select_related(
+        "doc_type", "confidentiality", "created_by__employee__current_unit__sector"
+    ).prefetch_related("subjects", "versions__attachments")
+    q = p["q"]
+    if q:
+        qs = qs.filter(
+            Q(title__icontains=q) | Q(summary__icontains=q) | Q(internal_number__icontains=q)
+            | Q(external_in_out_number__icontains=q) | Q(sender_entity__icontains=q) | Q(receiver_entity__icontains=q)
+        )
+    d1, d2 = _date(p["date_from"]), _date(p["date_to"])
+    if d1:
+        qs = qs.filter(Q(document_date__gte=d1) | Q(document_date__isnull=True, created_at__date__gte=d1))
+    if d2:
+        qs = qs.filter(Q(document_date__lte=d2) | Q(document_date__isnull=True, created_at__date__lte=d2))
+    if p["source"]:
+        s = p["source"]
+        qs = qs.filter(
+            Q(sender_entity__icontains=s) | Q(receiver_entity__icontains=s)
+            | Q(subjects__external_source__icontains=s) | Q(subjects__applicant_name__icontains=s)
+        )
+    if _digits(p["doc_type"]):
+        qs = qs.filter(doc_type_id=int(p["doc_type"]))
+    if _digits(p["confidentiality"]):
+        qs = qs.filter(confidentiality_id=int(p["confidentiality"]))
+    if _digits(p["sector"]):
+        sid = int(p["sector"])
+        qs = qs.filter(Q(subjects__sector_id=sid) | Q(created_by__employee__current_unit__sector_id=sid))
+    has = any([q, p["date_from"], p["date_to"], p["source"], p["doc_type"], p["confidentiality"], p["sector"]])
+    qs = qs.distinct().order_by("-created_at")
+    # سقف المطابقات في الذاكرة كما في البحث القديم (يمنع تجميد الخادم في الأرشيفات الضخمة)
+    qs = qs[:300] if has else qs[:25]
+    return _filter_visible_documents(qs, user)
+
+
+def _decisions(p):
+    qs = OrdersPost.objects.select_related("id_help").order_by("-order_date", "-id")
+    q = p["q"]
+    if q:
+        cond = (
+            Q(id_help__help_name__icontains=q) | Q(order_note_1__icontains=q)
+            | Q(pk__in=OrderDetails.objects.filter(emp_name__icontains=q).values("id"))
+        )
+        if _digits(q):
+            cond |= Q(order_code__icontains=q) | Q(pk__in=OrderDetails.objects.filter(emptid=int(q)).values("id"))
+        qs = qs.filter(cond)
+    if p["order_code"]:
+        qs = qs.filter(order_code__icontains=p["order_code"])
+    if _digits(p["order_year"]):
+        qs = qs.filter(order_date__year=int(p["order_year"]))
+    if p["kind"]:
+        qs = qs.filter(id_help__help_name__icontains=p["kind"])
+    if p["emp"]:
+        e = p["emp"]
+        cond = Q(emp_name__icontains=e)
+        if _digits(e):
+            cond |= Q(emptid=int(e))
+        qs = qs.filter(pk__in=OrderDetails.objects.filter(cond).values("id"))
+    d1, d2 = _date(p["date_from"]), _date(p["date_to"])
+    if d1:
+        qs = qs.filter(order_date__gte=d1)
+    if d2:
+        qs = qs.filter(order_date__lte=d2)
+    return qs
+
+
+def _employees(p):
+    qs = VSearch.objects.all().order_by("empname", "id")
+    q = p["q"]
+    if q:
+        words = q.split()
+        cond = Q(*[Q(empname__icontains=w) for w in words], _connector=Q.AND)
+        if _digits(q):
+            cond |= Q(id=int(q))
+        qs = qs.filter(cond)
+    else:
+        qs = qs.none()
+    return qs
+
+
+def _params(request):
+    g = request.GET
+    p = {k: g.get(k, "").strip() for k in ("q",) + FILTER_KEYS}
+    scope = g.get("scope", "").strip()
+    if scope not in SCOPE_KEYS:
+        # روابط /search/ القديمة بمرشحات الموضوعات فقط تبقى على الموضوعات
+        scope = "subjects" if any(p[k] for k in SUBJECT_ONLY) else "all"
+    p["scope"] = scope
+    return p
+
+
+def _chips_url(p, scope):
+    d = {"scope": scope}
+    if p["q"]:
+        d["q"] = p["q"]
+    return "?" + urlencode(d)
+
+
+def _cap(qs_or_list, n):
+    return list(qs_or_list[:n])
+
+
+def _stage(items):
+    for it in items:
+        it.current_stage_label = SubjectService.get_current_stage_label(it)
+    return items
+
+
+def _export_rows(scope, p, user):
+    if scope == "subjects":
+        rows = [(s.internal_number, s.title, s.transaction_type.name if s.transaction_type else "",
+                 s.get_status_display(), s.confidentiality.name if s.confidentiality else "",
+                 s.created_at.strftime("%Y-%m-%d")) for s in _cap(_subjects(p, user), EXPORT_CAP)]
+        return ["الرقم", "العنوان", "النوع", "الحالة", "السرية", "التاريخ"], rows
+    if scope == "documents":
+        rows = [(d.internal_number, d.title, d.doc_type.name if d.doc_type else "",
+                 d.document_date.strftime("%Y-%m-%d") if d.document_date else "",
+                 d.confidentiality.name if d.confidentiality else "") for d in _documents(p, user)]
+        return ["الرقم", "العنوان", "النوع", "التاريخ", "السرية"], rows
+    if scope == "decisions":
+        rows = []
+        for o in _cap(_decisions(p), EXPORT_CAP):
+            people = "، ".join(
+                (x.emp_name or str(x.emptid or "")).strip() for x in OrderDetails.objects.filter(id=o.id)
+            )
+            rows.append((o.id_help.help_name if o.id_help else "", o.order_code,
+                         o.order_date.strftime("%Y-%m-%d") if o.order_date else "",
+                         o.do_order_from_date.strftime("%Y-%m-%d") if o.do_order_from_date else "",
+                         people, o.order_note_1 or ""))
+        return ["النوع", "الكود", "تاريخ القرار", "ساري من", "المنفذ عليهم", "ملاحظات"], rows
+    rows = [(e.empname, e.id, e.jobname or "", e.mgal or "", e.drga or "") for e in _cap(_employees(p), EXPORT_CAP)]
+    return ["الاسم", "رقم العامل", "الوظيفة", "المجال", "الدرجة"], rows
+
+
+def _export(request, p):
+    scope = p["scope"]
+    if scope == "all":
+        scope = "subjects"
+    head, rows = _export_rows(scope, p, request.user)
+    fmt = request.GET.get("export")
+    if fmt == "xlsx":
+        from openpyxl import Workbook
+        wb = Workbook()
+        ws = wb.active
+        ws.sheet_view.rightToLeft = True
+        ws.append(head)
+        for r in rows:
+            ws.append(["" if v is None else v for v in r])
+        buf = io.BytesIO()
+        wb.save(buf)
+        resp = HttpResponse(buf.getvalue(), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        resp["Content-Disposition"] = 'attachment; filename="search-%s.xlsx"' % scope
+        return resp
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(head)
+    w.writerows(rows)
+    resp = HttpResponse("\ufeff" + buf.getvalue(), content_type="text/csv; charset=utf-8")
+    resp["Content-Disposition"] = 'attachment; filename="search-%s.csv"' % scope
+    return resp
+
+
+@login_required
+def unified_search(request):
+    p = _params(request)
+    scope = p["scope"]
+    if request.GET.get("export") in ("csv", "xlsx"):
+        return _export(request, p)
+
+    ctx = {"p": p, "scope": scope, "scopes": SCOPES, "has_q": bool(p["q"]),
+           "filters": request.GET, "counts": {}, "all_preview": ALL_PREVIEW}
+    ctx["chip_urls"] = {k: _chips_url(p, k) for k, _ in SCOPES}
+    ctx["is_archive_admin"] = bool(request.user.is_staff or request.user.is_superuser
+                                   or getattr(request.user, "is_system_admin", False))
+    adv_keys = [k for k in FILTER_KEYS if p[k]]
+    ctx["adv_open"] = bool(adv_keys)
+    ctx["adv_count"] = len(adv_keys)
+    ctx["export_qs"] = urlencode({k: v for k, v in p.items() if v})
+
+    paginated = None
+    if scope == "all":
+        if p["q"]:
+            subj = _subjects(p, request.user)
+            docs = _documents(p, request.user)
+            dec = _decisions(p)
+            emp = _employees(p)
+            ctx["counts"] = {"subjects": subj.count(), "documents": len(docs),
+                             "decisions": dec.count(), "employees": emp.count()}
+            ctx["subj_rows"] = _stage(_cap(subj, ALL_PREVIEW))
+            ctx["doc_rows"] = docs[:ALL_PREVIEW]
+            ctx["dec_rows"] = _cap(dec, ALL_PREVIEW)
+            ctx["emp_rows"] = _cap(emp, ALL_PREVIEW)
+    else:
+        if scope == "subjects":
+            qs = _subjects(p, request.user)
+        elif scope == "documents":
+            qs = _documents(p, request.user)
+        elif scope == "decisions":
+            qs = _decisions(p)
+        else:
+            qs = _employees(p)
+        paginated = Paginator(qs, page_size(request))
+        page_obj = paginated.get_page(request.GET.get("page", 1))
+        rows = list(page_obj.object_list)
+        if scope == "subjects":
+            _stage(rows)
+        ctx.update({"rows": rows, "page_obj": page_obj, "paginator": paginated, "total_count": paginated.count})
+        ctx["counts"] = {scope: paginated.count}
+
+    ctx["transaction_types"] = TransactionType.objects.all()
+    ctx["doc_types"] = DocumentType.objects.filter(is_active=True)
+    ctx["sectors"] = Sector.objects.all()
+    ctx["org_units"] = OrgUnit.objects.all()
+    ctx["confidentialities"] = ConfidentialityLevel.objects.all()
+    ctx["status_choices"] = Subject.Status.choices
+    ctx["decision_kinds"] = QararKinds.objects.all()
+    return render(request, "core/unified_search.html", ctx)
+
+
+def _redirect(scope):
+    def view(request):
+        params = request.GET.copy()
+        params["scope"] = scope
+        return redirect("/search/?" + params.urlencode())
+    return login_required(view)
+
+
+old_archive_search = _redirect("all")
+old_lookups_search = _redirect("employees")
+old_orders_page = _redirect("decisions")

@@ -757,6 +757,7 @@ def EventCreateView_new_2(request, id):
 from django.http import JsonResponse
 from .models import Employee  # افترض انك عندك موديل باسم Employee
 
+@login_required
 def employee_search(request):
     query = request.GET.get('q', '')
     #employees = VSearch.objects.filter(empname__icontains=query,sector__in=[1, 2])#[:10]  # عدل حسب الحاجة
@@ -1360,6 +1361,7 @@ def get_qrar_details_ajax(request, id):
     return JsonResponse({'details_html': details_html})
 
 @require_GET
+@login_required
 def search_orders(request):
     order_code = request.GET.get('order_code')
     order_kind = request.GET.getlist('order_kind[]')

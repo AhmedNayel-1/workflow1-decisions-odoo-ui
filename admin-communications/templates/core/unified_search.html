@@ -1,0 +1,100 @@
+{% extends "base.html" %}{% load ui_extras %}
+{% block title %}البحث{% endblock %}
+{% block heading %}البحث{% endblock %}
+{% block extra_js %}<script>document.body.classList.add('odoo-ui','odoo-pg');</script>{% endblock %}
+{% block content %}
+<style>
+  .us-box{display:flex;gap:10px;align-items:stretch}
+  .us-box .search-in{flex:1}
+  .us-adv{border-top:1px dashed var(--line);padding-top:12px}
+  .us-adv>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--brand)}
+  .us-adv>summary::-webkit-details-marker{display:none}
+  .us-adv[open]>summary{margin-bottom:12px}
+  .us-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+  .us-hint{padding:28px 12px;text-align:center}
+  .us-group{margin-bottom:16px}
+  .us-group .panel-h{display:flex;align-items:center;gap:10px}
+  .us-group .panel-h .spacer{flex:1}
+  .us-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .arch-chip-list{display:flex;gap:4px;flex-wrap:wrap}
+  @media print{.us-form,.us-actions,.page-h .btn{display:none!important}}
+</style>
+<div class="page-h"><div><h2>البحث</h2><p>اكتب كلمة واحدة، أو اختر نوع السجلات ثم أضف مرشحات عند الحاجة.</p></div></div>
+
+<form method="get" class="panel mb us-form" id="us-form"><div class="panel-b col" style="gap:14px">
+  <input type="hidden" name="scope" value="{{ scope }}">
+  <div class="us-box"><div class="search-in grow">{% icon 'search' %}<input class="in" style="min-height:48px;font-size:16px" name="q" value="{{ p.q }}" placeholder="اسم موظف، رقم قرار، رقم معاملة، عنوان مستند، كلمة مفتاحية…" autofocus></div><button class="btn primary lg" type="submit">بحث</button></div>
+  <div class="chips" role="tablist" aria-label="نوع السجلات">
+    {% for key, label in scopes %}<a class="chip {% if scope == key %}on{% endif %}" role="tab" aria-selected="{% if scope == key %}true{% else %}false{% endif %}" href="{{ chip_urls|get_item:key }}">{{ label }}{% if has_q and counts %}{% with n=counts|get_item:key %}{% if n != None %} <span class="cnt {% if scope == key %}brand{% endif %}">{{ n }}</span>{% endif %}{% endwith %}{% endif %}</a>{% endfor %}
+  </div>
+
+  {% if scope != 'all' %}
+  <details class="us-adv" {% if adv_open %}open{% endif %}>
+    <summary>{% icon 'filter' 'sm' %} مرشحات متقدمة{% if adv_count %} <span class="cnt brand">{{ adv_count }}</span>{% endif %}</summary>
+    <div class="us-grid">
+      {% if scope == 'subjects' %}
+        <label class="fld"><span>الحالة</span><select class="in sm" name="status"><option value="">الكل</option>{% for v, l in status_choices %}<option value="{{ v }}" {% if p.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+        <label class="fld"><span>نوع المعاملة</span><select class="in sm" name="transaction_type"><option value="">الكل</option>{% for t in transaction_types %}<option value="{{ t.id }}" {% if p.transaction_type == t.id|stringformat:'s' %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select></label>
+        <label class="fld"><span>الإدارة / الوحدة</span><select class="in sm" name="org_unit"><option value="">الكل</option>{% for o in org_units %}<option value="{{ o.id }}" {% if p.org_unit == o.id|stringformat:'s' %}selected{% endif %}>{{ o.name }}</option>{% endfor %}</select></label>
+      {% endif %}
+      {% if scope == 'subjects' or scope == 'documents' %}
+        <label class="fld"><span>القطاع</span><select class="in sm" name="sector"><option value="">الكل</option>{% for s in sectors %}<option value="{{ s.id }}" {% if p.sector == s.id|stringformat:'s' %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></label>
+        <label class="fld"><span>السرية</span><select class="in sm" name="confidentiality"><option value="">الكل</option>{% for c in confidentialities %}<option value="{{ c.id }}" {% if p.confidentiality == c.id|stringformat:'s' %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>
+        <label class="fld"><span>نوع المستند</span><select class="in sm" name="doc_type"><option value="">الكل</option>{% for d in doc_types %}<option value="{{ d.id }}" {% if p.doc_type == d.id|stringformat:'s' %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select></label>
+        <label class="fld"><span>المصدر</span><select class="in sm" name="source"><option value="">الكل</option><option value="INCOMING" {% if p.source == 'INCOMING' %}selected{% endif %}>وارد</option><option value="OUTGOING" {% if p.source == 'OUTGOING' %}selected{% endif %}>صادر</option><option value="INTERNAL" {% if p.source == 'INTERNAL' %}selected{% endif %}>داخلي</option></select></label>
+      {% endif %}
+      {% if scope == 'decisions' %}
+        <label class="fld"><span>كود القرار</span><input class="in sm" name="order_code" value="{{ p.order_code }}" placeholder="كود القرار"></label>
+        <label class="fld"><span>سنة القرار</span><input class="in sm" name="order_year" value="{{ p.order_year }}" placeholder="2025" inputmode="numeric"></label>
+        <label class="fld"><span>نوع القرار</span><select class="in sm" name="kind"><option value="">الكل</option>{% for k in decision_kinds %}<option value="{{ k.help_name }}" {% if p.kind == k.help_name %}selected{% endif %}>{{ k.help_name }}</option>{% endfor %}</select></label>
+        <label class="fld"><span>المنفذ عليه (اسم أو رقم)</span><input class="in sm" name="emp" value="{{ p.emp }}" placeholder="اسم الموظف أو رقمه"></label>
+      {% endif %}
+      {% if scope != 'employees' %}
+        <label class="fld"><span>من تاريخ</span><input class="in sm" type="date" name="date_from" value="{{ p.date_from }}"></label>
+        <label class="fld"><span>إلى تاريخ</span><input class="in sm" type="date" name="date_to" value="{{ p.date_to }}"></label>
+      {% else %}
+        <p class="muted sm" style="grid-column:1/-1;margin:0">بحث الموظفين بالاسم أو برقم العامل. لا توجد مرشحات إضافية.</p>
+      {% endif %}
+    </div>
+    <div class="row" style="margin-top:12px;gap:8px"><button class="btn primary" type="submit">تطبيق</button><a class="btn ghost" href="{{ chip_urls|get_item:scope }}">مسح المرشحات</a></div>
+  </details>
+  {% endif %}
+</div></form>
+
+{% if scope == 'all' %}
+  {% if not has_q %}
+    <section class="panel"><div class="panel-b us-hint">{% include "partials/empty.html" with title="ابدأ بكتابة كلمة" text="نبحث لك في الموضوعات والمستندات والقرارات والموظفين معاً. اختر نوعاً من الأعلى لإظهار المرشحات المتقدمة." icon_name="search" %}</div></section>
+  {% else %}
+    {% include "core/_us_all.html" %}
+  {% endif %}
+{% else %}
+  <section class="panel od-list-view search-results-panel" data-search-results data-search-query="{{ p.q }}">
+    <div class="toolbar od-list-toolbar"><b>{{ total_count }} نتيجة</b><span class="muted">{% if p.q %}عن «{{ p.q }}»{% endif %}</span><span class="spacer"></span>
+      <div class="us-actions">
+        <a class="btn sm" href="?{{ export_qs }}&export=csv">{% icon 'download' 'sm' %}CSV</a>
+        <a class="btn sm" href="?{{ export_qs }}&export=xlsx">{% icon 'download' 'sm' %}Excel</a>
+        <button class="btn sm" type="button" onclick="window.print()">{% icon 'print' 'sm' %}طباعة</button>
+      </div></div>
+    {% if scope == 'employees' and not p.q %}
+      <div class="us-hint">{% include "partials/empty.html" with title="اكتب اسم الموظف أو رقمه" text="لا نعرض قائمة الموظفين كاملة، ابدأ بكتابة جزء من الاسم." icon_name="users" %}</div>
+    {% else %}
+      <div class="tbl-wrap"><table class="tbl">
+      {% if scope == 'subjects' %}
+        <thead><tr><th>الرقم</th><th>العنوان</th><th>النوع</th><th>المرحلة الحالية</th><th>السرية</th><th>التاريخ</th></tr></thead><tbody>
+        {% for s in rows %}{% include "core/_us_row_subject.html" %}{% empty %}<tr><td colspan="6">{% include "partials/empty.html" with title="لا توجد نتائج" text="جرّب تخفيف المرشحات." icon_name="search" %}</td></tr>{% endfor %}
+      {% elif scope == 'documents' %}
+        <thead><tr><th>المستند</th><th>النوع</th><th>التاريخ</th><th>السرية</th><th></th></tr></thead><tbody>
+        {% for d in rows %}{% include "core/_us_row_document.html" %}{% empty %}<tr><td colspan="5">{% include "partials/empty.html" with title="لا توجد مستندات مطابقة" icon_name="search" %}</td></tr>{% endfor %}
+      {% elif scope == 'decisions' %}
+        <thead><tr><th>النوع</th><th>الكود</th><th>تاريخ القرار</th><th>ساري من</th><th>المنفذ عليهم</th><th>ملاحظات</th><th></th></tr></thead><tbody>
+        {% for o in rows %}{% include "core/_us_row_decision.html" %}{% empty %}<tr><td colspan="7">{% include "partials/empty.html" with title="لا توجد قرارات مطابقة" icon_name="gavel" %}</td></tr>{% endfor %}
+      {% else %}
+        <thead><tr><th>الاسم</th><th>رقم العامل</th><th>الوظيفة</th><th>المجال / الدرجة</th><th></th></tr></thead><tbody>
+        {% for e in rows %}{% include "core/_us_row_employee.html" %}{% empty %}<tr><td colspan="5">{% include "partials/empty.html" with title="لا يوجد موظف بهذا الاسم" icon_name="users" %}</td></tr>{% endfor %}
+      {% endif %}
+      </tbody></table></div>
+      {% include "partials/pager.html" %}
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}

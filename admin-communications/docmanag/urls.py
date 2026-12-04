@@ -1,5 +1,6 @@
 from django.urls import path, re_path
 from docmanag.views import *
+from core import unified_search as _us
 from django.conf.urls.static import static
 from django.conf import settings
 app_name= 'docmanag'
@@ -19,7 +20,7 @@ urlpatterns = [
 
     path('search-orders/', search_orders, name='search_orders'),
     path('get-qrar-details/<int:id>/', get_qrar_details_ajax, name='get_qrar_details_ajax'),
-    path('ordersearch/', orders_page, name='orders_page'),
+    path('ordersearch/', _us.old_orders_page, name='orders_page'),
     path('order/details/<int:id>/', order_details, name='order_details'),
 
 
@@ -33,7 +34,7 @@ urlpatterns = [
     path('qrardone', qrar_for_users_done, name='qrardone'),
 
     path('', test, name='test'),
-    path('lookups_search/', lookups_search, name='lookups_search'),   
+    path('lookups_search/', _us.old_lookups_search, name='lookups_search'),   
     path('up_file/', up_file, name='up_file'),
     path('all_orders', all_orders, name='all_orders'),
     path('delivery_report', delivery_report, name='delivery_report'),
