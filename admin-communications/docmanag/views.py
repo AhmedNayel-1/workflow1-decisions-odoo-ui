@@ -127,6 +127,8 @@ def my_view(request, id):
         code_raw = (request.POST.get('order_code') or '').strip()
         try:
             new_code = int(code_raw)
+            if not (0 < new_code <= 2147483647):
+                raise ValueError
         except ValueError:
             new_code = None
             errors.append('رقم القرار يجب أن يكون رقما صحيحا.')
@@ -470,6 +472,7 @@ def extract_text_between_madda(image_path):
     else:
         return ""
 
+@login_required
 def EventCreateView_new(request, id):
     emps_data = []  # الموظفون يُجلبون أثناء الكتابة من api
     QararKinds_list = QararKinds.objects.all()
@@ -477,10 +480,38 @@ def EventCreateView_new(request, id):
     resevers = EmpReservers.objects.all()
     users_list = User.objects.all()
 
+    errors = []
     if request.method == 'POST':
-        order_code = request.POST.get('order_code')
-        order_date = request.POST['order_date']
-        do_order_from_date = request.POST['do_order_from_date']
+        order_code = (request.POST.get('order_code') or '').strip()
+        order_date = request.POST.get('order_date', '')
+        do_order_from_date = request.POST.get('do_order_from_date', '')
+        try:
+            if not (0 < int(order_code) <= 2147483647):
+                raise ValueError
+        except ValueError:
+            errors.append('رقم القرار يجب أن يكون رقما صحيحا.')
+        try:
+            datetime.strptime(order_date, '%Y-%m-%d')
+            datetime.strptime(do_order_from_date, '%Y-%m-%d')
+        except ValueError:
+            errors.append('تاريخ القرار وتاريخ "اعتبارا من" مطلوبان.')
+        id_help = request.POST.get('kind', None)
+        if id_help and not (str(id_help).isdigit() and QararKinds.objects.filter(id=int(id_help)).exists()):
+            errors.append('نوع القرار غير صحيح.')
+    if request.method == 'POST' and errors:
+        P = request.POST
+        pf = {"order_code": P.get('order_code', ''), "kind_id": int(P['kind']) if str(P.get('kind', '')).isdigit() else None,
+              "order_date": P.get('order_date', ''), "from_date": P.get('do_order_from_date', ''),
+              "note": P.get('order_note_1', ''),
+              "emp_ids": [int(x) for x in P.getlist('emp_in') if str(x).isdigit()],
+              "res_ids": [int(x) for x in P.getlist('resevers') if str(x).isdigit()],
+              "eff": [P.get(k) == 'True' for k in ('customSwitch', 'customSwitch1', 'customSwitch2', 'customSwitch3', 'customSwitch4', 'customSwitch5')],
+              "files": [], "hidden_files": [], "errors": errors}
+        context = {'QararKinds': QararKinds_list, 'emp': emp, 'resevers': resevers, 'users_list': users_list,
+                   'emps_data': list(VSearch.objects.filter(id__in=pf["emp_ids"])), 'pf': pf}
+        context.update(form_context(request.user, users_list))
+        return render(request, 'archive/home.html', context)
+    if request.method == 'POST':
         id_help = request.POST.get('kind', None)
         customSwitch = request.POST.get('customSwitch', None)
         customSwitch1 = request.POST.get('customSwitch1', None)
@@ -488,9 +519,9 @@ def EventCreateView_new(request, id):
         customSwitch3 = request.POST.get('customSwitch3', None)
         customSwitch4 = request.POST.get('customSwitch4', None)
         customSwitch5 = request.POST.get('customSwitch5', None)
-        emp_list = request.POST.getlist('emp_in', None)
+        emp_list = [int(x) for x in request.POST.getlist('emp_in') if str(x).isdigit()]
         emps = VSearch.objects.filter(id__in=emp_list)
-        emp_users_list = request.POST.getlist('resevers', None)
+        emp_users_list = [int(x) for x in request.POST.getlist('resevers') if str(x).isdigit()]
         users = User.objects.filter(id__in=emp_users_list)
         myfile = request.FILES.getlist("uploadfoles")
         note_1 = request.POST.get('order_note_1', '')
@@ -889,6 +920,7 @@ def test(request):
             }           
     return render(request, 'archive/index.html', context)
     
+@login_required
 def all_orders(request):
         all_orders=OrdersPost.objects.all().order_by('-id')
 
@@ -909,6 +941,7 @@ def all_orders(request):
 from django.db.models import Q
 from datetime import datetime
 
+@login_required
 def delivery_report(request):
     # استقبال التاريخ من طلب الـ GET
     date_str = request.GET.get('report_date')
@@ -1017,6 +1050,7 @@ def get_qrar_detils(request,id):
     
     return  render(request,'test2.html',{'qrar_detils':qrar_detils})
 
+@login_required
 def all_detils(request,id):                                                        
     master       =get_object_or_404(OrdersPost, id=id)
     qrar_detils  =OrderDetails.objects.filter(id=id) 
@@ -1041,6 +1075,7 @@ def home(request):
 
 
 
+@login_required
 def qrar_for_users(request):
     qrarat=Alldataforuser.objects.filter(user_re_id=request.user.id) 
     # day=datetime.day()
@@ -1048,12 +1083,14 @@ def qrar_for_users(request):
     context = {'qrarat':qrarat}
     return render(request, 'archive/data_table_user.html', context)  
 
+@login_required
 def qrar_for_users_notdone(request):
     qrarat=Alldataforuser.objects.filter(user_re_id=request.user.id,done__isnull=True) 
     context = {'qrarat':qrarat}
     return render(request, 'archive/data_table_user_notdone.html', context) 
 
 
+@login_required
 def qrar_for_users_done(request):
     qrarat=Alldataforuser.objects.filter(user_re_id=request.user.id,done=1) 
     context = {'qrarat':qrarat}
@@ -1089,6 +1126,7 @@ def done(requset,id):
 
 
 
+@archive_admin_required
 def remove_resever(request, id , user_re_id ):
     qs=get_object_or_404(EmpReservers, id=id,user_re_id=user_re_id) 
     _gone = (qs.reserver_name or str(user_re_id)) + (" (استلم)" if qs.done == 1 else "")
@@ -1355,6 +1393,7 @@ def orders_page(request):
 
 
 @require_GET
+@login_required
 def get_qrar_details_ajax(request, id):
     details_html = get_qrar_detils(id)
     return JsonResponse({'details_html': details_html})
@@ -1443,6 +1482,7 @@ def search_orders(request):
 from django.shortcuts import redirect
 from django.contrib import messages
 
+@login_required
 def order_details(request, id):                                                         
     master       = get_object_or_404(OrdersPost, id=id)
     qrar_detils  = OrderDetails.objects.filter(id=id) 
