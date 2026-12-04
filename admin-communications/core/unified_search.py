@@ -161,17 +161,11 @@ def _decisions(p):
 
 
 def _employees(p):
-    qs = VSearch.objects.all().order_by("empname", "id")
-    q = p["q"]
-    if q:
-        words = q.split()
-        cond = Q(*[Q(empname__icontains=w) for w in words], _connector=Q.AND)
-        if _digits(q):
-            cond |= Q(id=int(q))
-        qs = qs.filter(cond)
-    else:
-        qs = qs.none()
-    return qs
+    """نفس مصدر نقطة api للموظفين (كل القطاعات)."""
+    from api.views import employee_queryset
+    if not p["q"]:
+        return VSearch.objects.none()
+    return employee_queryset(p["q"], None)
 
 
 def _params(request):
@@ -297,12 +291,18 @@ def unified_search(request):
             qs = _employees(p)
         paginated = Paginator(qs, page_size(request))
         page_obj = paginated.get_page(request.GET.get("page", 1))
-        rows = list(page_obj.object_list)
+        # الموظفون: الصفوف تُجلب من api في المتصفح، والخادم يحسب العدد والترقيم فقط
+        rows = [] if scope == "employees" else list(page_obj.object_list)
         if scope == "subjects":
             _stage(rows)
         ctx.update({"rows": rows, "page_obj": page_obj, "paginator": paginated, "total_count": paginated.count})
         ctx["counts"] = {scope: paginated.count}
 
+    if scope == "employees":
+        from types import SimpleNamespace
+        ctx["emp_tpl"] = SimpleNamespace(id="__ID__", empname="__NAME__", jobname="__JOB__", mgal="__MGAL__", drga="__GRADE__")
+        ctx["emp_start"] = (page_obj.number - 1) * page_obj.paginator.per_page if p["q"] else 0
+        ctx["emp_limit"] = page_obj.paginator.per_page if p["q"] else 0
     ctx["transaction_types"] = TransactionType.objects.all()
     ctx["doc_types"] = DocumentType.objects.filter(is_active=True)
     ctx["sectors"] = Sector.objects.all()

@@ -352,6 +352,17 @@ def _word_regex(word):
     return "".join(out)
 
 
+def employee_queryset(query="", sectors=None):
+    """مصدر واحد لبحث الموظفين (v_search): كلمات الاسم (تتجاهل فروق الهمزات) أو جزء من الرقم، مرتبة بالاسم.
+    تستعمله نقطة api وشاشة البحث الموحدة (العدّاد والتصدير)."""
+    qs = VSearch.objects.all()
+    if sectors:
+        qs = qs.filter(sector__in=sectors)
+    for word in (query or "").split()[:6]:
+        qs = qs.filter(Q(empname__iregex=_word_regex(word)) | Q(id__icontains=word))
+    return qs.order_by("empname", "id")
+
+
 @login_required
 @require_GET
 def employee_search(request):
@@ -367,12 +378,7 @@ def employee_search(request):
     except ValueError:
         return JsonResponse({"success": False, "error": "limit/offset must be numbers"}, status=400)
     sectors = [int(x) for x in request.GET.get("sector", "").split(",") if x.strip().isdigit()]
-    qs = VSearch.objects.all()
-    if sectors:
-        qs = qs.filter(sector__in=sectors)
-    for word in query.split()[:6]:
-        qs = qs.filter(Q(empname__iregex=_word_regex(word)) | Q(id__icontains=word))
-    qs = qs.order_by("empname", "id")
+    qs = employee_queryset(query, sectors)
     total = qs.count()
     employees = list(qs[offset:offset + limit])
     return JsonResponse({
