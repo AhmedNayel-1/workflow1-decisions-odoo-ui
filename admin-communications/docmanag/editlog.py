@@ -11,6 +11,11 @@ def record_edit(order_id, editor, changes, received_user_ids=()):
     if not changes:
         return None
     from .models import OrderEditLog, OrdersPost
+    try:
+        from .auditlog import audit_decision
+        audit_decision(editor if getattr(editor, 'pk', None) else None, 'DECISION_UPDATE', order_id, after={'changes': changes})
+    except Exception:
+        pass
     log = OrderEditLog.objects.create(order_id_ref=order_id, editor=editor if getattr(editor, "pk", None) else None,
                                       editor_name=_name(editor), after_receipt=bool(received_user_ids), changes=changes)
     try:

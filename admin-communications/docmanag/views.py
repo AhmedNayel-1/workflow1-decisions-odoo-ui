@@ -676,6 +676,8 @@ def EventCreateView_new(request, id):
         for f in myfile:
             uploadfile.objects.create(order=obj, files=f)
 
+        from .auditlog import audit_decision, order_snapshot
+        audit_decision(request.user, 'DECISION_CREATE', obj.id, after=order_snapshot(obj))
         return redirect('docmanag:get_qrar_detils', obj.id)
     else:
         context = {
@@ -920,6 +922,8 @@ def destroy(request, id):
     if not _can_edit_order(request.user, orders):
         raise PermissionDenied
     _code = orders.order_code
+    from .auditlog import audit_decision, order_snapshot
+    audit_decision(request.user, 'DECISION_DELETE', id, before=order_snapshot(orders))
     with transaction.atomic():
         orders.delete()
         remove_order(id, _code)
@@ -1669,6 +1673,8 @@ def numbering_settings(request):
         y = (request.POST.get('year') or '').strip()
         if y.isdigit() and 1900 <= int(y) <= 2200:
             from .models import NumberingSetting
+            from .auditlog import audit_decision
+            audit_decision(request.user, 'NUMBERING_SETTING_UPDATE', 1, before={'kind': kind, 'year': year}, after={'kind': k, 'year': int(y)})
             NumberingSetting.objects.update_or_create(pk=1, defaults={"kind": k, "year": int(y), "updated_by_id": request.user.id})
             kind, year = k, int(y)
             msg = "تم الحفظ."

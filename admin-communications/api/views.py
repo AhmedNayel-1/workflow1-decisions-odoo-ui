@@ -212,6 +212,8 @@ def create_decision(request):
                 created_by_id=request.user.id,
                 **effects,
             )
+            from docmanag.auditlog import audit_decision, order_snapshot
+            audit_decision(request.user, 'DECISION_CREATE', order.id, after=order_snapshot(order))
 
             for employee in employees:
                 OrderDetails.objects.create(
