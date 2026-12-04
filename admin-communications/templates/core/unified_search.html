@@ -106,4 +106,26 @@
     {% endif %}
   </section>
 {% endif %}
+{% if scope == 'decisions' %}
+<style>.op-modal{display:none;position:fixed;inset:0;z-index:3100;background:rgba(15,23,42,.5);overflow-y:auto;padding:30px 12px}.op-modal.op-open{display:block}.op-modal .op-box{max-width:1100px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}.op-modal .op-head{display:flex;align-items:center;justify-content:space-between;padding:16px 22px;border-bottom:1px solid var(--line)}.op-modal .op-head h3{margin:0;font-size:17px}.op-modal .op-x{border:0;background:transparent;font-size:24px;line-height:1;color:var(--muted);cursor:pointer}.op-modal .op-body{padding:20px 22px}</style>
+<div class="op-modal" id="orderDetailsModal" aria-hidden="true"><div class="op-box"><div class="op-head"><h3>تفاصيل القرار</h3><button type="button" class="op-x" data-op-close aria-label="إغلاق">&times;</button></div><div class="op-body"><div id="orderDetailsContent"><p class="muted">جاري تحميل التفاصيل...</p></div></div></div></div>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+(function(){
+  var modalEl = document.getElementById('orderDetailsModal');
+  $(document).on('click', '.view-order-details', function(e) {
+    if (e.target.closest('a:not(.view-order-details), button, input, select')) return;
+    e.preventDefault();
+    var body = $('#orderDetailsContent').html('<p class="muted">جاري تحميل التفاصيل...</p>');
+    modalEl.classList.add('op-open');
+    $.ajax({url: '/archive/order/details/' + $(this).data('id') + '/', method: 'GET',
+      success: function(d){ body.html(d); },
+      error: function(){ body.html('<p>حدث خطأ أثناء تحميل البيانات!</p>'); }});
+  });
+  $(document).on('click', '[data-op-close]', function(){ modalEl.classList.remove('op-open'); });
+  $(modalEl).on('click', function(e){ if (e.target === modalEl) modalEl.classList.remove('op-open'); });
+  $(document).on('keydown', function(e){ if (e.key === 'Escape') modalEl.classList.remove('op-open'); });
+})();
+</script>
+{% endif %}
 {% endblock %}
