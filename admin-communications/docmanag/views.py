@@ -472,7 +472,7 @@ def extract_text_between_madda(image_path):
     else:
         return ""
 
-@archive_admin_required
+@login_required
 def EventCreateView_new(request, id):
     emps_data = []  # الموظفون يُجلبون أثناء الكتابة من api
     QararKinds_list = QararKinds.objects.all()
@@ -660,7 +660,6 @@ def extract_text_between_madda(text):
         return ""
 
 
-@archive_admin_required
 def EventCreateView_new_2(request, id):
     emps_data = []  # الموظفون يُجلبون أثناء الكتابة من api
     #QararKinds = HellpAll.objects.filter(catogry=39)    
