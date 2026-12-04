@@ -1,5 +1,5 @@
 {% extends "archive/layouts/base.html" %}
-{% load qrar_detils %}
+{% load qrar_detils ui_extras %}
 {% block title %}سجل القرارات{% endblock %} 
 
 <!-- Element injected in the BODY element -->
@@ -7,142 +7,34 @@
 
 <!-- Specific Page CSS goes HERE  -->
 {% block stylesheets %}
-  <style>
-  .icon-success { color: #28a745; }
-  .ol-wrap{max-width:1500px;margin:0 auto}
-  .ol-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px}
-  .ol-head h4{margin:0;font-size:22px;font-weight:800;color:#1f2937}
-  .ol-head p{margin:4px 0 0;font-size:13px;color:#6b7280}
-  .ol-card{background:#fff;border:1px solid #e8ebf0;border-radius:14px;box-shadow:0 2px 10px rgba(16,24,40,.04);overflow:hidden}
-  .ol-card .card-body{padding:0}
-  .ol-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid #eef1f5}
-  .ol-bar-l,.ol-bar-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  .ol-bar .dt-buttons{display:flex;gap:6px;flex-wrap:wrap;margin:0}
-  .ol-bar .dt-button{margin:0 !important;border:1px solid #dfe3ea !important;background:#fff !important;color:#374151 !important;border-radius:8px !important;padding:6px 12px !important;font-size:12.5px !important;box-shadow:none !important;background-image:none !important}
-  .ol-bar .dt-button:hover{background:#f3f4f7 !important}
-  .ol-bar .dataTables_filter,.ol-bar .dataTables_length{margin:0;float:none;text-align:start}
-  .ol-bar .dataTables_filter label,.ol-bar .dataTables_length label{margin:0;display:flex;align-items:center;gap:8px;font-size:12.5px;color:#6b7280}
-  .ol-bar .dataTables_filter input{margin:0;width:260px;border:1px solid #dfe3ea;border-radius:8px;padding:7px 12px;font-size:13px}
-  .ol-bar .dataTables_length select{border:1px solid #dfe3ea;border-radius:8px;padding:6px 8px}
-  .ol-tbl-scroll{overflow-x:auto}
-  #table_id{width:100% !important;border-collapse:collapse;margin:0 !important}
-  #table_id thead th{background:#f8fafc;color:#6b7280;font-size:12.5px;font-weight:700;white-space:nowrap;padding:11px 12px;border-bottom:1px solid #e8ebf0 !important;text-align:start}
-  #table_id tbody td{padding:10px 12px;border-bottom:1px solid #f1f4f8;border-top:0;vertical-align:middle;color:#1f2937;font-size:13.5px}
-  #table_id tbody tr:hover td{background:#f6f8fc}
-  #table_id td.c-type{white-space:nowrap}
-  #table_id td.c-num{white-space:nowrap;font-weight:700}
-  #table_id td.c-date{white-space:nowrap}
-  #table_id td.c-note{min-width:220px;width:34%;line-height:1.7}
-  #table_id td.c-flag,#table_id th.c-flag{text-align:center;width:56px;padding-left:6px;padding-right:6px}
-  #table_id td.c-flag .no{color:#c3c9d3}
-  #table_id td.c-act{white-space:nowrap;width:1%}
-  .ol-act{display:inline-flex;gap:6px;align-items:center}
-  .ol-act form{margin:0;display:inline}
-  .ol-act .ab,.ol-act button.ab{display:inline-flex;align-items:center;gap:5px;border:1px solid #dfe3ea;background:#fff;color:#374151;border-radius:8px;padding:5px 10px;font-size:12.5px;font-weight:600;text-decoration:none;cursor:pointer;line-height:1.4}
-  .ol-act .ab:hover{background:#f3f4f7;color:#111}
-  .ol-act{flex-wrap:nowrap}
-  .arch .ol-act form button.ab{background:#fff !important;border:1px solid #dfe3ea !important;border-radius:8px !important;padding:5px 10px !important;font-weight:600 !important;font-size:12.5px !important}
-  .arch .ol-act form button.ab-del{color:#c62f3e !important}.arch .ol-act form button.ab-del:hover{background:#fdecee !important;border-color:#f3c3c8 !important}
-  .ol-act .ab-edit{color:#8a5a00}.ol-act .ab-edit:hover{background:#fff4dc}
-  .ol-act .ab-view{color:#1c7c3a}.ol-act .ab-view:hover{background:#e9f6ee}
-  .ol-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 18px;border-top:1px solid #eef1f5;font-size:12.5px;color:#6b7280}
-  .ol-foot .dataTables_info,.ol-foot .dataTables_paginate{padding:0;margin:0;float:none}
-  .ol-empty{padding:34px 0;text-align:center;color:#6b7280}
-  .ol-empty i{display:block;font-size:30px;color:#b8c0cc;margin-bottom:8px}
-  </style>
-  <!-- Google Font: Source Sans Pro -->
-  <!-- Font Awesome -->
-  <link rel="stylesheet" href="/static/assets/plugins/fontawesome-free/css/all.min.css">
-  <!-- pace-progress -->
-  <link rel="stylesheet" href="/static/assets/plugins/pace-progress/themes/black/pace-theme-flat-top.css">
-  <!-- adminlte-->
+<style>.arch{max-width:1280px;margin-inline:auto}.arch .tbl th.c-flag,.arch .tbl td.c-flag{text-align:center;width:64px}.arch .tbl td.c-act{white-space:nowrap;width:1%}.arch .row-act{display:inline-flex;gap:6px;align-items:center}.arch .row-act form{margin:0;display:inline}.arch .toolbar .dt-buttons{display:flex;gap:6px;flex-wrap:wrap;margin:0}.arch .toolbar .dataTables_filter,.arch .toolbar .dataTables_length{margin:0;float:none}.arch .toolbar .dataTables_filter input{width:240px}.arch .toolbar .dataTables_info,.arch .toolbar .dataTables_paginate{padding:0;margin:0;float:none}.arch .ol-empty{padding:30px 0;text-align:center;color:var(--muted)}@media print{.arch .no-print{display:none}}</style>
 {% endblock stylesheets %}
 
-{% block content %}  
-
-  <div data-no-pg class="arch content-wrapper" dir="rtl">
-    <!-- Content Header (Page header) -->
-    <section class="content-header">
-      <div class="container-fluid">
-        <div class="ol-wrap ol-head">
-          <div>
-            <h4>سجل القرارات</h4>
-            <p>كل القرارات المسجلة، مع البحث والتصدير والتعديل.</p>
-          </div>
-        </div>
-      </div><!-- /.container-fluid -->
-    </section>
-
-    <!-- Main content -->
-    <section class="content">
-
-      <!-- Default box -->
-      <div class="card ol-card ol-wrap">
-        <div class="card-header" style="display:none">
-          <h3 class="card-title">القائمة</h3>
-
-          <div class="card-tools">
-            <button type="button" class="btn btn-tool" data-card-widget="collapse" title="Collapse">
-              <i class="fas fa-minus"></i>
-            </button>
-            <button type="button" class="btn btn-tool" data-card-widget="remove" title="Remove">
-              <i class="fas fa-times"></i>
-            </button>
-          </div>
-        </div>
-        <div class="card-body">
-          <div class="ol-tbl-scroll"><table id="table_id" class="display">
-                <thead>
-                    <tr>
-                        <th>رقم القرار</th>
-                        <th>نوع القرار</th>
-                        <th>تاريخ القرار</th>
-                        <th>اعتبارا من</th>
-                        <th>ملاحظات القرار</th>
-                        <th class="c-flag">ترقيات</th>
-                        <th class="c-flag">تقارير</th>
-                        <th class="c-flag">علاوات</th>
-                        <th class="c-flag">اسقاط فترة</th>
-                        <th>إجراءات</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {%for item in all_orders%}
-              <tr>
-                <td class="c-num">{{item.order_code}}/{{item.order_date|date:"Y"}}</td>
-                <td class="c-type">{{item.id_help.help_name}}</td>
-                <td class="c-date">{{item.order_date|date:"Y/m/d"}}</td>
-                <td class="c-date">{{item.do_order_from_date|date:"Y/m/d"}}</td>
-                <td class="c-note">{{item.order_note_1}}</td>
-                <td class="c-flag">{%if item.efect_tarkea == 1%}<i class="fas fa-check-circle icon-success"></i>{% else %}<span class="no">—</span>{% endif %}</td>
-                <td class="c-flag">{%if item.efect_tqarer == 1%}<i class="fas fa-check-circle icon-success"></i>{% else %}<span class="no">—</span>{% endif %}</td>
-                <td class="c-flag">{%if item.efect_alwat == 1%}<i class="fas fa-check-circle icon-success"></i>{% else %}<span class="no">—</span>{% endif %}</td>
-                <td class="c-flag">{%if item.eskat_moda == 1%}<i class="fas fa-check-circle icon-success"></i>{% else %}<span class="no">—</span>{% endif %}</td>
-                <td class="c-act"><div class="ol-act">
-                  <a href="{% url 'docmanag:get_qrar_detils' item.id %}" class="ab ab-view" target="_blank"><i class="fas fa-eye"></i> تفاصيل</a>
-                  <a href="{% url 'docmanag:edit' item.id %}" class="ab ab-edit" target="_blank"><i class="fas fa-pen"></i> تعديل</a>
-                  <form method="post" action="{% url 'docmanag:delet' item.id %}" onsubmit="return confirm('هل تريد حذف القرار؟')">{% csrf_token %}<button type="submit" class="ab ab-del"><i class="fas fa-trash"></i> حذف</button></form>
-                </div></td>
-              </tr>
-            {%endfor%}
-                </tbody>
-            </table></div>
-        </div>
-        <!-- /.card-body -->
-        
-        <!-- /.card-footer-->
-      </div>
-      <!-- /.card -->
-
-    </section>
-    <!-- /.content -->
-  </div>
-
-          <!-- /.modal-content -->
-        </div>
-        <!-- /.modal-dialog -->
-      </div>
-      <!-- /.modal -->
+{% block content %}
+<div data-no-pg class="arch" dir="rtl">
+  <div class="page-h od-list-heading"><div><h2>سجل القرارات</h2><p>كل القرارات المسجلة، مع البحث والتصدير والتعديل.</p></div></div>
+  <section class="panel od-list-view">
+    <div class="tbl-wrap">
+      <table id="table_id" class="tbl">
+        <thead><tr><th>رقم القرار</th><th>نوع القرار</th><th>تاريخ القرار</th><th>اعتبارا من</th><th>ملاحظات القرار</th><th class="c-flag">ترقيات</th><th class="c-flag">تقارير</th><th class="c-flag">علاوات</th><th class="c-flag">اسقاط فترة</th><th>إجراءات</th></tr></thead>
+        <tbody>
+        {% for item in all_orders %}<tr>
+          <td><b class="num">{{ item.order_code }}/{{ item.order_date|date:"Y" }}</b></td>
+          <td>{{ item.id_help.help_name }}</td>
+          <td class="sm">{{ item.order_date|date:"Y/m/d" }}</td>
+          <td class="sm">{{ item.do_order_from_date|date:"Y/m/d" }}</td>
+          <td>{{ item.order_note_1 }}</td>
+          <td class="c-flag">{% if item.efect_tarkea == 1 %}<span class="pill ok nodot">{% icon 'check' 'sm' %}</span>{% else %}<span class="muted">—</span>{% endif %}</td><td class="c-flag">{% if item.efect_tqarer == 1 %}<span class="pill ok nodot">{% icon 'check' 'sm' %}</span>{% else %}<span class="muted">—</span>{% endif %}</td><td class="c-flag">{% if item.efect_alwat == 1 %}<span class="pill ok nodot">{% icon 'check' 'sm' %}</span>{% else %}<span class="muted">—</span>{% endif %}</td><td class="c-flag">{% if item.eskat_moda == 1 %}<span class="pill ok nodot">{% icon 'check' 'sm' %}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+          <td class="c-act"><div class="row-act">
+            <a href="{% url 'docmanag:get_qrar_detils' item.id %}" class="btn sm ok" target="_blank">{% icon 'eye' 'sm' %} تفاصيل</a>
+            <a href="{% url 'docmanag:edit' item.id %}" class="btn sm" target="_blank">{% icon 'edit' 'sm' %} تعديل</a>
+            <form method="post" action="{% url 'docmanag:delet' item.id %}" onsubmit="return confirm('هل تريد حذف القرار؟')">{% csrf_token %}<button type="submit" class="btn sm line-bad">{% icon 'trash' 'sm' %} حذف</button></form>
+          </div></td>
+        </tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
 </div>
 {% endblock content %}
 
@@ -175,10 +67,10 @@
 
       $.fn.dataTable.moment( 'MMM D, YYYY' );
       $.fn.dataTable.moment( 'D-MMM-YY' );
-      var emptyMsg='<div class="ol-empty"><i class="fas fa-folder-open"></i>لا توجد قرارات مطابقة</div>';
+      var emptyMsg='<div class="ol-empty">لا توجد قرارات مطابقة</div>';
       $('#table_id').DataTable({
         language: Object.assign({}, window.ARCH_DT, {search:'', searchPlaceholder:'ابحث برقم القرار أو الملاحظات...', zeroRecords:emptyMsg, emptyTable:emptyMsg}),
-        dom: '<"ol-bar"<"ol-bar-l"B><"ol-bar-r"lf>>rt<"ol-foot"ip>',
+        dom: '<"toolbar od-list-toolbar"B<"spacer"><"ol-bar-r"lf>>rt<"toolbar od-list-toolbar"ip>',
         columnDefs: [{orderable:false, targets:[5,6,7,8,9]}],
         buttons: {
           name: 'primary',
