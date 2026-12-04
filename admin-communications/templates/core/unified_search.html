@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load ui_extras %}
+{% extends "base.html" %}{% load ui_extras static %}
 {% block title %}البحث{% endblock %}
 {% block heading %}البحث{% endblock %}
 {% block extra_js %}<script>document.body.classList.add('odoo-ui','odoo-pg');</script>{% endblock %}
@@ -69,13 +69,13 @@
   {% endif %}
 {% else %}
   <section class="panel od-list-view search-results-panel" data-search-results data-search-query="{{ p.q }}">
-    <div class="toolbar od-list-toolbar"><b>{{ total_count }} نتيجة</b><span class="muted">{% if p.q %}عن «{{ p.q }}»{% endif %}</span><span class="spacer"></span>
+    <div class="toolbar od-list-toolbar"><b id="us-total">{{ total_count }} نتيجة</b><span class="muted" id="us-qlabel">{% if p.q %}عن «{{ p.q }}»{% endif %}</span><span class="spacer"></span>
       <div class="us-actions">
         <a class="btn sm" href="?{{ export_qs }}&export=csv">{% icon 'download' 'sm' %}CSV</a>
         <a class="btn sm" href="?{{ export_qs }}&export=xlsx">{% icon 'download' 'sm' %}Excel</a>
         <button class="btn sm" type="button" onclick="window.print()">{% icon 'print' 'sm' %}طباعة</button>
       </div></div>
-    {% if scope == 'employees' and not p.q %}
+    {% if False %}
       <div class="us-hint">{% include "partials/empty.html" with title="اكتب اسم الموظف أو رقمه" text="لا نعرض قائمة الموظفين كاملة، ابدأ بكتابة جزء من الاسم." icon_name="users" %}</div>
     {% else %}
       <div class="tbl-wrap"><table class="tbl">
@@ -91,27 +91,11 @@
       {% else %}
         <thead><tr><th>الاسم</th><th>رقم العامل</th><th>الوظيفة</th><th>المجال / الدرجة</th><th></th></tr></thead><tbody>
         <template id="emp-row-tpl">{% include "core/_us_row_employee.html" with e=emp_tpl %}</template>
-        <tr id="emp-state"><td colspan="5" class="muted">جاري التحميل...</td></tr>
+        <tr id="emp-state"><td colspan="5" class="muted">{% if p.q %}جاري التحميل...{% else %}اكتب اسم الموظف أو رقمه (أو جزءاً منه) وستظهر النتائج أثناء الكتابة{% endif %}</td></tr>
       {% endif %}
       </tbody></table></div>
       {% include "partials/pager.html" %}
-      {% if scope == 'employees' %}<script>
-(function(){
-  var tb=document.querySelector('.tbl tbody'),tpl=document.getElementById('emp-row-tpl').innerHTML,st=document.getElementById('emp-state');
-  var url='{% url "api:employee_search" %}?all=1&limit={{ emp_limit }}&offset={{ emp_start }}&q='+encodeURIComponent('{{ p.q|escapejs }}');
-  function esc(v){var d=document.createElement('div');d.textContent=v==null?'':String(v);return d.innerHTML}
-  function msg(t){st.innerHTML='<td colspan="5" class="muted">'+t+'</td>'}
-  fetch(url,{credentials:'same-origin',headers:{'Accept':'application/json'}}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(d){
-    var rs=d.results||[];
-    if(!rs.length){msg('لا يوجد موظف بهذا الاسم');return}
-    st.remove();
-    tb.insertAdjacentHTML('beforeend',rs.map(function(e){
-      var h=tpl.replace('__ID__',esc(e.id)).replace('__ID__',esc(e.id)).replace('__NAME__',esc(e.name)).replace('__JOB__',esc(e.job_name||'—')).replace('__MGAL__',esc(e.mgal||''));
-      return e.grade?h.replace('__GRADE__',esc(e.grade)):h.replace(' / __GRADE__','');
-    }).join(''));
-  }).catch(function(){msg('تعذر تحميل النتائج، أعد المحاولة')});
-})();
-</script>{% endif %}
+      {% if scope == 'employees' %}<script>window.US_EMP={api:'{% url "api:employee_search" %}',per:{{ emp_limit|default:25 }},start:{{ emp_start|default:0 }},q:'{{ p.q|escapejs }}'};</script><script src="{% static 'js/us-employees.js' %}?v=1"></script>{% endif %}
     {% endif %}
   </section>
 {% endif %}

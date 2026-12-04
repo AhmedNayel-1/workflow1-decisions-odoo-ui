@@ -301,7 +301,7 @@ def unified_search(request):
     if scope == "employees":
         from types import SimpleNamespace
         ctx["emp_tpl"] = SimpleNamespace(id="__ID__", empname="__NAME__", jobname="__JOB__", mgal="__MGAL__", drga="__GRADE__")
-        ctx["emp_start"] = (page_obj.number - 1) * page_obj.paginator.per_page if p["q"] else 0
+        ctx["emp_start"] = (page_obj.number - 1) * page_obj.paginator.per_page
         ctx["emp_limit"] = page_obj.paginator.per_page if p["q"] else 0
     ctx["transaction_types"] = TransactionType.objects.all()
     ctx["doc_types"] = DocumentType.objects.filter(is_active=True)
