@@ -10,18 +10,15 @@
     <div class="nf-body">
 
       <section class="nf-sec"><h3 class="nf-sec-h">1. بيانات القرار</h3>
-        <div class="nf-groups">
-          <div class="nf-group">
-            <label class="nf-f"><span>رقم القرار *</span><input type="text" name="order_code" required maxlength="60" placeholder="رقم القرار" value="{{ pf.order_code }}"></label>
-            <label class="nf-f"><span>نوع القرار *</span><select name="kind" required>{% for item in kinds %}<option value="{{ item.id }}"{% if item.id == pf.kind_id %} selected{% endif %}>{{ item.help_name }}</option>{% endfor %}</select></label>
-          </div>
-          <div class="nf-group">
-            <label class="nf-f"><span>درجة السرية</span><select name="confidentiality_id">{% for c in conf_levels %}<option value="{{ c.id }}"{% if c.id == pf.conf_id %} selected{% elif not pf.conf_id and c.rank == 1 and not c.overrides_hierarchy %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>
-          </div>
-          <div class="nf-group">
-            <label class="nf-f"><span>تاريخ القرار *</span><input type="date" name="order_date" required value="{{ pf.order_date }}"></label>
-            <label class="nf-f"><span>اعتبارا من *</span><input type="date" name="do_order_from_date" required value="{{ pf.from_date }}"></label>
-          </div>
+        <style>.nf-row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 18px}.nf-row3 .nf-f{grid-template-columns:minmax(0,1fr);gap:2px;align-items:start}.nf-row3 .nf-f input,.nf-row3 .nf-f select{max-width:100%}@media(max-width:760px){.nf-row3{grid-template-columns:minmax(0,1fr)}}</style>
+        <div class="nf-row3">
+          <label class="nf-f"><span>رقم القرار *</span><input type="text" name="order_code" required maxlength="60" placeholder="رقم القرار" value="{{ pf.order_code }}"></label>
+          <label class="nf-f"><span>نوع القرار *</span><select name="kind" required>{% for item in kinds %}<option value="{{ item.id }}"{% if item.id == pf.kind_id %} selected{% endif %}>{{ item.help_name }}</option>{% endfor %}</select></label>
+          <label class="nf-f"><span>تاريخ القرار *</span><input type="date" name="order_date" required value="{{ pf.order_date }}"></label>
+        </div>
+        <div class="nf-row3">
+          <label class="nf-f"><span>اعتبارا من *</span><input type="date" name="do_order_from_date" required value="{{ pf.from_date }}"></label>
+          <label class="nf-f"><span>درجة السرية</span><select name="confidentiality_id">{% for c in conf_levels %}<option value="{{ c.id }}"{% if c.id == pf.conf_id %} selected{% elif not pf.conf_id and c.rank == 1 and not c.overrides_hierarchy %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>
         </div>
       </section>
 
