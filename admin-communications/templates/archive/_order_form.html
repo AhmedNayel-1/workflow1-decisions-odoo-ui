@@ -235,12 +235,12 @@
             groups=groups.filter(function(y){return y.id!==g.id}).concat([g]);drawGroups();svi.value='';setBuild(false);svm.textContent='تم حفظ المجموعة'})});
         function drawFav(){fl.innerHTML='';fav.hidden=false;favs.forEach(function(v){var o=opts.filter(function(x){return x.value===v})[0];if(!o)return;
           var b=document.createElement('button');b.type='button';b.className='of-chip'+(o.selected?' on':'');b.textContent=(o.dataset.scope==='1'?'':'↗ ')+o.text;b.title=o.dataset.scope==='1'?'ضمن النطاق':'خارج النطاق';
-          b.addEventListener('click',function(){o.selected=!o.selected;cur=render();drawFav();if(!sc.hidden)drawScope()});fl.appendChild(b)})}
+          b.addEventListener('click',function(){o.selected=!o.selected;cur=render();if(!sc.hidden)drawScope();upd()});fl.appendChild(b)})}
         function upd(){var n=opts.filter(function(o){return o.selected}).length,out=opts.filter(function(o){return o.selected&&o.dataset.scope!=='1'}).length;note.textContent='تم اختيار '+n+(out?' (منهم '+out+' خارج النطاق)':'');drawFav();drawGroups()}
         mode.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;[].forEach.call(mode.querySelectorAll('button'),function(x){x.classList.toggle('on',x===b)});
           var m=b.dataset.mode;grp.hidden=m!=='groups';if(m==='groups'){setBuild(false)}else{root.hidden=m!=='all';sc.hidden=m==='all';if(m==='all')cur=render();else drawScope()}upd()});
         drawScope();upd();drawGroups();
-        A.addEventListener('click',function(){setTimeout(upd,0)});S.addEventListener('click',function(){setTimeout(upd,0)});btn.addEventListener('click',function(){setTimeout(upd,0)});
+        A.addEventListener('click',function(){setTimeout(upd,0)});S.addEventListener('click',function(){setTimeout(upd,0)});A.addEventListener('dblclick',function(){setTimeout(upd,0)});S.addEventListener('dblclick',function(){setTimeout(upd,0)});btn.addEventListener('click',function(){setTimeout(upd,0)});
       }
     });
   }
