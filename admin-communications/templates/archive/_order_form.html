@@ -16,6 +16,10 @@
             <label class="nf-f"><span>نوع القرار *</span><select name="kind" required>{% for item in kinds %}<option value="{{ item.id }}"{% if item.id == pf.kind_id %} selected{% endif %}>{{ item.help_name }}</option>{% endfor %}</select></label>
           </div>
           <div class="nf-group">
+            <label class="nf-f"><span>سنة الترقيم</span><input type="number" name="numbering_year" min="1900" max="2200" placeholder="تلقائي: سنة تاريخ القرار" value="{{ pf.numbering_year|default:'' }}" data-of-ny></label>
+            <label class="nf-f"><span>درجة السرية</span><select name="confidentiality_id">{% for c in conf_levels %}<option value="{{ c.id }}"{% if c.id == pf.conf_id %} selected{% elif not pf.conf_id and c.rank == 1 and not c.overrides_hierarchy %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>
+          </div>
+          <div class="nf-group">
             <label class="nf-f"><span>تاريخ القرار *</span><input type="date" name="order_date" required value="{{ pf.order_date }}"></label>
             <label class="nf-f"><span>اعتبارا من *</span><input type="date" name="do_order_from_date" required value="{{ pf.from_date }}"></label>
           </div>
@@ -60,7 +64,7 @@
       </section>
     </div>
   </div>
-</form>
+<script>(function(){var d=document.querySelector('[name=order_date]'),n=document.querySelector('[data-of-ny]');if(!d||!n)return;var touched=!!n.value;n.addEventListener('input',function(){touched=!!n.value});d.addEventListener('change',function(){if(!touched&&d.value)n.value=d.value.slice(0,4)})})();</script></form>
 
 <style>
   .doc-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}

@@ -233,6 +233,10 @@ class OrdersPost(models.Model):
     #id_help= models.ForeignKey(HellpAll, db_column='Id_Help',on_delete=models.CASCADE, blank=True, null=True)
     id_help = models.ForeignKey('QararKinds', db_column='Id_Help', on_delete=models.CASCADE, blank=True, null=True)
     sector =models.IntegerField(blank=True, null=True)
+    numbering_year = models.IntegerField(blank=True, null=True)
+    confidentiality = models.ForeignKey('core.ConfidentialityLevel', db_column='confidentiality_id', db_constraint=False,
+                                        on_delete=models.SET_NULL, blank=True, null=True, related_name='+')
+    created_by_id = models.IntegerField(blank=True, null=True)
     #myfiles = models.ForeignKey(HellpAll, db_column='Id_Help',on_delete=models.CASCADE, blank=True, null=True)
 
     class Meta:

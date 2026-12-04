@@ -7,7 +7,7 @@ User = get_user_model()
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.db.models import Q
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.dateparse import parse_date
@@ -209,6 +209,7 @@ def create_decision(request):
                 id_help_id=kind_id,
                 sector=sector,
                 reserved_date=timezone.now(),
+                created_by_id=request.user.id,
                 **effects,
             )
 
@@ -271,7 +272,8 @@ def dashboard(request):
 @login_required
 @require_GET
 def decisions(request):
-    queryset = OrderDetails.objects.select_related("id").all().order_by("-date_order")
+    from docmanag.secret import visible_orders
+    queryset = OrderDetails.objects.select_related("id").filter(id__in=visible_orders(OrdersPost.objects.all(), request.user).values("id")).order_by("-date_order")
     query = request.GET.get("q", "").strip()
     if query:
         queryset = queryset.filter(
@@ -319,6 +321,9 @@ def my_decisions(request):
 @require_GET
 def decision_detail(request, detail_id):
     detail = get_object_or_404(OrderDetails, idorder_details=detail_id)
+    from docmanag.secret import can_view_order
+    if not can_view_order(request.user, detail.id):
+        raise Http404
     return JsonResponse({
         "success": True,
         "data": {

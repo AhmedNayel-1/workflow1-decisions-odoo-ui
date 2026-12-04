@@ -9,7 +9,7 @@ from .models import (
     DocumentEmployee, DocumentHRStaff, HrTabtadrgOnetadrgView,DistributionTable
 )
 from django.shortcuts import render ,redirect ,get_object_or_404 
-from django.http import JsonResponse
+from django.http import JsonResponse, Http404
 # Create your views here.
 from django.shortcuts import render
 from .forms import OrdersPostForm,EmpReserversForm
@@ -23,6 +23,26 @@ from django.contrib import messages
 
 def _is_archive_admin(user):
     return bool(user.is_authenticated and (user.is_staff or user.is_superuser or getattr(user, 'is_system_admin', False)))
+
+
+from .secret import visible_orders, can_view_order
+
+def can_create_decision(user):
+    """إنشاء القرار: الرؤساء (قطاع/إدارة/قسم) وسكرتاريتهم ومسؤول النظام؛ الموظف العادي لا (نفس قاعدة تسجيل الموضوع)."""
+    from accounts.services import PermissionService
+    return bool(user.is_authenticated and (_is_archive_admin(user) or PermissionService.can_register_subject(user)))
+
+
+def decision_creator_required(view):
+    from functools import wraps
+
+    @wraps(view)
+    @login_required
+    def wrapper(request, *args, **kwargs):
+        if not can_create_decision(request.user):
+            raise PermissionDenied
+        return view(request, *args, **kwargs)
+    return wrapper
 
 
 def archive_admin_required(view):
@@ -112,6 +132,39 @@ def _set_change(label, removed, added):
             "removed_n": len(removed), "added_n": len(added)}
 
 
+def _numbering_checks(P, code, date_str, exclude_id=None):
+    """سنة الترقيم (افتراضيا سنة تاريخ القرار) + منع تكرار الرقم داخل نفس سنة الترقيم + درجة السرية."""
+    from django.db.models import Q
+    from core.models import ConfidentialityLevel
+    errs = []
+    ny = None
+    raw = (P.get('numbering_year') or '').strip()
+    if raw:
+        if raw.isdigit() and 1900 <= int(raw) <= 2200:
+            ny = int(raw)
+        else:
+            errs.append('سنة الترقيم غير صحيحة.')
+    else:
+        try:
+            ny = datetime.strptime(date_str, '%Y-%m-%d').year
+        except ValueError:
+            ny = None
+    conf = None
+    cid = P.get('confidentiality_id')
+    if cid:
+        conf = ConfidentialityLevel.objects.filter(id=cid, is_active=True).first() if str(cid).isdigit() else None
+        if conf is None:
+            errs.append('درجة السرية غير صحيحة.')
+    if ny is not None and code is not None and not errs:
+        dup = OrdersPost.objects.filter(order_code=code).filter(
+            Q(numbering_year=ny) | Q(numbering_year__isnull=True, order_date__year=ny))
+        if exclude_id:
+            dup = dup.exclude(id=exclude_id)
+        if dup.exists():
+            errs.append('رقم القرار %s مسجّل من قبل في سنة الترقيم %s.' % (code, ny))
+    return ny, conf, errs
+
+
 @archive_admin_required
 def my_view(request, id):
     """تعديل القرار: نفس نموذج الإنشاء معبأ ببيانات القرار، وحفظ واحد يعدّل ويسجل ويُشعر من استلم."""
@@ -139,6 +192,8 @@ def my_view(request, id):
             errors.append('تاريخ القرار وتاريخ "اعتبارا من" مطلوبان.')
         kind_id = request.POST.get('kind') or None
         new_kind = QararKinds.objects.filter(id=kind_id).first() if kind_id else None
+        new_ny, new_conf, ne = _numbering_checks(request.POST, new_code, request.POST.get('order_date', ''), exclude_id=instance.id)
+        errors.extend(ne)
         if not errors:
             changes = []
             received = {uid for uid, r in old_res.items() if r.done == 1}
@@ -166,6 +221,11 @@ def my_view(request, id):
                 instance.order_date = new_date
                 instance.do_order_from_date = new_from
                 instance.id_help = new_kind
+                if instance.numbering_year is not None:
+                    chg("سنة الترقيم", instance.numbering_year, new_ny)
+                chg("درجة السرية", instance.confidentiality.name if instance.confidentiality_id else "", new_conf.name if new_conf else "")
+                instance.numbering_year = new_ny
+                instance.confidentiality = new_conf
                 instance.save()
                 if old_code != new_code:
                     OrderDetails.objects.filter(id=id).update(code_order=new_code)
@@ -258,6 +318,8 @@ def my_view(request, id):
     emps_data = list(VSearch.objects.filter(id__in=emp_ids))
     pf = {"order_code": instance.order_code if instance.order_code is not None else "", "kind_id": instance.id_help_id,
           "order_date": _fmt_date(instance.order_date), "from_date": _fmt_date(instance.do_order_from_date),
+          "numbering_year": instance.numbering_year or (instance.order_date.year if instance.order_date else ""),
+          "conf_id": instance.confidentiality_id,
           "note": instance.order_note_1 or "", "emp_ids": emp_ids, "res_ids": list(old_res),
           "eff": [bool(getattr(instance, f)) for f, _p, _l in EFFECT_FIELDS],
           "files": list(uploadfile.objects.filter(order_id=id, is_hidden=False)),
@@ -472,7 +534,7 @@ def extract_text_between_madda(image_path):
     else:
         return ""
 
-@login_required
+@decision_creator_required
 def EventCreateView_new(request, id):
     emps_data = []  # الموظفون يُجلبون أثناء الكتابة من api
     QararKinds_list = QararKinds.objects.all()
@@ -498,11 +560,15 @@ def EventCreateView_new(request, id):
         id_help = request.POST.get('kind', None)
         if id_help and not (str(id_help).isdigit() and QararKinds.objects.filter(id=int(id_help)).exists()):
             errors.append('نوع القرار غير صحيح.')
+        _code_i = int(order_code) if order_code.isdigit() else None
+        c_ny, c_conf, ne = _numbering_checks(request.POST, _code_i, order_date)
+        errors.extend(ne)
     if request.method == 'POST' and errors:
         P = request.POST
         pf = {"order_code": P.get('order_code', ''), "kind_id": int(P['kind']) if str(P.get('kind', '')).isdigit() else None,
               "order_date": P.get('order_date', ''), "from_date": P.get('do_order_from_date', ''),
-              "note": P.get('order_note_1', ''),
+              "note": P.get('order_note_1', ''), "numbering_year": P.get('numbering_year', ''),
+              "conf_id": int(P['confidentiality_id']) if str(P.get('confidentiality_id', '')).isdigit() else None,
               "emp_ids": [int(x) for x in P.getlist('emp_in') if str(x).isdigit()],
               "res_ids": [int(x) for x in P.getlist('resevers') if str(x).isdigit()],
               "eff": [P.get(k) == 'True' for k in ('customSwitch', 'customSwitch1', 'customSwitch2', 'customSwitch3', 'customSwitch4', 'customSwitch5')],
@@ -549,6 +615,9 @@ def EventCreateView_new(request, id):
             id_help=QararKinds.objects.get(id=id_help) if id_help else None,
             sector=id,
             reserved_date=timezone.now(),
+            numbering_year=c_ny,
+            confidentiality=c_conf,
+            created_by_id=request.user.id,
         )
 
         if customSwitch == "True":
@@ -660,6 +729,7 @@ def extract_text_between_madda(text):
         return ""
 
 
+@decision_creator_required
 def EventCreateView_new_2(request, id):
     emps_data = []  # الموظفون يُجلبون أثناء الكتابة من api
     #QararKinds = HellpAll.objects.filter(catogry=39)    
@@ -922,7 +992,7 @@ def test(request):
     
 @login_required
 def all_orders(request):
-        all_orders=OrdersPost.objects.all().order_by('-id')
+        all_orders=visible_orders(OrdersPost.objects.all(), request.user).order_by('-id')
 
         return render(request, 'archive/data_table.html', {'all_orders':all_orders})
 # from django.db.models import Q, query 
@@ -958,7 +1028,7 @@ def delivery_report(request):
 
     # التعديل الهام هنا: استخدام __date لضمان الفلترة الصحيحة 
     # سواء كان الحقل DateField أو DateTimeField
-    all_orders = OrdersPost.objects.filter(reserved_date__date=target_date)
+    all_orders = visible_orders(OrdersPost.objects.filter(reserved_date__date=target_date), request.user)
     
     context = {
         'all_orders': all_orders,
@@ -970,7 +1040,7 @@ def delivery_report(request):
 def event(request):
     all_orders=OrdersPost.objects.all()
     events_list =AllAllData.objects.all()    
-    filter = EventsFilter(request.GET, queryset=OrdersPost.objects.all())
+    filter = EventsFilter(request.GET, queryset=visible_orders(OrdersPost.objects.all(), request.user))
 
     context = {
                 'events_list':events_list,
@@ -988,7 +1058,7 @@ def data_filter(request):
        
        
     else:   
-       filter = EventsFilter(request.GET, queryset=OrdersPost.objects.all())
+       filter = EventsFilter(request.GET, queryset=visible_orders(OrdersPost.objects.all(), request.user))
        
     context={
               'filter':filter
@@ -1053,6 +1123,8 @@ def get_qrar_detils(request,id):
 @login_required
 def all_detils(request,id):                                                        
     master       =get_object_or_404(OrdersPost, id=id)
+    if not can_view_order(request.user, master):
+        raise Http404
     qrar_detils  =OrderDetails.objects.filter(id=id) 
     emp_detils   =EmpReservers.objects.filter(id=id)
     uploadfiles  =uploadfile.objects.filter(order_id=id, is_hidden=False)
@@ -1410,7 +1482,7 @@ def search_orders(request):
     from_date = request.GET.get('from_date')
     to_date = request.GET.get('to_date')
 
-    orders = OrdersPost.objects.all()
+    orders = visible_orders(OrdersPost.objects.all(), request.user)
 
     if order_code:
         orders = orders.filter(order_code__icontains=order_code)
@@ -1485,6 +1557,8 @@ from django.contrib import messages
 @login_required
 def order_details(request, id):                                                         
     master       = get_object_or_404(OrdersPost, id=id)
+    if not can_view_order(request.user, master):
+        raise Http404
     qrar_detils  = OrderDetails.objects.filter(id=id) 
     emp_detils   = EmpReservers.objects.filter(id=id)
     uploadfiles  = uploadfile.objects.filter(order_id=id, is_hidden=False)

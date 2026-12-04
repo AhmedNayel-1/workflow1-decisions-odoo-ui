@@ -131,8 +131,10 @@ def _documents(p, user):
     return _filter_visible_documents(qs, user)
 
 
-def _decisions(p):
+def _decisions(p, user=None):
     qs = OrdersPost.objects.select_related("id_help").order_by("-order_date", "-id")
+    from docmanag.secret import visible_orders
+    qs = visible_orders(qs, user)
     q = p["q"]
     if q:
         cond = (
@@ -234,7 +236,7 @@ def _export_rows(scope, p, user):
         return ["الرقم", "العنوان", "النوع", "التاريخ", "السرية"], rows
     if scope == "decisions":
         rows = []
-        for o in _cap(_decisions(p), EXPORT_CAP):
+        for o in _cap(_decisions(p, user), EXPORT_CAP):
             people = "، ".join(
                 (x.emp_name or str(x.emptid or "")).strip() for x in OrderDetails.objects.filter(id=o.id)
             )
@@ -297,7 +299,7 @@ def unified_search(request):
         if p["q"]:
             subj = _subjects(p, request.user)
             docs = _documents(p, request.user)
-            dec = _decisions(p)
+            dec = _decisions(p, request.user)
             emp = _employees(p)
             ctx["counts"] = {"subjects": subj.count(), "documents": len(docs),
                              "decisions": dec.count(), "employees": emp.count()}
@@ -311,7 +313,7 @@ def unified_search(request):
         elif scope == "documents":
             qs = _documents(p, request.user)
         elif scope == "decisions":
-            qs = _decisions(p)
+            qs = _decisions(p, request.user)
         else:
             qs = _employees(p)
         paginated = Paginator(qs, page_size(request))

@@ -6,7 +6,7 @@
   <a class="ox-menu-btn" href="/archive/">لوحة التحكم</a>
   <a class="ox-menu-btn" href="{% url 'docmanag:order-event' %}">التقويم</a>
   <details class="ar-dd"><summary class="ox-menu-btn">القرارات</summary><div class="ar-dd-list">
-      {% if request.user.is_staff or request.user.is_superuser %}<a href="{% url 'docmanag:order_entry' id=2 %}">تسجيل قرار جديد (قطاع 2)</a>
+      {% if can_create_subject or request.user.is_staff or request.user.is_superuser %}<a href="{% url 'docmanag:order_entry' id=2 %}">تسجيل قرار جديد (قطاع 2)</a>
       <a href="{% url 'docmanag:order_entry2' id=1 %}">تسجيل قرار جديد (قطاع 1)</a>{% endif %}
       <a href="{% url 'docmanag:all_orders' %}">كل القرارات</a>
       <a href="/archive/ordersearch">بحث في القرارات</a>
