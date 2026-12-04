@@ -252,9 +252,8 @@ def my_view(request, id):
             return redirect('docmanag:get_qrar_detils', id)
 
     emp_ids = list(old_emp)
-    emps_data = list(VSearch.objects.filter(sector__in=[1, 2]))
-    have = {e.id for e in emps_data}
-    emps_data += list(VSearch.objects.filter(id__in=[e for e in emp_ids if e not in have]))
+    # القائمة تُجلب أثناء الكتابة من api؛ هنا فقط المعيّنون حاليا (حتى لو خارج القطاعين)
+    emps_data = list(VSearch.objects.filter(id__in=emp_ids))
     pf = {"order_code": instance.order_code if instance.order_code is not None else "", "kind_id": instance.id_help_id,
           "order_date": _fmt_date(instance.order_date), "from_date": _fmt_date(instance.do_order_from_date),
           "note": instance.order_note_1 or "", "emp_ids": emp_ids, "res_ids": list(old_res),
@@ -472,7 +471,7 @@ def extract_text_between_madda(image_path):
         return ""
 
 def EventCreateView_new(request, id):
-    emps_data = VSearch.objects.filter(sector__in=[1, 2])
+    emps_data = []  # الموظفون يُجلبون أثناء الكتابة من api
     QararKinds_list = QararKinds.objects.all()
     emp = VSearch.objects.all()
     resevers = EmpReservers.objects.all()
@@ -631,7 +630,7 @@ def extract_text_between_madda(text):
 
 
 def EventCreateView_new_2(request, id):
-    emps_data = VSearch.objects.filter(sector__in=[1, 2])
+    emps_data = []  # الموظفون يُجلبون أثناء الكتابة من api
     #QararKinds = HellpAll.objects.filter(catogry=39)    
     QararKind = QararKinds.objects.all()   
     emp = VSearch.objects.all()

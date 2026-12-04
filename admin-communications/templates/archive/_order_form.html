@@ -42,7 +42,7 @@
       </section>
 
       <section class="nf-sec"><h3 class="nf-sec-h">4. الموظفون داخل القرار <small>(اختر من القائمة اليمنى وانقل إلى اليسرى)</small></h3>
-        <div class="of-dual" data-dual="emp_in" data-label="موظف">
+        <div class="of-dual" data-dual="emp_in" data-label="موظف" data-ajax="{% url 'api:employee_search' %}" data-sectors="1,2">
           <select name="emp_in" multiple hidden>{% for item in emps_data %}<option value="{{ item.id }}"{% if item.id in pf.emp_ids %} selected{% endif %}>{{ item.id }} - {{ item.empname }} - {{ item.mgal }}</option>{% endfor %}</select>
         </div>
       </section>
@@ -100,6 +100,7 @@
 </style>
 <script>window.LITE_PDFJS={lib:"{% static 'vendor/pdfjs/pdf.min.js' %}",worker:"{% static 'vendor/pdfjs/pdf.worker.min.js' %}"};</script>
 <script src="{% static 'js/lite-thumbs.js' %}?v=1"></script>
+<script src="{% static 'js/emp-picker.js' %}?v=1"></script>
 <script>
 (function(){
   function init(){
@@ -132,6 +133,7 @@
     function nz(t){return String(t||'').toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim()}
     var CAP=300;
     f.querySelectorAll('[data-dual]').forEach(function(root){
+      if(root.dataset.ajax)return;
       var sel=root.querySelector('select'),opts=[].slice.call(sel.options),lab=root.dataset.label;
       function mk(title){var b=document.createElement('div');b.className='of-box';b.innerHTML='<h4><span>'+title+'</span><small></small></h4><input type="search" placeholder="اكتب للبحث..." aria-label="بحث"><ul></ul>';return b}
       var A=mk('المتاحون'),S=mk('المختارون');A.classList.add('of-a');S.classList.add('of-s');var btn=document.createElement('div');btn.className='of-btns';

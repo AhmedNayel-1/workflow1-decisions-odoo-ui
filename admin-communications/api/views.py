@@ -338,17 +338,47 @@ def decision_detail(request, detail_id):
     })
 
 
+_AR_CLASSES = {"أ": "أإآاٱ", "إ": "أإآاٱ", "آ": "أإآاٱ", "ا": "أإآاٱ", "ٱ": "أإآاٱ",
+               "ى": "ىي", "ي": "ىي", "ة": "ةه", "ه": "ةه"}
+
+
+def _word_regex(word):
+    """كلمة بحث تتجاهل الفروق بين الهمزات والياء/الألف المقصورة والتاء المربوطة/الهاء."""
+    import re
+    out = []
+    for ch in word:
+        cls = _AR_CLASSES.get(ch)
+        out.append("[%s]" % cls if cls else re.escape(ch))
+    return "".join(out)
+
+
 @login_required
 @require_GET
 def employee_search(request):
+    """بحث الموظفين. المعاملات: q (كلمات)، sector (مثل 1,2)، limit (حتى 100)، offset،
+    all=1 للسماح بالقائمة بدون كلمة بحث (للتصفح)."""
     query = request.GET.get("q", "").strip()
-    if not query:
+    browse = request.GET.get("all") == "1"
+    if not query and not browse:
         return JsonResponse({"success": True, "results": []})
-    employees = VSearch.objects.filter(
-        Q(empname__icontains=query) | Q(id__icontains=query)
-    )[:20]
+    try:
+        limit = min(max(int(request.GET.get("limit", 20)), 1), 100)
+        offset = max(int(request.GET.get("offset", 0)), 0)
+    except ValueError:
+        return JsonResponse({"success": False, "error": "limit/offset must be numbers"}, status=400)
+    sectors = [int(x) for x in request.GET.get("sector", "").split(",") if x.strip().isdigit()]
+    qs = VSearch.objects.all()
+    if sectors:
+        qs = qs.filter(sector__in=sectors)
+    for word in query.split()[:6]:
+        qs = qs.filter(Q(empname__iregex=_word_regex(word)) | Q(id__icontains=word))
+    qs = qs.order_by("empname", "id")
+    total = qs.count()
+    employees = list(qs[offset:offset + limit])
     return JsonResponse({
         "success": True,
+        "total": total,
+        "has_more": offset + len(employees) < total,
         "results": [
             {
                 "id": employee.id,
@@ -356,6 +386,7 @@ def employee_search(request):
                 "job_name": employee.jobname,
                 "grade": employee.drga,
                 "department": employee.departments,
+                "mgal": employee.mgal,
                 "sector": employee.sector,
             }
             for employee in employees
