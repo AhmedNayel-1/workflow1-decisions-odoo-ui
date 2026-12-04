@@ -662,4 +662,8 @@ class Command(BaseCommand):
 
         from core.models import SystemSequence
         SystemSequence.sync_all()
+        # حسابات العرض الجديدة (قائمة تطبيقاتها غير محددة) تحصل على «متابعة إدارية» كما فعلت الهجرة 0005 للحسابات القائمة.
+        import importlib
+        from django.apps import apps as _apps
+        importlib.import_module("accounts.migrations.0005_grant_followup_default").grant(_apps, None)
         self.stdout.write(self.style.SUCCESS("تمت تهيئة جميع البيانات المرجعية والسيناريوهات الخمسة وحساب an بنجاح!"))
