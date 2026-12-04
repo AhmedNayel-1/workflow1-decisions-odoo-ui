@@ -28,7 +28,7 @@
           <td class="c-act"><div class="row-act">
             <a href="{% url 'docmanag:get_qrar_detils' item.id %}" class="btn sm ok" target="_blank">{% icon 'eye' 'sm' %} تفاصيل</a>
             {% if can_edit_all or item.id in my_order_ids %}<a href="{% url 'docmanag:edit' item.id %}" class="btn sm" target="_blank">{% icon 'edit' 'sm' %} تعديل</a>{% endif %}
-            {% if can_edit_all %}<form method="post" action="{% url 'docmanag:delet' item.id %}" onsubmit="return confirm('هل تريد حذف القرار؟')">{% csrf_token %}<button type="submit" class="btn sm line-bad">{% icon 'trash' 'sm' %} حذف</button></form>{% endif %}
+            {% if can_delete %}<form method="post" action="{% url 'docmanag:delet' item.id %}" onsubmit="return confirm('هل تريد حذف القرار؟')">{% csrf_token %}<button type="submit" class="btn sm line-bad">{% icon 'trash' 'sm' %} حذف</button></form>{% endif %}
           </div></td>
         </tr>{% endfor %}
         </tbody>

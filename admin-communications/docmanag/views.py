@@ -166,8 +166,13 @@ def _numbering_checks(P, code, date_str, exclude_id=None):
 
 
 def _can_edit_order(user, order):
-    """التعديل: مسؤول النظام، أو منشئ القرار نفسه (ممن يحق لهم الإنشاء)."""
-    return bool(_is_archive_admin(user) or (order.created_by_id == user.id and can_create_decision(user)))
+    """التعديل: منشئ القرار نفسه، أو مسؤول (مسؤول النظام / مسؤول قطاع أو إدارة عامة)."""
+    if _is_archive_admin(user):
+        return True
+    from accounts.services import PermissionService
+    if PermissionService.get_effective_role_codes(user) & {"SECTOR_DIR_ADMIN"}:
+        return True
+    return bool(order.created_by_id == user.id and can_create_decision(user))
 
 
 @login_required
@@ -1002,8 +1007,9 @@ def all_orders(request):
         all_orders=visible_orders(OrdersPost.objects.all(), request.user).order_by('-id')
 
         _adm = _is_archive_admin(request.user)
-        _mine = set() if _adm or not can_create_decision(request.user) else set(OrdersPost.objects.filter(created_by_id=request.user.id).values_list('id', flat=True))
-        return render(request, 'archive/data_table.html', {'all_orders':all_orders, 'can_edit_all': _adm, 'my_order_ids': _mine})
+        _edit_all = _adm or _can_edit_order(request.user, OrdersPost(created_by_id=-1))
+        _mine = set() if _edit_all or not can_create_decision(request.user) else set(OrdersPost.objects.filter(created_by_id=request.user.id).values_list('id', flat=True))
+        return render(request, 'archive/data_table.html', {'all_orders':all_orders, 'can_edit_all': _edit_all, 'can_delete': _adm, 'my_order_ids': _mine})
 # from django.db.models import Q, query 
 # def delivery_report(request):
 #         today = datetime.now().date() 
