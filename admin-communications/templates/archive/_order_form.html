@@ -6,7 +6,7 @@
     <div class="nf-actions"><button class="btn primary" type="submit">{% if edit_obj %}حفظ التعديل{% else %}حفظ وتسجيل القرار{% endif %}</button><a class="btn" href="{% if edit_obj %}{% url 'docmanag:get_qrar_detils' edit_obj.id %}{% else %}/archive/all_orders{% endif %}">تجاهل</a></div>
   </div>
   <div class="nf-sheet">
-    <div class="nf-statusbar"><small class="nf-hint" style="margin-inline-start:0">الحقول المعلّمة بنجمة مطلوبة. بعد الحفظ تُفتح صفحة تفاصيل القرار.{% if edit_obj %} كل تعديل يُسجَّل باسمك، ومن استلم القرار يصله إشعار بالتعديل.{% endif %}</small>{% for e in pf.errors %}<div class="of-err">{{ e }}<span class="nf-hint" style="margin-inline-start:auto" title="سنة ترقيم القرارات (تُغيَّر من الإدارة)">سنة الترقيم: <b>{% if pf.numbering_label %}{{ pf.numbering_label }}{% else %}{{ numbering_current_label }}{% endif %}</b></span></div>{% endfor %}</div>
+    <div class="nf-statusbar"><small class="nf-hint" style="margin-inline-start:0">الحقول المعلّمة بنجمة مطلوبة. بعد الحفظ تُفتح صفحة تفاصيل القرار.{% if edit_obj %} كل تعديل يُسجَّل باسمك، ومن استلم القرار يصله إشعار بالتعديل.{% endif %}</small><span class="nf-hint" style="margin-inline-start:auto" title="سنة ترقيم القرارات (تُغيَّر من الإدارة)">سنة الترقيم: <b>{% if pf.numbering_label %}{{ pf.numbering_label }}{% else %}{{ numbering_current_label }}{% endif %}</b></span>{% for e in pf.errors %}<div class="of-err">{{ e }}</div>{% endfor %}</div>
     <div class="nf-body">
 
       <section class="nf-sec"><h3 class="nf-sec-h">1. بيانات القرار</h3>
