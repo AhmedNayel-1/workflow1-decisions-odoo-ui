@@ -133,12 +133,14 @@ def _set_change(label, removed, added):
 
 
 def _numbering_checks(P, code, date_str, exclude_id=None):
-    """سنة الترقيم (افتراضيا سنة تاريخ القرار) + منع تكرار الرقم داخل نفس سنة الترقيم + درجة السرية."""
+    """نوع الترقيم (ميلادية/مالية) + سنة الترقيم (افتراضيا من تاريخ القرار) + منع تكرار الرقم داخل نفس السنة والنوع + درجة السرية."""
     from django.db.models import Q
     from core.models import ConfidentialityLevel
+    from .numbering import CALENDAR, FISCAL, year_for, label
     errs = []
-    ny = None
+    kind = FISCAL if str(P.get('numbering_kind')) == str(FISCAL) else CALENDAR
     raw = (P.get('numbering_year') or '').strip()
+    ny = None
     if raw:
         if raw.isdigit() and 1900 <= int(raw) <= 2200:
             ny = int(raw)
@@ -146,7 +148,7 @@ def _numbering_checks(P, code, date_str, exclude_id=None):
             errs.append('سنة الترقيم غير صحيحة.')
     else:
         try:
-            ny = datetime.strptime(date_str, '%Y-%m-%d').year
+            ny = year_for(datetime.strptime(date_str, '%Y-%m-%d'), kind)
         except ValueError:
             ny = None
     conf = None
@@ -156,13 +158,17 @@ def _numbering_checks(P, code, date_str, exclude_id=None):
         if conf is None:
             errs.append('درجة السرية غير صحيحة.')
     if ny is not None and code is not None and not errs:
-        dup = OrdersPost.objects.filter(order_code=code).filter(
-            Q(numbering_year=ny) | Q(numbering_year__isnull=True, order_date__year=ny))
+        dup = OrdersPost.objects.filter(order_code=code)
+        if kind == FISCAL:
+            dup = dup.filter(numbering_kind=FISCAL, numbering_year=ny)
+        else:
+            dup = dup.filter(Q(numbering_kind=CALENDAR) | Q(numbering_kind__isnull=True)).filter(
+                Q(numbering_year=ny) | Q(numbering_year__isnull=True, order_date__year=ny))
         if exclude_id:
             dup = dup.exclude(id=exclude_id)
         if dup.exists():
-            errs.append('رقم القرار %s مسجّل من قبل في سنة الترقيم %s.' % (code, ny))
-    return ny, conf, errs
+            errs.append('رقم القرار %s مسجّل من قبل في %s %s.' % (code, 'السنة المالية' if kind == FISCAL else 'سنة الترقيم', label(ny, kind)))
+    return ny, kind, conf, errs
 
 
 def _can_edit_order(user, order):
@@ -204,7 +210,7 @@ def my_view(request, id):
             errors.append('تاريخ القرار وتاريخ "اعتبارا من" مطلوبان.')
         kind_id = request.POST.get('kind') or None
         new_kind = QararKinds.objects.filter(id=kind_id).first() if kind_id else None
-        new_ny, new_conf, ne = _numbering_checks(request.POST, new_code, request.POST.get('order_date', ''), exclude_id=instance.id)
+        new_ny, new_nk, new_conf, ne = _numbering_checks(request.POST, new_code, request.POST.get('order_date', ''), exclude_id=instance.id)
         errors.extend(ne)
         if not errors:
             changes = []
@@ -237,6 +243,7 @@ def my_view(request, id):
                     chg("سنة الترقيم", instance.numbering_year, new_ny)
                 chg("درجة السرية", instance.confidentiality.name if instance.confidentiality_id else "", new_conf.name if new_conf else "")
                 instance.numbering_year = new_ny
+                instance.numbering_kind = new_nk
                 instance.confidentiality = new_conf
                 instance.save()
                 if old_code != new_code:
@@ -331,6 +338,7 @@ def my_view(request, id):
     pf = {"order_code": instance.order_code if instance.order_code is not None else "", "kind_id": instance.id_help_id,
           "order_date": _fmt_date(instance.order_date), "from_date": _fmt_date(instance.do_order_from_date),
           "numbering_year": instance.numbering_year or (instance.order_date.year if instance.order_date else ""),
+          "numbering_kind": instance.numbering_kind or 1,
           "conf_id": instance.confidentiality_id,
           "note": instance.order_note_1 or "", "emp_ids": emp_ids, "res_ids": list(old_res),
           "eff": [bool(getattr(instance, f)) for f, _p, _l in EFFECT_FIELDS],
@@ -573,13 +581,13 @@ def EventCreateView_new(request, id):
         if id_help and not (str(id_help).isdigit() and QararKinds.objects.filter(id=int(id_help)).exists()):
             errors.append('نوع القرار غير صحيح.')
         _code_i = int(order_code) if order_code.isdigit() else None
-        c_ny, c_conf, ne = _numbering_checks(request.POST, _code_i, order_date)
+        c_ny, c_nk, c_conf, ne = _numbering_checks(request.POST, _code_i, order_date)
         errors.extend(ne)
     if request.method == 'POST' and errors:
         P = request.POST
         pf = {"order_code": P.get('order_code', ''), "kind_id": int(P['kind']) if str(P.get('kind', '')).isdigit() else None,
               "order_date": P.get('order_date', ''), "from_date": P.get('do_order_from_date', ''),
-              "note": P.get('order_note_1', ''), "numbering_year": P.get('numbering_year', ''),
+              "note": P.get('order_note_1', ''), "numbering_year": P.get('numbering_year', ''), "numbering_kind": int(P.get('numbering_kind') or 1) if str(P.get('numbering_kind')) in ('1', '2') else 1,
               "conf_id": int(P['confidentiality_id']) if str(P.get('confidentiality_id', '')).isdigit() else None,
               "emp_ids": [int(x) for x in P.getlist('emp_in') if str(x).isdigit()],
               "res_ids": [int(x) for x in P.getlist('resevers') if str(x).isdigit()],
@@ -628,6 +636,7 @@ def EventCreateView_new(request, id):
             sector=id,
             reserved_date=timezone.now(),
             numbering_year=c_ny,
+            numbering_kind=c_nk,
             confidentiality=c_conf,
             created_by_id=request.user.id,
         )

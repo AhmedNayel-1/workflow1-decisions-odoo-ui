@@ -234,6 +234,7 @@ class OrdersPost(models.Model):
     id_help = models.ForeignKey('QararKinds', db_column='Id_Help', on_delete=models.CASCADE, blank=True, null=True)
     sector =models.IntegerField(blank=True, null=True)
     numbering_year = models.IntegerField(blank=True, null=True)
+    numbering_kind = models.IntegerField(blank=True, null=True)  # 1 = ميلادية، 2 = مالية، فارغ = ميلادية (قديم)
     confidentiality = models.ForeignKey('core.ConfidentialityLevel', db_column='confidentiality_id', db_constraint=False,
                                         on_delete=models.SET_NULL, blank=True, null=True, related_name='+')
     created_by_id = models.IntegerField(blank=True, null=True)

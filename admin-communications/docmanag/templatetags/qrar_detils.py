@@ -137,3 +137,11 @@ def blank(value):
     if txt.lower() in ("none", "null", "nan", "-"):
         return ""
     return txt
+
+
+@register.filter
+def numbering_label(order):
+    """سنة الترقيم كما تُعرض بجانب رقم القرار: ميلادية 2026 أو مالية 2026/2027."""
+    from docmanag.numbering import label
+    y = order.numbering_year or (order.order_date.year if order.order_date else None)
+    return label(y, order.numbering_kind)

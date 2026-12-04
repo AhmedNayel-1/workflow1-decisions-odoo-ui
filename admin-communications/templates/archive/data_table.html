@@ -19,7 +19,7 @@
         <thead><tr><th>رقم القرار</th><th>نوع القرار</th><th>تاريخ القرار</th><th>اعتبارا من</th><th>ملاحظات القرار</th><th class="c-flag">ترقيات</th><th class="c-flag">تقارير</th><th class="c-flag">علاوات</th><th class="c-flag">اسقاط فترة</th><th>إجراءات</th></tr></thead>
         <tbody>
         {% for item in all_orders %}<tr>
-          <td><b class="num">{{ item.order_code }}/{% if item.numbering_year %}{{ item.numbering_year }}{% else %}{{ item.order_date|date:"Y" }}{% endif %}</b>{% if item.confidentiality.rank > 1 or item.confidentiality.overrides_hierarchy %} <span title="{{ item.confidentiality.name }}"><small class="muted">· {{ item.confidentiality.name }}</small></span>{% endif %}</td>
+          <td><b class="num">{{ item.order_code }}/{{ item|numbering_label }}</b>{% if item.confidentiality.rank > 1 or item.confidentiality.overrides_hierarchy %} <span title="{{ item.confidentiality.name }}"><small class="muted">· {{ item.confidentiality.name }}</small></span>{% endif %}</td>
           <td>{{ item.id_help.help_name }}</td>
           <td class="sm">{{ item.order_date|date:"Y/m/d" }}</td>
           <td class="sm">{{ item.do_order_from_date|date:"Y/m/d" }}</td>

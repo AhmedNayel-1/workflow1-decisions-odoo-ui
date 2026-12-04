@@ -18,7 +18,7 @@ if [ -n "$DATABASE_URL" ]; then
 fi
 if [ -n "$DATABASE_URL" ]; then
   # أعمدة القرار الجديدة: سنة الترقيم، درجة السرية، منشئ القرار (آمن للتكرار)
-  python manage.py shell -c "from django.db import connection as c; cur=c.cursor(); [cur.execute('ALTER TABLE orders_post ADD COLUMN IF NOT EXISTS %s integer' % n) for n in ('numbering_year','confidentiality_id','created_by_id')]"
+  python manage.py shell -c "from django.db import connection as c; cur=c.cursor(); [cur.execute('ALTER TABLE orders_post ADD COLUMN IF NOT EXISTS %s integer' % n) for n in ('numbering_year','numbering_kind','confidentiality_id','created_by_id')]"
 fi
 python manage.py bootstrap_demo
 exec waitress-serve --port="${PORT:-10000}" --threads=8 config.wsgi:application

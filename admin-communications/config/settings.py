@@ -269,3 +269,7 @@ if os.environ.get("DJANGO_BEHIND_PROXY", "").lower() in ("1", "true", "yes"):
 # (يتطلب DJANGO_SECRET_KEY ثابتاً). تُفعّل بالمتغير ليبقى التركيب المحلي كما هو.
 if os.environ.get("DJANGO_SIGNED_COOKIE_SESSIONS", "").lower() in ("1", "true", "yes"):
     SESSION_ENGINE = "django.contrib.sessions.backends.signed_cookies"
+
+
+# بداية السنة المالية (شهر 1-12). الافتراضي يوليو. تُستخدم في «سنة الترقيم» للقرارات.
+FISCAL_YEAR_START_MONTH = int(os.environ.get('FISCAL_YEAR_START_MONTH', '7'))
