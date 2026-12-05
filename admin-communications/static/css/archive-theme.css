@@ -156,3 +156,9 @@ body .dl-arch{overflow-x:visible!important}
 .tbl-wrap .tbl-toolbar .tt-right,.tbl-wrap .tbl-toolbar .tt-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .tbl-wrap .tbl-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:auto;padding-top:6px}
 .tbl-wrap .tbl-foot .dataTables_info,.tbl-wrap .tbl-foot .dataTables_paginate{float:none!important;margin:0!important;padding-top:0}
+
+/* ===== لمسات نظام التصميم: مؤشر يد، حركة قصيرة، تركيز واضح، احترام تقليل الحركة ===== */
+a,button,[role="button"],.dt-button,.paginate_button,select,summary{cursor:pointer}
+a,button,[role="button"],.dt-button,.paginate_button,.btn{transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease}
+a:focus-visible,button:focus-visible,[role="button"]:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,th:focus-visible,tr:focus-visible,[tabindex]:focus-visible,.dt-button:focus-visible,.paginate_button:focus-visible{outline:2px solid #714B67!important;outline-offset:2px;border-radius:6px}
+@media (prefers-reduced-motion: reduce){a,button,[role="button"],.dt-button,.paginate_button,.btn{transition:none!important}}

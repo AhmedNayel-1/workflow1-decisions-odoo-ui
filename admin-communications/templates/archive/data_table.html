@@ -13,12 +13,12 @@
 {% block content %}
 <div data-no-pg class="arch" dir="rtl">
   <div class="page-h od-list-heading"><div><h2>سجل القرارات</h2><p>كل القرارات المسجلة، مع البحث والتصدير والتعديل.</p></div></div>
-  <section class="panel od-list-view">
+  <div class="dl-split"><div class="dl-list"><section class="panel od-list-view dl-arch">
     <div class="tbl-wrap">
       <table id="table_id" class="tbl">
         <thead><tr><th>رقم القرار</th><th>نوع القرار</th><th>تصنيف القرار</th><th>تاريخ القرار</th><th>اعتبارا من</th><th>ملاحظات القرار</th><th class="c-flag">ترقيات</th><th class="c-flag">تقارير</th><th class="c-flag">علاوات</th><th class="c-flag">اسقاط فترة</th><th>إجراءات</th></tr></thead>
         <tbody>
-        {% for item in all_orders %}<tr>
+        {% for item in all_orders %}<tr class="dl-row" tabindex="0" data-id="{{ item.id }}">
           <td><b class="num">{{ item.order_code }}/{{ item|numbering_label }}</b>{% if item.confidentiality.rank > 1 or item.confidentiality.overrides_hierarchy %} <span title="{{ item.confidentiality.name }}"><small class="muted">· {{ item.confidentiality.name }}</small></span>{% endif %}</td>
           <td>{{ item.id_help.help_name }}</td>
           <td>{{ item.classification_label|default:"—" }}</td>
@@ -35,7 +35,9 @@
         </tbody>
       </table>
     </div>
-  </section>
+    <div class="dl-srcs" hidden>{% for item in all_orders %}{% include "archive/includes/dl_src.html" %}{% endfor %}</div>
+  </section></div>
+  {% include "archive/includes/dl_pane.html" %}
 </div>
 {% endblock content %}
 
