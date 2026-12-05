@@ -29,6 +29,9 @@ def _get_client_ip(request):
     return request.META.get("REMOTE_ADDR")
 
 
+from django.utils.http import url_has_allowed_host_and_scheme
+
+
 def login_view(request):
     """شاشة تسجيل الدخول مع تسجيل محاولات الدخول الناجحة والفاشلة."""
     if request.user.is_authenticated:
@@ -57,7 +60,11 @@ def login_view(request):
                 object_id=user.id,
                 ip_address=ip,
             )
-            return redirect(request.GET.get("next") or "core:apps")
+            nxt = request.GET.get("next") or ""
+            # بعد الدخول: شاشة اختيار التطبيقات. الرابط العميق المطلوب يُحترم، أما الجذر "/" فيعني الشاشة الرئيسية فنذهب لاختيار التطبيقات.
+            if nxt in ("", "/") or not url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+                return redirect("core:apps")
+            return redirect(nxt)
 
         LoginAuditLog.objects.create(
             username_attempted=username,
@@ -91,6 +98,10 @@ def switch_user_view(request):
     if not getattr(settings, "ENABLE_DEV_ACCOUNT_SWITCHER", False):
         raise PermissionDenied("مبدّل المستخدمين متاح في وضع الاختبار المحلي فقط.")
 
+    demo_only = not settings.DEBUG
+    if demo_only and request.user.username not in settings.DEMO_SWITCH_USERNAMES:
+        raise PermissionDenied("مبدّل المستخدمين لحسابات العرض فقط.")
+
     raw_val = (
         request.POST.get("user_id")
         or request.POST.get("target_user_id")
@@ -111,6 +122,8 @@ def switch_user_view(request):
         if not target and raw_val.isdigit():
             target = User.objects.filter(id=int(raw_val)).first()
 
+    if target and demo_only and target.username not in settings.DEMO_SWITCH_USERNAMES:
+        target = None
     if not target:
         messages.error(request, f"تعذر تبديل الحساب: المستخدم ({raw_val or 'غير محدد'}) غير موجود أو غير مفعل في قاعدة البيانات.")
     else:

@@ -39,7 +39,7 @@
             <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit" style="color:var(--bad)">{% icon 'logout' %}تسجيل الخروج</button></form>
           </div></div>
       </header>
-      {% block cp %}<div class="od-cp" id="od-cp"><h1 class="od-crumb trunc">{% block heading %}{% endblock %}</h1>{% block cp_extra %}{% endblock %}<span class="ox-spacer"></span><div class="ox-cp-end"><button type="button" class="ox-btn ox-search-trigger" data-cmdk aria-label="بحث سريع (Ctrl+K)">{% icon 'search' 'sm' %}<span>ابحث أو اكتب أمراً…</span><kbd class="kbd">Ctrl K</kbd></button>{% if can_create_subject %}<button type="button" class="ox-btn ox-btn-primary" data-compose="document">{% icon 'plus' %}<span class="hide-sm">جديد</span></button>{% endif %}</div></div>{% endblock %}
+      {% block cp %}<div class="od-cp" id="od-cp"><h1 class="od-crumb trunc">{% block heading %}{% endblock %}</h1>{% block cp_extra %}{% endblock %}<span class="ox-spacer"></span><div class="ox-cp-end"><button type="button" class="ox-btn ox-search-trigger" data-cmdk aria-label="بحث سريع (Ctrl+K)">{% icon 'search' 'sm' %}<span>ابحث أو اكتب أمراً…</span><kbd class="kbd">Ctrl K</kbd></button>{% if request.path|slice:":9" == "/archive/" %}{% if can_create_decision %}<a class="ox-btn ox-btn-primary" href="{% url 'docmanag:order_entry' 1 %}">{% icon 'plus' %}<span class="hide-sm">جديد</span></a>{% endif %}{% elif can_create_subject %}<button type="button" class="ox-btn ox-btn-primary" data-compose="document">{% icon 'plus' %}<span class="hide-sm">جديد</span></button>{% endif %}</div></div>{% endblock %}
       <main class="page" id="main">{% block content %}{% endblock %}</main>
     </div>
   </div>

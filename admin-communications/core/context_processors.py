@@ -27,6 +27,17 @@ CLOSED_STATUSES = [
 ]
 
 
+def _can_create_decision(request):
+    """زر «جديد» في صفحات الأرشيف يفتح نموذج القرار لمن يملك صلاحية إنشاء قرار (نفس قاعدة docmanag)."""
+    if not request.path.startswith("/archive/"):
+        return False
+    try:
+        from docmanag.views import can_create_decision
+        return can_create_decision(request.user)
+    except Exception:
+        return False
+
+
 def get_user_overdue_alerts(user):
     """
     حساب التنبيهات الفورية للمعاملات والمراسلات والمهام التي تجاوزت تاريخ الاستحقاق،
@@ -202,8 +213,13 @@ def system_context(request):
     memo_targets_list = list(MemoRecipientRef.objects.filter(is_active=True))
     enable_switcher = bool(getattr(settings, "ENABLE_DEV_ACCOUNT_SWITCHER", False))
     dev_switch_users = []
+    if enable_switcher and not settings.DEBUG and request.user.username not in settings.DEMO_SWITCH_USERNAMES:
+        enable_switcher = False
     if enable_switcher:
-        for u in User.objects.filter(is_active=True).select_related("employee__current_unit__sector").order_by("id"):
+        _sw = User.objects.filter(is_active=True)
+        if not settings.DEBUG:
+            _sw = _sw.filter(username__in=settings.DEMO_SWITCH_USERNAMES)
+        for u in _sw.select_related("employee__current_unit__sector").order_by("id"):
             lvl = NotificationService.infer_user_level(u)
             display_name = u.first_name or u.username
             role_label = u.job_display_title or ("مسؤول النظام" if u.is_superuser else "مستخدم")
@@ -249,6 +265,7 @@ def system_context(request):
             "open_tasks": open_tasks_count,
         },
         "can_create_subject": PermissionService.can_register_subject(request.user),
+        "can_create_decision": _can_create_decision(request),
         "compose_meta": {
             "transaction_types": TransactionType.objects.filter(is_active=True),
             "sectors": Sector.objects.filter(is_active=True),

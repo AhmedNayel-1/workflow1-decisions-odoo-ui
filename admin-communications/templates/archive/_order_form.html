@@ -248,3 +248,45 @@
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
+<style>.ss-w{position:relative;display:block;min-width:0}.ss-w>span{position:absolute!important;opacity:0!important;pointer-events:none!important;width:1px!important;height:1px!important;overflow:hidden!important;inset:auto!important}.ss-w input.ss-in{width:100%;cursor:pointer;background-image:none}.ss-l{position:absolute;inset-inline:0;top:100%;z-index:60;max-height:260px;overflow:auto;margin:2px 0 0;padding:4px;list-style:none;background:var(--surface,#fff);border:1px solid var(--line,#d0d5dd);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.16)}.ss-w::after{content:"\25BE";position:absolute;inset-inline-start:2px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--ox-muted,#888);pointer-events:none}.ss-l[hidden]{display:none}.ss-l li{padding:7px 10px;border-radius:6px;cursor:pointer;font-size:14px}.ss-l li.on,.ss-l li:hover{background:var(--brand-soft,#efe6ee)}.ss-l li.sel{font-weight:700}.ss-l li.none{color:var(--muted,#888);cursor:default}</style>
+<script>
+/* نوع القرار: قائمة قابلة للبحث فور فتحها (تحسين تدريجي: بدون JS تبقى قائمة عادية) */
+(function(){
+  var sel=document.querySelector('select[name="kind"]');
+  if(!sel||sel.dataset.ss)return;sel.dataset.ss="1";
+  var opts=[].map.call(sel.options,function(o){return {v:o.value,t:o.text.trim()}});
+  var w=document.createElement('div');w.className='ss-w';
+  var inp=document.createElement('input');inp.type='text';inp.className='ss-in';inp.autocomplete='off';inp.setAttribute('role','combobox');inp.setAttribute('aria-label','نوع القرار');
+  var ul=document.createElement('ul');ul.className='ss-l';ul.hidden=true;ul.setAttribute('role','listbox');
+  sel.parentNode.insertBefore(w,sel);w.appendChild(inp);w.appendChild(ul);w.appendChild(sel);
+  ['position:absolute','opacity:0','pointer-events:none','width:1px','height:1px','left:0','top:0','border:0','padding:0'].forEach(function(r){var k=r.split(':');sel.style.setProperty(k[0],k[1],'important')});sel.tabIndex=-1;
+  var cur=-1,shown=[];
+  function label(){var o=sel.options[sel.selectedIndex];return o?o.text.trim():''}
+  function norm(s){return (s||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').toLowerCase()}
+  function render(q){
+    var n=norm(q);shown=opts.filter(function(o){return !n||norm(o.t).indexOf(n)>-1});
+    ul.innerHTML='';
+    if(!shown.length){var li=document.createElement('li');li.className='none';li.textContent='لا نتائج';ul.appendChild(li);cur=-1;return}
+    cur=Math.max(0,shown.findIndex(function(o){return o.v===sel.value}));if(q)cur=0;
+    shown.forEach(function(o,i){var li=document.createElement('li');li.textContent=o.t;li.setAttribute('role','option');
+      if(o.v===sel.value)li.className='sel';if(i===cur)li.className+=' on';
+      li.addEventListener('mousedown',function(e){e.preventDefault();pick(i)});ul.appendChild(li)});
+    var on=ul.querySelector('.on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest'});
+  }
+  function open(){ul.hidden=false;render('');inp.select()}
+  function close(){ul.hidden=true;inp.value=label()}
+  function pick(i){var o=shown[i];if(!o)return;sel.value=o.v;sel.dispatchEvent(new Event('change',{bubbles:true}));close()}
+  function mark(){[].forEach.call(ul.children,function(li,i){li.classList.toggle('on',i===cur)});var on=ul.querySelector('.on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest'})}
+  inp.value=label();
+  inp.addEventListener('focus',open);inp.addEventListener('click',function(){if(ul.hidden)open()});
+  inp.addEventListener('input',function(){ul.hidden=false;render(inp.value)});
+  inp.addEventListener('keydown',function(e){
+    if(e.key==='ArrowDown'){e.preventDefault();if(ul.hidden)open();else{cur=Math.min(shown.length-1,cur+1);mark()}}
+    else if(e.key==='ArrowUp'){e.preventDefault();cur=Math.max(0,cur-1);mark()}
+    else if(e.key==='Enter'){if(!ul.hidden){e.preventDefault();pick(cur)}}
+    else if(e.key==='Escape'||e.key==='Tab'){close()}
+  });
+  inp.addEventListener('blur',function(){setTimeout(close,0)});
+  var f=sel.form;if(f)f.addEventListener('reset',function(){setTimeout(function(){inp.value=label()},0)});
+})();
+</script>
