@@ -428,3 +428,54 @@
 @font-face{font-family:"OxTajawal";font-style:normal;font-weight:500;font-display:swap;src:url("../fonts/tajawal-latin-400-normal.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122}
 body{font-synthesis:none}
 .num,.mono,.tbl td.num,.tbl td .num{font-variant-numeric:normal;font-feature-settings:normal}
+
+/* ===== قائمة بنمط Odoo Documents (صفحتا البحث في الأرشيف): صفوف رفيعة، لوحة جانبية بدل النافذة ===== */
+.dl-split{display:flex;gap:12px;align-items:flex-start}
+.dl-list{flex:1 1 0;min-width:0}
+.dl-pane{display:none;flex:0 0 45%;max-width:560px;position:sticky;top:56px;max-height:calc(100vh - 72px);overflow:auto;background:#fdfdfd;border:1px solid #d2d9d9;border-radius:8px}
+.dl-open .dl-pane{display:block}
+.dl-pane[hidden]{display:none!important}
+.dl-pane-h{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;background:#f0f7f7;border-bottom:1px solid #d2d9d9;position:sticky;top:0;z-index:2}
+.dl-pane-t{font-size:12.5px;color:#666}
+.dl-x-btn{border:1px solid #d2d9d9;background:#fff;border-radius:5px;width:30px;height:30px;font-size:20px;line-height:1;cursor:pointer;color:#444}
+.dl-x-btn:hover{background:#e6f2f1}
+.dl-pane-b{padding:0 0 14px}
+.dl-ph{display:flex;gap:10px;align-items:baseline;padding:14px 16px 6px;font-size:16px}
+.dl-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;padding:6px 16px 10px;font-size:13px;color:#555}
+.dl-grid i,.dl-notes i,.dl-sec>i{font-style:normal;color:#888;font-size:12px;margin-inline-end:4px}
+.dl-notes,.dl-sec{padding:6px 16px;font-size:13px;border-top:1px solid #eef0f2}
+.dl-notes p{margin:2px 0 0;white-space:pre-wrap;line-height:1.7}
+.dl-sec .emp-list{margin-top:6px}
+.dl-acts{display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px;border-top:1px solid #eef0f2}
+#dl-full{border-top:1px solid #d2d9d9;margin-top:6px;padding:10px 16px;font-size:13px}
+.dl-arch{border:1px solid #d2d9d9;border-radius:8px;background:#fdfdfd;box-shadow:none}
+.dl-arch .od-list-toolbar{min-height:38px;padding:4px 12px;font-size:13px}
+.dl-pg{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#555;margin-inline-end:10px}
+.dl-pgb{display:inline-flex;width:26px;height:26px;align-items:center;justify-content:center;border:1px solid #d2d9d9;border-radius:5px;background:#fff;color:#444;text-decoration:none;font-size:18px;line-height:1}
+.dl-pgb.off{opacity:.4}
+a.dl-pgb:hover{background:#e6f2f1}
+.dl-arch .tbl{border-collapse:collapse}
+.dl-arch .tbl thead th{height:38px;padding:0 10px;font-size:13px;font-weight:500;color:#666;background:#fff;border-bottom:1px solid #d2d9d9;white-space:nowrap;text-transform:none}
+.dl-arch .tbl tbody td{height:38px;padding:0 10px;font-size:13px;font-weight:400;white-space:nowrap;border-bottom:1px solid #eef0f2;vertical-align:middle;line-height:1.2}
+.dl-arch .tbl tbody td b{font-weight:500}
+.dl-arch .tbl tbody tr{cursor:pointer}
+.dl-arch .tbl tbody tr:hover td{background:#f0f7f7}
+.dl-arch .tbl tbody tr.dl-sel td{background:#d9edeb}
+.dl-arch .tbl td.dl-note{max-width:240px;overflow:hidden;text-overflow:ellipsis}
+.dl-arch .tbl td.dl-emps{max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.dl-more{display:inline-block;background:#e6ecec;border-radius:10px;padding:0 6px;font-size:11.5px;color:#555;margin-inline-start:4px}
+.dl-arch .tbl .btn.sm{height:24px;min-height:0;padding:0 8px;font-size:12px;line-height:1}
+.dl-arch .tbl .pill{padding:0 6px;height:20px}
+.dl-arch .tbl td form{display:inline;margin:0}
+.dl-open .dl-arch .dl-x{display:none}
+.dl-arch.search-results-panel .tbl-wrap{overflow-x:auto}
+.dl-bar .us-box .search-in{border-radius:999px}
+.dl-bar .us-box .in{border-radius:999px;min-height:36px!important;font-size:14px!important}
+.dl-bar .us-box .btn.lg{min-height:36px;height:36px;padding:0 18px;border-radius:999px;font-size:13px}
+.dl-bar .panel-b{padding-top:10px;padding-bottom:10px}
+@media(max-width:700px){
+  .dl-pane{position:fixed;inset:0;max-width:none;max-height:none;z-index:3100;border-radius:0;flex:none}
+  .dl-open .dl-list{display:block}
+}
+.dl-open .dl-arch .tbl td.dl-note{max-width:130px}
+.dl-open .dl-arch .tbl td.dl-emps{max-width:150px}

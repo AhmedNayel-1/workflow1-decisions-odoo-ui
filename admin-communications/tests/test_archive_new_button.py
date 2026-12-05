@@ -157,7 +157,7 @@ class ArchiveNewButton(TestCase):
         css = open("static/css/odoo-refined.css", encoding="utf-8").read()
         self.assertIn("font-synthesis:none", css)
         self.assertIn("tajawal-latin-400-normal.woff2", css)
-        self.assertIn("v=6", self.page("/archive/search/?scope=decisions&q=1"))
+        self.assertIn("v=7", self.page("/archive/search/?scope=decisions&q=1"))
 
     def test_decisions_header_order_matches_old_table(self):
         import re
@@ -167,3 +167,22 @@ class ArchiveNewButton(TestCase):
         heads = re.findall(r"<th[^>]*>(.*?)</th>", h.split("<thead>", 1)[1].split("</thead>", 1)[0])
         self.assertEqual(heads, ["رقم القرار", "نوع القرار", "تاريخ القرار", "اعتبارا من", "الملاحظات", "المنفذ عليهم",
                                  "ترقيات", "تقارير", "علاوات", "إسقاط", "تفاصيل", "حذف", "تعديل"])
+
+    def test_list_view_has_side_panel_and_short_rows(self):
+        from docmanag.models import OrdersPost, OrderDetails
+        o = OrdersPost.objects.create(order_code=777003, order_note_1="ملاحظة طويلة " * 20)
+        for k in range(3):
+            OrderDetails.objects.create(id=o, emptid=870000 + k, emp_name="موظف %d (تجريبي)" % k, job_name="و")
+        c = Client(HTTP_HOST="localhost")
+        c.force_login(User.objects.get(username="adm"))
+        h = c.get("/archive/search/?scope=decisions&q=777003").content.decode()
+        self.assertIn('id="dl-pane"', h)                 # اللوحة الجانبية بدل النافذة
+        self.assertNotIn("orderDetailsModal", h)
+        self.assertIn('class="dl-emp">موظف 0 (تجريبي)</span> <span class="dl-more" dir="ltr">+2</span>', h)
+        self.assertIn('<template class="dl-src">', h)    # بطاقات الموظفين والملاحظات كاملة في اللوحة
+        self.assertEqual(h.count('class="emp-c"'), 3)
+        self.assertIn("…", h.split('class="dl-note"', 1)[1].split("</td>", 1)[0])  # الملاحظة مقصوصة في الصف
+        self.assertIn("ملاحظة طويلة " * 20, h.split('class="dl-notes"', 1)[1])      # كاملة في اللوحة
+        self.assertIn("dl-arch", h)
+        e = c.get("/archive/search/?scope=employees").content.decode()
+        self.assertIn("dl-arch", e)

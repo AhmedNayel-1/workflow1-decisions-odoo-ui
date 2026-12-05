@@ -24,7 +24,7 @@
 {% elif arch_mode %}<div class="page-h"><div><h2>بحث في القرارات</h2><p>ابحث برقم القرار أو الملاحظات، أو استخدم المرشحات (النوع، السنة، التاريخ...).</p></div></div>
 {% else %}<div class="page-h"><div><h2>البحث</h2><p>اكتب كلمة واحدة، أو اختر نوع السجلات ثم أضف مرشحات عند الحاجة.</p></div></div>{% endif %}
 
-{% if not emp_decisions or emp_auto %}<form method="get" class="panel mb us-form" id="us-form"><div class="panel-b col" style="gap:14px">
+{% if not emp_decisions or emp_auto %}<form method="get" class="panel mb us-form{% if arch_mode %} dl-bar{% endif %}" id="us-form"><div class="panel-b col" style="gap:14px">
   <input type="hidden" name="scope" value="{{ arch_mode|default:scope }}">
   <div class="us-box"><div class="search-in grow">{% icon 'search' %}<input class="in" style="min-height:48px;font-size:16px" name="q" value="{% if emp_auto %}{{ emp_q }}{% else %}{{ p.q }}{% endif %}" placeholder="{% if arch_mode == "employees" %}اسم الموظف أو رقمه{% elif arch_mode %}رقم القرار أو كلمة من الملاحظات{% else %}اسم موظف، رقم قرار، رقم معاملة، عنوان مستند، كلمة مفتاحية…{% endif %}" autofocus></div><button class="btn primary lg" type="submit">بحث</button></div>
 {% if scopes %}  <div class="chips" role="tablist" aria-label="نوع السجلات">
@@ -78,8 +78,9 @@
     {% include "core/_us_all.html" %}
   {% endif %}
 {% else %}
-  <section class="panel od-list-view search-results-panel" data-search-results data-search-query="{{ p.q }}">
+  <div class="dl-split"><div class="dl-list"><section class="panel od-list-view search-results-panel dl-card{% if arch_mode %} dl-arch{% endif %}" data-search-results data-search-query="{{ p.q }}">
     <div class="toolbar od-list-toolbar"><b id="us-total">{% if need_query %}ابدأ البحث{% else %}{{ total_count }} نتيجة{% endif %}</b><span class="muted" id="us-qlabel">{% if p.q %}عن «{{ p.q }}»{% endif %}</span><span class="spacer"></span>
+      {% if arch_mode and scope == 'decisions' and page_obj and paginator.count %}{% load ui_extras %}{% qs request as qs0 %}<span class="dl-pg"><span class="num">{{ page_obj.start_index }}-{{ page_obj.end_index }} / {{ paginator.count }}</span>{% if page_obj.has_previous %}<a class="dl-pgb" href="?{{ qs0 }}page={{ page_obj.previous_page_number }}" aria-label="السابق">&rsaquo;</a>{% else %}<span class="dl-pgb off">&rsaquo;</span>{% endif %}{% if page_obj.has_next %}<a class="dl-pgb" href="?{{ qs0 }}page={{ page_obj.next_page_number }}" aria-label="التالي">&lsaquo;</a>{% else %}<span class="dl-pgb off">&lsaquo;</span>{% endif %}</span>{% endif %}
       <div class="us-actions">
         <a class="btn sm" href="?{{ export_qs }}&export=csv">{% icon 'download' 'sm' %}CSV</a>
         <a class="btn sm" href="?{{ export_qs }}&export=xlsx">{% icon 'download' 'sm' %}Excel</a>
@@ -96,7 +97,7 @@
         <thead><tr><th>المستند</th><th>النوع</th><th>التاريخ</th><th>السرية</th><th></th></tr></thead><tbody>
         {% for d in rows %}{% include "core/_us_row_document.html" %}{% empty %}<tr><td colspan="5">{% include "partials/empty.html" with title="لا توجد مستندات مطابقة" icon_name="search" %}</td></tr>{% endfor %}
       {% elif scope == 'decisions' %}
-        <thead><tr><th>رقم القرار</th><th>نوع القرار</th><th>تاريخ القرار</th><th>اعتبارا من</th><th>الملاحظات</th><th>المنفذ عليهم</th><th class="c-flag">ترقيات</th><th class="c-flag">تقارير</th><th class="c-flag">علاوات</th><th class="c-flag">إسقاط</th><th class="c-act">تفاصيل</th><th class="c-act">حذف</th><th class="c-act">تعديل</th></tr></thead><tbody>
+        <thead><tr><th>رقم القرار</th><th>نوع القرار</th><th>تاريخ القرار</th><th>اعتبارا من</th><th>الملاحظات</th><th>المنفذ عليهم</th><th class="c-flag dl-x">ترقيات</th><th class="c-flag dl-x">تقارير</th><th class="c-flag dl-x">علاوات</th><th class="c-flag dl-x">إسقاط</th><th class="c-act dl-x">تفاصيل</th><th class="c-act dl-x">حذف</th><th class="c-act dl-x">تعديل</th></tr></thead><tbody>
         {% for o in rows %}{% include "core/_us_row_decision.html" %}{% empty %}<tr><td colspan="13">{% include "partials/empty.html" with title="لا توجد قرارات مطابقة" icon_name="gavel" %}</td></tr>{% endfor %}
       {% else %}
         <thead><tr><th>الاسم</th><th>رقم العامل</th><th>الوظيفة</th><th>المجال / الدرجة</th><th></th></tr></thead><tbody>
@@ -105,29 +106,40 @@
       {% endif %}
       </tbody></table></div>
       {% include "partials/pager.html" %}
-      {% if scope == 'employees' %}<script>window.US_EMP={api:'{% url "api:employee_search" %}',per:{{ emp_limit|default:25 }},start:{{ emp_start|default:0 }},q:'{{ p.q|escapejs }}'};</script><script src="{% static 'js/us-employees.js' %}?v=1"></script>{% endif %}
+      {% if scope == 'employees' %}<script>document.addEventListener('click',function(e){var tr=e.target.closest('tr.search-result-row');if(!tr||e.target.closest('a,button,input,details,summary,form'))return;var a=tr.querySelector('a[href*="emp="]');if(a)location.href=a.getAttribute('href');});</script><script>window.US_EMP={api:'{% url "api:employee_search" %}',per:{{ emp_limit|default:25 }},start:{{ emp_start|default:0 }},q:'{{ p.q|escapejs }}'};</script><script src="{% static 'js/us-employees.js' %}?v=1"></script>{% endif %}
     {% endif %}
-  </section>
+  </section></div>
+  <aside class="dl-pane" id="dl-pane" aria-label="تفاصيل القرار" hidden><div class="dl-pane-h"><span class="dl-pane-t">تفاصيل القرار</span><button type="button" class="dl-x-btn" data-dl-close aria-label="إغلاق">&times;</button></div><div class="dl-pane-b"><div id="dl-sum"></div><div id="dl-full"></div></div></aside></div>
 {% endif %}
 {% if scope == 'decisions' %}
-<style>.op-modal{display:none;position:fixed;inset:0;z-index:3100;background:rgba(15,23,42,.5);overflow-y:auto;padding:30px 12px}.op-modal.op-open{display:block}.op-modal .op-box{max-width:1100px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}.op-modal .op-head{display:flex;align-items:center;justify-content:space-between;padding:16px 22px;border-bottom:1px solid var(--line)}.op-modal .op-head h3{margin:0;font-size:17px}.op-modal .op-x{border:0;background:transparent;font-size:24px;line-height:1;color:var(--muted);cursor:pointer}.op-modal .op-body{padding:20px 22px}</style>
-<div class="op-modal" id="orderDetailsModal" aria-hidden="true"><div class="op-box"><div class="op-head"><h3>تفاصيل القرار</h3><button type="button" class="op-x" data-op-close aria-label="إغلاق">&times;</button></div><div class="op-body"><div id="orderDetailsContent"><p class="muted">جاري تحميل التفاصيل...</p></div></div></div></div>
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script>
 (function(){
-  var modalEl = document.getElementById('orderDetailsModal');
-  $(document).on('click', '.view-order-details', function(e) {
-    if (e.target.closest('a:not(.view-order-details), button, input, select')) return;
-    e.preventDefault();
-    var body = $('#orderDetailsContent').html('<p class="muted">جاري تحميل التفاصيل...</p>');
-    modalEl.classList.add('op-open');
-    $.ajax({url: '/archive/order/details/' + $(this).data('id') + '/', method: 'GET',
-      success: function(d){ body.html(d); },
-      error: function(){ body.html('<p>حدث خطأ أثناء تحميل البيانات!</p>'); }});
+  var split=document.querySelector('.dl-split'), pane=document.getElementById('dl-pane');
+  if(!split||!pane) return;
+  var sum=document.getElementById('dl-sum'), full=document.getElementById('dl-full'), cur=null;
+  function openRow(tr){
+    var src=tr.querySelector('template.dl-src'); if(!src) return;
+    if(cur) cur.classList.remove('dl-sel'); cur=tr; tr.classList.add('dl-sel');
+    sum.innerHTML=src.innerHTML; full.innerHTML='<p class="muted">جاري تحميل التفاصيل...</p>';
+    pane.hidden=false; split.classList.add('dl-open'); pane.scrollTop=0;
+    fetch('/archive/order/details/'+tr.getAttribute('data-id')+'/',{credentials:'same-origin'}).then(function(r){ if(!r.ok) throw 0; return r.text(); }).then(function(d){
+      if(cur!==tr) return; full.innerHTML=d;
+      full.querySelectorAll('script').forEach(function(o){ var n=document.createElement('script'); if(o.src) n.src=o.src; else n.text=o.textContent; o.replaceWith(n); });
+    }).catch(function(){ if(cur===tr) full.innerHTML='<p>حدث خطأ أثناء تحميل البيانات!</p>'; });
+  }
+  function closePane(){ pane.hidden=true; split.classList.remove('dl-open'); if(cur) cur.classList.remove('dl-sel'); cur=null; }
+  document.addEventListener('click',function(e){
+    if(e.target.closest('[data-dl-close]')){ closePane(); return; }
+    var open=e.target.closest('[data-dl-open]');
+    var tr=e.target.closest('tr.dl-row');
+    if(open){ e.preventDefault(); if(tr) openRow(tr); return; }
+    if(!tr||e.target.closest('a,button,input,select,form,summary')) return;
+    openRow(tr);
   });
-  $(document).on('click', '[data-op-close]', function(){ modalEl.classList.remove('op-open'); });
-  $(modalEl).on('click', function(e){ if (e.target === modalEl) modalEl.classList.remove('op-open'); });
-  $(document).on('keydown', function(e){ if (e.key === 'Escape') modalEl.classList.remove('op-open'); });
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape') closePane();
+    else if(e.key==='Enter'&&e.target.matches&&e.target.matches('tr.dl-row')) openRow(e.target);
+  });
 })();
 </script>
 {% endif %}

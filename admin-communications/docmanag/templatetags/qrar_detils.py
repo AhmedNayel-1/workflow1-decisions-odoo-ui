@@ -163,3 +163,15 @@ def numbering_label(order):
     from docmanag.numbering import label
     y = order.numbering_year or (order.order_date.year if order.order_date else None)
     return label(y, order.numbering_kind)
+
+
+@register.simple_tag
+def get_qrar_emps_short(id):
+    """سطر واحد للقائمة: اسم أول منفذ عليه و +N للباقين. البطاقات الكاملة في اللوحة الجانبية."""
+    from django.utils.html import escape
+    rows = list(OrderDetails.objects.filter(id=id).order_by("idorder_details").values_list("emp_name", "emptid"))
+    if not rows:
+        return mark_safe('<span class="muted">—</span>')
+    name = (rows[0][0] or "").strip() or str(rows[0][1] or "")
+    more = ' <span class="dl-more" dir="ltr">+%d</span>' % (len(rows) - 1) if len(rows) > 1 else ""
+    return mark_safe('<span class="dl-emp">%s</span>%s' % (escape(name), more))
