@@ -17,9 +17,14 @@
   .us-group .panel-h .spacer{flex:1}
   .us-actions{display:flex;gap:8px;flex-wrap:wrap}
   .arch-chip-list{display:flex;gap:4px;flex-wrap:wrap}
-  .dl-kinds{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
-  .dl-kinds .chip{white-space:nowrap;font-size:13px;padding:4px 11px}
-  @media (max-width:480px){.dl-kinds{gap:4px;padding:8px 10px}.dl-kinds .chip{font-size:12px;padding:3px 9px}}
+  /* تصنيف قرارات الموظف: شريط تبويبات (سطر واحد) فوق الجدول */
+  .dl-kinds{display:flex;flex-wrap:nowrap;align-items:flex-end;gap:0;padding:0 14px;background:var(--panel-2);border-bottom:1px solid var(--line);overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none}
+  .dl-kinds::-webkit-scrollbar{display:none;height:0}
+  .dl-kind{flex:none;display:inline-flex;align-items:center;white-space:nowrap;padding:9px 14px;margin-bottom:-1px;font-size:13px;color:var(--ink-2);text-decoration:none;background:var(--panel-2);border:1px solid var(--line);border-top:3px solid transparent;border-radius:0}
+  .dl-kind+.dl-kind{margin-inline-start:-1px}
+  .dl-kind:hover{color:var(--brand);background:var(--panel)}
+  .dl-kind.on{background:var(--panel);color:var(--brand);font-weight:700;border-top-color:var(--brand);border-bottom-color:var(--panel)}
+  @media (max-width:480px){.dl-kinds{padding:0 10px}.dl-kind{padding:8px 11px;font-size:12.5px}}
   @media print{.us-form,.us-actions,.page-h .btn{display:none!important}}
 </style>
 {% if emp_decisions %}<div class="page-h dl-h"><div><h2>قرارات الموظف: {{ emp_decisions }}</h2>{% if not emp_auto %}<p><a href="/archive/search/?scope=employees">&larr; بحث عن موظف آخر</a></p>{% endif %}</div></div>
@@ -93,9 +98,10 @@
         <button class="btn sm" type="button" onclick="window.print()">{% icon 'print' 'sm' %}طباعة</button>
       </div></div>
     {% if kind_chips %}<div class="dl-kinds" role="tablist" aria-label="تصنيف قرارات الموظف حسب النوع">
-      <a class="chip {% if not p.kind_id %}on{% endif %}" role="tab" aria-selected="{% if not p.kind_id %}true{% else %}false{% endif %}" href="?{{ kind_all_qs }}">الكل <span class="cnt">{{ kind_total }}</span></a>
-      {% for k in kind_chips %}<a class="chip {% if p.kind_id == k.sel %}on{% endif %}" role="tab" aria-selected="{% if p.kind_id == k.sel %}true{% else %}false{% endif %}" href="?{{ k.qs }}">{{ k.name }} <span class="cnt">{{ k.n }}</span></a>{% endfor %}
-    </div>{% endif %}
+      <a class="dl-kind {% if not p.kind_id %}on{% endif %}" role="tab" aria-selected="{% if not p.kind_id %}true{% else %}false{% endif %}" href="?{{ kind_all_qs }}">الكل ({{ kind_total }})</a>
+      {% for k in kind_chips %}<a class="dl-kind {% if p.kind_id == k.sel %}on{% endif %}" role="tab" aria-selected="{% if p.kind_id == k.sel %}true{% else %}false{% endif %}" href="?{{ k.qs }}">{{ k.name }} ({{ k.n }})</a>{% endfor %}
+    </div>
+    <script>(function(){var s=document.querySelector('.dl-kinds'),a=s&&s.querySelector('.dl-kind.on');if(!s||!a)return;var r=a.getBoundingClientRect(),sr=s.getBoundingClientRect();if(r.left<sr.left||r.right>sr.right){s.scrollLeft+=(r.left-sr.left)-(sr.width-r.width)/2;}})();</script>{% endif %}
     {% if need_query %}
       <div class="us-hint">{% include "partials/empty.html" with title="اكتب كلمة أو اختر مرشحاً" text="لا نعرض كل القرارات قبل البحث. اكتب رقم القرار أو اسم موظف أو كلمة من الملاحظات، أو افتح المرشحات المتقدمة." icon_name="search" %}</div>
     {% else %}
