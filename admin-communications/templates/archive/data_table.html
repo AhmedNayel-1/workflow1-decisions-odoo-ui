@@ -69,7 +69,7 @@
       $.fn.dataTable.moment( 'MMM D, YYYY' );
       $.fn.dataTable.moment( 'D-MMM-YY' );
       var emptyMsg='<div class="ol-empty">لا توجد قرارات مطابقة</div>';
-      $('#table_id').DataTable({
+      $('#table_id').DataTable({order: [],
         language: Object.assign({}, window.ARCH_DT, {search:'', searchPlaceholder:'ابحث برقم القرار أو الملاحظات...', zeroRecords:emptyMsg, emptyTable:emptyMsg}),
         dom: '<"toolbar od-list-toolbar"B<"spacer"><"ol-bar-r"lf>>rt<"toolbar od-list-toolbar"ip>',
         columnDefs: [{orderable:false, targets:[6,7,8,9,10]}],

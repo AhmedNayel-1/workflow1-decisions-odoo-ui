@@ -1020,7 +1020,7 @@ def test(request):
     
 @login_required
 def all_orders(request):
-        all_orders=visible_orders(OrdersPost.objects.all(), request.user).order_by('-id')
+        all_orders=visible_orders(OrdersPost.objects.all(), request.user).order_by('-order_date', '-id')
 
         _adm = _is_archive_admin(request.user)
         _edit_all = _adm or _can_edit_order(request.user, OrdersPost(created_by_id=-1))
@@ -1071,7 +1071,7 @@ def delivery_report(request):
 def event(request):
     all_orders=OrdersPost.objects.all()
     events_list =AllAllData.objects.all()    
-    filter = EventsFilter(request.GET, queryset=visible_orders(OrdersPost.objects.all(), request.user))
+    filter = EventsFilter(request.GET, queryset=visible_orders(OrdersPost.objects.all(), request.user).order_by('-order_date', '-id'))
 
     context = {
                 'events_list':events_list,
@@ -1131,7 +1131,7 @@ def emp_filter(request):
     if not has_filter:
         filter = Empqrarat_Filter(request.GET, queryset=Empqrarat.objects.none())
     else:
-        filter = Empqrarat_Filter(request.GET, queryset=Empqrarat.objects.all())
+        filter = Empqrarat_Filter(request.GET, queryset=Empqrarat.objects.all().order_by('-order_date', '-id'))
 
     context = {
         'filter': filter,
@@ -1180,7 +1180,7 @@ def home(request):
 
 @login_required
 def qrar_for_users(request):
-    qrarat=Alldataforuser.objects.filter(user_re_id=request.user.id) 
+    qrarat=Alldataforuser.objects.filter(user_re_id=request.user.id).order_by('-order_date', '-id') 
     # day=datetime.day()
     # print(day)
     context = {'qrarat':qrarat}
@@ -1188,14 +1188,14 @@ def qrar_for_users(request):
 
 @login_required
 def qrar_for_users_notdone(request):
-    qrarat=Alldataforuser.objects.filter(user_re_id=request.user.id,done__isnull=True) 
+    qrarat=Alldataforuser.objects.filter(user_re_id=request.user.id,done__isnull=True).order_by('-order_date', '-id') 
     context = {'qrarat':qrarat}
     return render(request, 'archive/data_table_user_notdone.html', context) 
 
 
 @login_required
 def qrar_for_users_done(request):
-    qrarat=Alldataforuser.objects.filter(user_re_id=request.user.id,done=1) 
+    qrarat=Alldataforuser.objects.filter(user_re_id=request.user.id,done=1).order_by('-order_date', '-id') 
     context = {'qrarat':qrarat}
     return render(request, 'archive/data_table_user_done.html', context)           
 
@@ -1513,7 +1513,7 @@ def search_orders(request):
     from_date = request.GET.get('from_date')
     to_date = request.GET.get('to_date')
 
-    orders = visible_orders(OrdersPost.objects.all(), request.user)
+    orders = visible_orders(OrdersPost.objects.all(), request.user).order_by('-order_date', '-id')
 
     if order_code:
         orders = orders.filter(order_code__icontains=order_code)
