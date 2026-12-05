@@ -30,3 +30,8 @@ class ArchiveNewButton(TestCase):
         html = self.page("/archive/order/1")
         self.assertIn("ss-in", html)
         self.assertIn('select[name="kind"]', html)
+
+    def test_archive_menus_close_each_other(self):
+        html = self.page("/archive/all_orders")
+        self.assertIn("window.__ddClose", html)
+        self.assertIn("details.ar-dd", html)
