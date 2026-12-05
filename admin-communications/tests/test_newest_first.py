@@ -44,3 +44,26 @@ class NewestFirst(TestCase):
         for f in ("data_table.html", "data_table_user.html", "data_table_user_done.html", "data_table_user_notdone.html"):
             self.assertRegex((base / f).read_text(encoding="utf-8"), r"DataTable\(\{order: \[\]")
         self.assertIn("order: [],", (base / "data_table _filter.html").read_text(encoding="utf-8"))
+
+
+class EmployeeCards(TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with connection.constraint_checks_disabled():
+            call_command("create_unmanaged_tables", verbosity=0)
+        super().setUpClass()
+
+    def test_card_structure_and_fold(self):
+        import datetime as _d
+        from docmanag.models import OrderDetails
+        from docmanag.templatetags.qrar_detils import get_qrar_detils
+        o = OrdersPost.objects.create(order_code=7)
+        for k in range(5):
+            OrderDetails.objects.create(id=o, emptid=100 + k, emp_name="موظف تجريبي %d" % k, job_name="وظيفة",
+                                        date1=_d.datetime(2024, 5, 1), last_drga=_d.datetime(2023, 1, 1))
+        h = str(get_qrar_detils(o.id))
+        self.assertEqual(h.count('class="emp-c"'), 5)
+        self.assertIn('<details class="emp-more"><summary>+2 موظف آخر</summary><div class="emp-list">', h)
+        self.assertIn('<i>الدرجة</i> 2023/01/01', h)
+        self.assertIn('<i>المؤقت</i> 2024/05/01', h)
+        self.assertIn("موظف تجريبي 0", h)  # النص باقٍ في الصفحة فيعمل البحث داخل الجدول

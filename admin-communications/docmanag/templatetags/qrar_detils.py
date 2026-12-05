@@ -50,19 +50,28 @@ register = template.Library()
 
 @register.simple_tag
 def get_qrar_detils(id):
+    """المنفذ عليهم القرار: بطاقة صغيرة لكل موظف (الاسم، الرقم، الوظيفة، تاريخ الدرجة، تاريخ المؤقت) كما كان في الأرشيف القديم."""
     from django.utils.html import escape
-    qrar_details = OrderDetails.objects.filter(id=id)
-    chips = []
-    for i in qrar_details:
-        name = (i.emp_name or "").strip() or str(i.emptid or "")
-        job = (i.job_name or "").strip()
-        tip = " - ".join(x for x in [name, job, str(i.emptid or "")] if x)
-        chips.append('<span class="pill" title="%s">%s</span>' % (escape(tip), escape(name)))
-    if not chips:
+    qrar_details = list(OrderDetails.objects.filter(id=id).order_by("idorder_details"))
+    if not qrar_details:
         return mark_safe('<span class="muted">—</span>')
-    return mark_safe('<span class="arch-chip-list">' + "".join(chips) + '</span>')
 
+    def card(i):
+        name = (i.emp_name or "").strip() or str(i.emptid or "")
+        meta = " · ".join(x for x in [("رقم %s" % i.emptid) if i.emptid else "", (i.job_name or "").strip()] if x)
+        d1 = i.last_drga.strftime("%Y/%m/%d") if i.last_drga else ""
+        d2 = i.date1.strftime("%Y/%m/%d") if i.date1 else ""
+        dates = "".join("<span><i>%s</i> %s</span>" % (l, d) for l, d in (("الدرجة", d1), ("المؤقت", d2)) if d)
+        return ('<div class="emp-c"><b class="emp-n">%s</b>%s%s</div>'
+                % (escape(name), ('<span class="emp-m">%s</span>' % escape(meta)) if meta else "",
+                   ('<span class="emp-ds">%s</span>' % dates) if dates else ""))
 
+    head, rest = qrar_details[:3], qrar_details[3:]
+    html = '<div class="emp-list">' + "".join(card(i) for i in head)
+    if rest:
+        html += ('<details class="emp-more"><summary>+%d موظف آخر</summary><div class="emp-list">%s</div></details>'
+                 % (len(rest), "".join(card(i) for i in rest)))
+    return mark_safe(html + "</div>")
 
 
 @register.simple_tag
