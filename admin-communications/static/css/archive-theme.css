@@ -142,3 +142,11 @@ body .dl-arch{overflow-x:visible!important}
 }
 
 @media (max-width:700px){main.page:has(.tbl-wrap),main.page:has(.arch){padding-bottom:72px!important}}
+
+/* ===== كارت الجدول يملا ارتفاع الصفحة على صفحات القوائم ===== */
+@media (min-width:701px){
+  .arch .tbl-wrap,.dl-arch .tbl-wrap{min-height:calc(100vh - 330px);display:flex;flex-direction:column}
+  .arch .tbl-wrap .dataTables_wrapper,.dl-arch .tbl-wrap .dataTables_wrapper{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+  .arch .tbl-wrap .dataTables_info,.arch .tbl-wrap .dataTables_paginate,
+  .dl-arch .tbl-wrap .dataTables_info,.dl-arch .tbl-wrap .dataTables_paginate{margin-top:auto}
+}
