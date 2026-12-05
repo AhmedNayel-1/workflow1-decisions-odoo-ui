@@ -55,7 +55,7 @@
       {% if user_access_scope.scope_label %}<div class="note brand xs" style="margin:2px 0 8px">{{ user_access_scope.scope_label }}</div>{% endif %}
       {% if enable_dev_account_switcher and dev_switch_users %}
       <form method="post" action="{% url 'accounts:switch_user' %}" style="padding:4px 4px 8px">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
-        <label class="fld"><span class="xs">تبديل الحساب (وضع التطوير)</span><select name="user_id" class="in sm" onchange="this.form.submit()">{% for su in dev_switch_users %}<option value="{{ su.id }}" {% if su.id == request.user.id %}selected{% endif %}>{{ su.label }}</option>{% endfor %}</select></label>
+        <label class="fld"><span class="xs">تبديل الحساب (وضع التطوير)</span><input name="username" class="in sm" list="dsw-list" placeholder="ابحث بالاسم أو اسم الدخول…" autocomplete="off" onchange="this.form.submit()"><datalist id="dsw-list">{% for su in dev_switch_users %}<option value="{{ su.username }}">{{ su.label }}</option>{% endfor %}</datalist></label>
       </form>{% endif %}
       <a href="{% url 'notifications:center' %}">{% icon 'bell' %}مركز الإشعارات</a>
       <a href="{% url 'accounts:delegations' %}">{% icon 'usercheck' %}الإنابات والسكرتارية</a>

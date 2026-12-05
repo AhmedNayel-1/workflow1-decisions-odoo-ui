@@ -92,6 +92,11 @@ def logout_view(request):
     return redirect("accounts:login")
 
 
+def _demo_ok(username):
+    allow = settings.DEMO_SWITCH_USERNAMES
+    return "*" in allow or username in allow
+
+
 @login_required
 def switch_user_view(request):
     """مبدّل المستخدمين السريع للاختبار المحلي قبل النشر (يُعطّل تلقائياً عند إيقاف DEBUG)."""
@@ -99,7 +104,7 @@ def switch_user_view(request):
         raise PermissionDenied("مبدّل المستخدمين متاح في وضع الاختبار المحلي فقط.")
 
     demo_only = not settings.DEBUG
-    if demo_only and request.user.username not in settings.DEMO_SWITCH_USERNAMES:
+    if demo_only and not _demo_ok(request.user.username):
         raise PermissionDenied("مبدّل المستخدمين لحسابات العرض فقط.")
 
     raw_val = (
@@ -122,7 +127,7 @@ def switch_user_view(request):
         if not target and raw_val.isdigit():
             target = User.objects.filter(id=int(raw_val)).first()
 
-    if target and demo_only and target.username not in settings.DEMO_SWITCH_USERNAMES:
+    if target and demo_only and not _demo_ok(target.username):
         target = None
     if not target:
         messages.error(request, f"تعذر تبديل الحساب: المستخدم ({raw_val or 'غير محدد'}) غير موجود أو غير مفعل في قاعدة البيانات.")

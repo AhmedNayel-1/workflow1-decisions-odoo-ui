@@ -213,11 +213,11 @@ def system_context(request):
     memo_targets_list = list(MemoRecipientRef.objects.filter(is_active=True))
     enable_switcher = bool(getattr(settings, "ENABLE_DEV_ACCOUNT_SWITCHER", False))
     dev_switch_users = []
-    if enable_switcher and not settings.DEBUG and request.user.username not in settings.DEMO_SWITCH_USERNAMES:
+    if enable_switcher and not settings.DEBUG and "*" not in settings.DEMO_SWITCH_USERNAMES and request.user.username not in settings.DEMO_SWITCH_USERNAMES:
         enable_switcher = False
     if enable_switcher:
         _sw = User.objects.filter(is_active=True)
-        if not settings.DEBUG:
+        if not settings.DEBUG and "*" not in settings.DEMO_SWITCH_USERNAMES:
             _sw = _sw.filter(username__in=settings.DEMO_SWITCH_USERNAMES)
         for u in _sw.select_related("employee__current_unit__sector").order_by("id"):
             lvl = NotificationService.infer_user_level(u)

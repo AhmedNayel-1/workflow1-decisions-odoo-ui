@@ -27,9 +27,10 @@ ENABLE_DEV_ACCOUNT_SWITCHER = DEBUG and os.environ.get("ENABLE_DEV_ACCOUNT_SWITC
 # مبدّل حسابات العرض (للمعاينة التجريبية فقط): يُفعَّل صراحة بـ DEMO_ACCOUNT_SWITCHER=1، ويقتصر على حسابات العرض
 # المذكورة في DEMO_SWITCH_USERNAMES (لا يظهر ولا يعمل لأي حساب آخر). مغلق افتراضياً.
 DEMO_ACCOUNT_SWITCHER = os.environ.get("DEMO_ACCOUNT_SWITCHER", "").lower() in ("1", "true", "yes")
+# القيمة الافتراضية "*" = كل المستخدمين (قرار أحمد)، وتبقى مقيّدة بالمعاينة فقط عبر DEMO_ACCOUNT_SWITCHER.
 DEMO_SWITCH_USERNAMES = tuple(
     x.strip() for x in os.environ.get(
-        "DEMO_SWITCH_USERNAMES", "an,chairman,hr_head,hr_sec,personnel_gm,hr_sector_admin").split(",") if x.strip())
+        "DEMO_SWITCH_USERNAMES", "*").split(",") if x.strip())
 if DEMO_ACCOUNT_SWITCHER and not ENABLE_DEV_ACCOUNT_SWITCHER:
     ENABLE_DEV_ACCOUNT_SWITCHER = True
 

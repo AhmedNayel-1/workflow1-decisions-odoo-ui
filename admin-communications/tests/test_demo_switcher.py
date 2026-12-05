@@ -23,6 +23,15 @@ class DemoSwitcher(TestCase):
         self.assertEqual(r.status_code, 302)
         self.assertEqual(int(c.session["_auth_user_id"]), User.objects.get(username="hr_head").id)
 
+    @override_settings(DEMO_SWITCH_USERNAMES=("*",))
+    def test_star_lists_all_users_and_switches(self):
+        c = cl("hr_sec")
+        html = c.get("/").content.decode()
+        for u in User.objects.filter(is_active=True):
+            self.assertIn('value="%s"' % u.username, html)
+        c.post("/accounts/switch-user/", {"username": "personnel_gm", "next": "/"})
+        self.assertEqual(int(c.session["_auth_user_id"]), User.objects.get(username="personnel_gm").id)
+
     def test_cannot_switch_to_non_demo_user(self):
         c = cl("hr_sec")
         me = c.session["_auth_user_id"]
@@ -39,7 +48,7 @@ class DemoSwitcher(TestCase):
     def test_list_is_limited_to_demo_users(self):
         html = cl("hr_sec").get("/").content.decode()
         self.assertIn("تبديل الحساب", html)
-        self.assertNotIn("personnel_gm", html)
+        self.assertNotIn('value="personnel_gm"', html)
 
 
 @override_settings(ENABLE_DEV_ACCOUNT_SWITCHER=False, DEMO_ACCOUNT_SWITCHER=False, DEBUG=False)
