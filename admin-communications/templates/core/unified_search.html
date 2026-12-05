@@ -69,7 +69,7 @@
     <div class="row" style="margin-top:12px;gap:8px"><button class="btn primary" type="submit">تطبيق</button><a class="btn ghost" href="{{ chip_urls|get_item:scope }}">مسح المرشحات</a></div>
   </details>
   {% endif %}
-</div></form>{% if arch_mode == 'employees' %}<script>window.US_EMPDD={api:'{% url "api:employee_search" %}'};</script><script src="{% static 'js/emp-dd.js' %}?v=1"></script>{% endif %}{% endif %}
+</div></form>{% if arch_mode == 'employees' %}<script>window.US_EMPDD={api:'{% url "api:employee_search" %}'};</script><script src="{% static 'js/emp-dd.js' %}?v=2"></script>{% endif %}{% endif %}
 
 {% if scope == 'all' %}
   {% if not has_q %}
