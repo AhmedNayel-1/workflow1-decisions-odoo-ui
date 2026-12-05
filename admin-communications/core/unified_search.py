@@ -317,7 +317,9 @@ def unified_search(request):
         elif scope == "documents":
             qs = _documents(p, request.user)
         elif scope == "decisions":
-            qs = _decisions(p, request.user)
+            # لا نحمّل القرارات قبل البحث: بدون كلمة أو مرشح تظهر رسالة إرشاد فقط (الصفحة خفيفة)
+            ctx["need_query"] = not p["q"] and not adv_keys
+            qs = OrdersPost.objects.none() if ctx["need_query"] else _decisions(p, request.user)
         else:
             qs = _employees(p)
         paginated = Paginator(qs, page_size(request))

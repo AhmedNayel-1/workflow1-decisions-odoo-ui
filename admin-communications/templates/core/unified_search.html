@@ -76,14 +76,14 @@
   {% endif %}
 {% else %}
   <section class="panel od-list-view search-results-panel" data-search-results data-search-query="{{ p.q }}">
-    <div class="toolbar od-list-toolbar"><b id="us-total">{{ total_count }} نتيجة</b><span class="muted" id="us-qlabel">{% if p.q %}عن «{{ p.q }}»{% endif %}</span><span class="spacer"></span>
+    <div class="toolbar od-list-toolbar"><b id="us-total">{% if need_query %}ابدأ البحث{% else %}{{ total_count }} نتيجة{% endif %}</b><span class="muted" id="us-qlabel">{% if p.q %}عن «{{ p.q }}»{% endif %}</span><span class="spacer"></span>
       <div class="us-actions">
         <a class="btn sm" href="?{{ export_qs }}&export=csv">{% icon 'download' 'sm' %}CSV</a>
         <a class="btn sm" href="?{{ export_qs }}&export=xlsx">{% icon 'download' 'sm' %}Excel</a>
         <button class="btn sm" type="button" onclick="window.print()">{% icon 'print' 'sm' %}طباعة</button>
       </div></div>
-    {% if False %}
-      <div class="us-hint">{% include "partials/empty.html" with title="اكتب اسم الموظف أو رقمه" text="لا نعرض قائمة الموظفين كاملة، ابدأ بكتابة جزء من الاسم." icon_name="users" %}</div>
+    {% if need_query %}
+      <div class="us-hint">{% include "partials/empty.html" with title="اكتب كلمة أو اختر مرشحاً" text="لا نعرض كل القرارات قبل البحث. اكتب رقم القرار أو اسم موظف أو كلمة من الملاحظات، أو افتح المرشحات المتقدمة." icon_name="search" %}</div>
     {% else %}
       <div class="tbl-wrap"><table class="tbl">
       {% if scope == 'subjects' %}

@@ -52,3 +52,17 @@ class ArchiveNewButton(TestCase):
         self.assertEqual(c.get("/archive/search/?scope=subjects").context["scope"], "decisions")
         # البحث العام خارج الأرشيف يبقى كما هو
         self.assertEqual(c.get("/search/?scope=subjects").context["scope"], "subjects")
+
+    def test_decisions_search_is_empty_until_a_query_or_filter(self):
+        from docmanag.models import OrdersPost
+        OrdersPost.objects.create(order_code=4242, order_note_1="كلمة")
+        c = Client(HTTP_HOST="localhost")
+        c.force_login(User.objects.get(username="adm"))
+        r = c.get("/archive/search/?scope=decisions")
+        self.assertTrue(r.context["need_query"])
+        self.assertEqual(len(r.context["rows"]), 0)
+        self.assertIn("لا نعرض كل القرارات قبل البحث", r.content.decode())
+        for qs in ("q=4242", "order_year=2024", "emp=1"):
+            r = c.get("/archive/search/?scope=decisions&" + qs)
+            self.assertFalse(r.context.get("need_query"), qs)
+        self.assertEqual(len(c.get("/archive/search/?scope=decisions&q=4242").context["rows"]), 1)

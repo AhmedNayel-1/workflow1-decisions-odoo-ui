@@ -405,3 +405,17 @@
   .page .dataTables_wrapper, .page .tbl-wrap, .page .card-body, .page .panel-b, .page .table-responsive { max-width: 100%; overflow-x: auto; }
   .oxc-bubble { width: 44px !important; height: 44px !important; opacity: .92; }
 }
+
+/* المنفذ عليهم القرار: بطاقة صغيرة لكل موظف (تصميم أحمد) */
+.emp-list{display:flex;flex-direction:column;gap:6px;min-width:260px}
+.emp-c{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);font-size:12.5px;line-height:1.45}
+.emp-n{font-weight:700;font-size:13px;grid-column:1}
+.emp-m{color:var(--muted);font-size:11.5px;grid-column:1}
+.emp-ds{grid-column:2;grid-row:1 / span 2;align-self:center;display:flex;flex-direction:column;gap:1px;font-size:11px;color:var(--soft);text-align:end;white-space:nowrap}
+.emp-ds i{font-style:normal;opacity:.7}
+.emp-more summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--ox-brand,var(--brand));padding:3px 6px;list-style:none}
+.emp-more summary::-webkit-details-marker{display:none}
+.emp-more summary::before{content:"▸";display:inline-block;transition:.2s;margin-inline-end:4px}
+.emp-more[open] summary::before{transform:rotate(90deg)}
+.emp-more .emp-list{margin-top:6px}
+@media(max-width:600px){.emp-c{grid-template-columns:1fr}.emp-ds{grid-column:1;grid-row:auto;flex-direction:row;flex-wrap:wrap;gap:4px 12px;text-align:start}}
