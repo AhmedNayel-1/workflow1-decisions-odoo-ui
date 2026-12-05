@@ -48,6 +48,15 @@ from django.utils.safestring import mark_safe
 
 register = template.Library()
 
+def _d(v):
+    from django.utils import timezone
+    if not v:
+        return ""
+    if timezone.is_aware(v):
+        v = timezone.localtime(v)
+    return v.strftime("%Y/%m/%d")
+
+
 @register.simple_tag
 def get_qrar_detils(id):
     """المنفذ عليهم القرار: بطاقة صغيرة لكل موظف (الاسم، الرقم، الوظيفة، تاريخ الدرجة، تاريخ المؤقت) كما كان في الأرشيف القديم."""
@@ -59,8 +68,8 @@ def get_qrar_detils(id):
     def card(i):
         name = (i.emp_name or "").strip() or str(i.emptid or "")
         meta = " · ".join(x for x in [("رقم %s" % i.emptid) if i.emptid else "", (i.job_name or "").strip()] if x)
-        d1 = i.last_drga.strftime("%Y/%m/%d") if i.last_drga else ""
-        d2 = i.date1.strftime("%Y/%m/%d") if i.date1 else ""
+        d1 = _d(i.last_drga)
+        d2 = _d(i.date1)
         dates = "".join("<span><i>%s</i> %s</span>" % (l, d) for l, d in (("الدرجة", d1), ("المؤقت", d2)) if d)
         return ('<div class="emp-c"><b class="emp-n">%s</b>%s%s</div>'
                 % (escape(name), ('<span class="emp-m">%s</span>' % escape(meta)) if meta else "",
