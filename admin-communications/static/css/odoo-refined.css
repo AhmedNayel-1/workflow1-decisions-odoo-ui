@@ -550,3 +550,4 @@ html[data-ox-font="almarai"]{--ox-font:"OxAlmarai",Arial,sans-serif}
 .dl-scan-pdf{width:100%;height:520px;border:1px solid #d2d9d9;border-radius:6px}
 .dl-open-file{display:inline-block;margin-top:6px;font-size:12.5px;color:#714B67}
 #dl-full{display:none}
+mark,.hl,[data-search-highlight] mark{font-weight:inherit!important}
