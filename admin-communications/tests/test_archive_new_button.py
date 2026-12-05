@@ -118,7 +118,7 @@ class ArchiveNewButton(TestCase):
         c = Client(HTTP_HOST="localhost")
         c.force_login(User.objects.get(username="adm"))
         h = c.get("/archive/search/?scope=decisions&q=777001").content.decode()
-        for t in ("رقم القرار", "نوع القرار", "اعتبارا من", "المنفذ عليهم", "ملاحظات القرار", "ترقيات", "تقارير", "علاوات", "اسقاط فترة", "إجراءات"):
+        for t in ("رقم القرار", "نوع القرار", "اعتبارا من", "المنفذ عليهم", "الملاحظات", "ترقيات", "تقارير", "علاوات", "إسقاط", "تفاصيل", "حذف", "تعديل"):
             self.assertIn(t, h)
         self.assertIn('title="ملاحظة اختبار"', h)
         self.assertEqual(h.count("pill ok nodot"), 1)
@@ -158,3 +158,12 @@ class ArchiveNewButton(TestCase):
         self.assertIn("font-synthesis:none", css)
         self.assertIn("tajawal-latin-400-normal.woff2", css)
         self.assertIn("v=6", self.page("/archive/search/?scope=decisions&q=1"))
+
+    def test_decisions_header_order_matches_old_table(self):
+        import re
+        c = Client(HTTP_HOST="localhost")
+        c.force_login(User.objects.get(username="adm"))
+        h = c.get("/archive/search/?scope=decisions&q=1").content.decode()
+        heads = re.findall(r"<th[^>]*>(.*?)</th>", h.split("<thead>", 1)[1].split("</thead>", 1)[0])
+        self.assertEqual(heads, ["رقم القرار", "نوع القرار", "تاريخ القرار", "اعتبارا من", "الملاحظات", "المنفذ عليهم",
+                                 "ترقيات", "تقارير", "علاوات", "إسقاط", "تفاصيل", "حذف", "تعديل"])

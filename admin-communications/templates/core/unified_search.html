@@ -96,8 +96,8 @@
         <thead><tr><th>المستند</th><th>النوع</th><th>التاريخ</th><th>السرية</th><th></th></tr></thead><tbody>
         {% for d in rows %}{% include "core/_us_row_document.html" %}{% empty %}<tr><td colspan="5">{% include "partials/empty.html" with title="لا توجد مستندات مطابقة" icon_name="search" %}</td></tr>{% endfor %}
       {% elif scope == 'decisions' %}
-        <thead><tr><th>رقم القرار</th><th>نوع القرار</th><th>تاريخ القرار</th><th>اعتبارا من</th><th>المنفذ عليهم</th><th>ملاحظات القرار</th><th class="c-flag">ترقيات</th><th class="c-flag">تقارير</th><th class="c-flag">علاوات</th><th class="c-flag">اسقاط فترة</th><th>إجراءات</th></tr></thead><tbody>
-        {% for o in rows %}{% include "core/_us_row_decision.html" %}{% empty %}<tr><td colspan="11">{% include "partials/empty.html" with title="لا توجد قرارات مطابقة" icon_name="gavel" %}</td></tr>{% endfor %}
+        <thead><tr><th>رقم القرار</th><th>نوع القرار</th><th>تاريخ القرار</th><th>اعتبارا من</th><th>الملاحظات</th><th>المنفذ عليهم</th><th class="c-flag">ترقيات</th><th class="c-flag">تقارير</th><th class="c-flag">علاوات</th><th class="c-flag">إسقاط</th><th class="c-act">تفاصيل</th><th class="c-act">حذف</th><th class="c-act">تعديل</th></tr></thead><tbody>
+        {% for o in rows %}{% include "core/_us_row_decision.html" %}{% empty %}<tr><td colspan="13">{% include "partials/empty.html" with title="لا توجد قرارات مطابقة" icon_name="gavel" %}</td></tr>{% endfor %}
       {% else %}
         <thead><tr><th>الاسم</th><th>رقم العامل</th><th>الوظيفة</th><th>المجال / الدرجة</th><th></th></tr></thead><tbody>
         <template id="emp-row-tpl">{% include "core/_us_row_employee.html" with e=emp_tpl %}</template>
