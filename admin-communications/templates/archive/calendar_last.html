@@ -31,8 +31,10 @@
   .fc-view-container td.fc-day-number{text-align:right!important;padding:1px 6px!important;color:#6b7280}
   .fc-event{max-width:100%;overflow:hidden}
   .fc-event-inner{overflow:hidden}
-  .fc-content{overflow:hidden;white-space:nowrap;max-width:100%}
-  .fc-event-title,.fc-title{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+  .fc-content{overflow:hidden;white-space:nowrap;max-width:100%;direction:rtl;text-align:right}
+  .fc-event-title,.fc-title{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;direction:rtl}
+  .fc-time{display:none!important}
+  .fc-content-skeleton td.fc-event-container{padding-top:4px!important}
   .fc-header-title h2{font-size:20px}
   @media(max-width:700px){.cal-head h1{font-size:20px}.fc-header-title h2{font-size:15px}}
   </style>
