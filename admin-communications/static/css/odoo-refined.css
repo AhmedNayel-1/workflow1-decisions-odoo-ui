@@ -60,6 +60,15 @@
   }
 }
 
+/* شريط تصنيف القرارات حسب النوع (صفحة قرارات الموظف + كل قراراتي/لم تُستلم/المستلمة) */
+.dl-kinds{display:flex;flex-wrap:nowrap;align-items:flex-end;gap:0;padding:0 14px;background:var(--panel-2);border-bottom:1px solid var(--line);overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none}
+.dl-kinds::-webkit-scrollbar{display:none;height:0}
+.dl-kind{flex:none;display:inline-flex;align-items:center;white-space:nowrap;padding:9px 14px;margin-bottom:-1px;font-size:13px;color:var(--ink-2);text-decoration:none;background:var(--panel-2);border:1px solid var(--line);border-top:3px solid transparent;border-radius:0}
+.dl-kind+.dl-kind{margin-inline-start:-1px}
+.dl-kind:hover{color:var(--brand);background:var(--panel)}
+.dl-kind.on{background:var(--panel);color:var(--brand);font-weight:700;border-top-color:var(--brand);border-bottom-color:var(--panel)}
+@media (max-width:480px){.dl-kinds{padding:0 10px}.dl-kind{padding:8px 11px;font-size:12.5px}}
+
 /* القوائم المنسدلة في الشريط العلوي يجب أن تظهر فوق أي محتوى داخل الصفحة
    (صف البحث .dl-bar عنده z-index:60، ولأن الشريط عنده 60 أيضا كان المحتوى يغطيه) */
 header.top {

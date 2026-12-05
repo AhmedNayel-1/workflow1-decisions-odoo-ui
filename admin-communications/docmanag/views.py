@@ -1178,25 +1178,45 @@ def home(request):
 
 
 
+def _kind_tabs(request, qs, base_params=None):
+    """تصنيف القرارات حسب النوع بالعدد: شرائح تبويبات تُفلتر بمعرّف النوع (kind_id).
+    الأعداد تُحسب من نفس مجموعة الصفحة (بعد فلتر الصفحة نفسه) لا من الإجمالي العام."""
+    from django.db.models import Count, Min
+    from urllib.parse import urlencode
+    kid = (request.GET.get("kind_id") or "").strip()
+    base = dict(base_params or {})
+    tabs, total = [], 0
+    for r in qs.values("id_help").annotate(n=Count("id"), name=Min("help_name")).order_by("-n", "name"):
+        total += r["n"]
+        d = dict(base)
+        d["kind_id"] = r["id_help"] or 0
+        tabs.append({"name": r["name"] or "بدون نوع", "n": r["n"],
+                     "sel": str(r["id_help"] or 0), "qs": urlencode(d)})
+    if kid.isdigit():
+        qs = qs.filter(id_help__isnull=True) if int(kid) == 0 else qs.filter(id_help=int(kid))
+    return qs, {"kind_tabs": tabs, "kind_total": total, "kind_all_qs": urlencode(base), "kind_sel": kid}
+
+
 @login_required
 def qrar_for_users(request):
     qrarat=Alldataforuser.objects.filter(user_re_id=request.user.id).order_by('-order_date', '-id') 
-    # day=datetime.day()
-    # print(day)
-    context = {'qrarat':qrarat}
+    qrarat, tabs = _kind_tabs(request, qrarat)
+    context = {'qrarat':qrarat, **tabs}
     return render(request, 'archive/data_table_user.html', context)  
 
 @login_required
 def qrar_for_users_notdone(request):
     qrarat=Alldataforuser.objects.filter(user_re_id=request.user.id,done__isnull=True).order_by('-order_date', '-id') 
-    context = {'qrarat':qrarat}
+    qrarat, tabs = _kind_tabs(request, qrarat)
+    context = {'qrarat':qrarat, **tabs}
     return render(request, 'archive/data_table_user_notdone.html', context) 
 
 
 @login_required
 def qrar_for_users_done(request):
     qrarat=Alldataforuser.objects.filter(user_re_id=request.user.id,done=1).order_by('-order_date', '-id') 
-    context = {'qrarat':qrarat}
+    qrarat, tabs = _kind_tabs(request, qrarat)
+    context = {'qrarat':qrarat, **tabs}
     return render(request, 'archive/data_table_user_done.html', context)           
 
 # def done(requset,id):

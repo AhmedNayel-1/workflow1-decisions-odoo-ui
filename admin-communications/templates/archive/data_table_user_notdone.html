@@ -15,6 +15,7 @@
   <div class="page-h od-list-heading"><div><h2>القرارات الجديدة</h2><p>القرارات التي لم تستلمها بعد إلكترونيا.</p></div></div>
   <section class="panel od-list-view">
     <div class="toolbar od-list-toolbar"><b>{{ qrarat|length }} قرار</b><span class="muted">{{ request.user.username }}</span><span class="spacer"></span></div>
+    {% include "archive/includes/kind_tabs.html" %}
     <div class="tbl-wrap">
       <table id="table_id" class="tbl">
         <thead><tr><th>رقم القرار</th><th>نوع القرار</th><th>تاريخ القرار</th><th>اعتبارا من</th><th>ملاحظات القرار</th><th>المنفذ عليهم القرار</th><th class="c-flag">ترقيات</th><th class="c-flag">تقارير</th><th class="c-flag">علاوات</th><th class="c-flag">اسقاط فتره</th><th>استلام</th><th>تفاصيل</th><th>تنفيذ</th></tr></thead>

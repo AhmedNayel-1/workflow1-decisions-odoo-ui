@@ -1,0 +1,5 @@
+{% load ui_extras %}{% if kind_tabs %}<div class="dl-kinds" role="tablist" aria-label="تصنيف القرارات حسب النوع">
+  <a class="dl-kind {% if not kind_sel %}on{% endif %}" role="tab" aria-selected="{% if not kind_sel %}true{% else %}false{% endif %}" href="?{{ kind_all_qs }}">الكل ({{ kind_total }})</a>
+  {% for k in kind_tabs %}<a class="dl-kind {% if kind_sel == k.sel %}on{% endif %}" role="tab" aria-selected="{% if kind_sel == k.sel %}true{% else %}false{% endif %}" href="?{{ k.qs }}">{{ k.name }} ({{ k.n }})</a>{% endfor %}
+</div>
+<script>(function(){var s=document.querySelector('.dl-kinds'),a=s&&s.querySelector('.dl-kind.on');if(!s||!a)return;var r=a.getBoundingClientRect(),sr=s.getBoundingClientRect();if(r.left<sr.left||r.right>sr.right){s.scrollLeft+=(r.left-sr.left)-(sr.width-r.width)/2;}})();</script>{% endif %}
