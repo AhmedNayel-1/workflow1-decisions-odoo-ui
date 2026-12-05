@@ -217,6 +217,33 @@ class ArchiveNewButton(TestCase):
         # النوع المختار معلَّم
         self.assertIn('aria-selected="true"', h2)
 
+    def test_my_decisions_pages_have_kind_tabs(self):
+        """شرائح نوع القرار في صفحات قراراتي الثلاث، والأعداد من فلتر الصفحة نفسه."""
+        from docmanag.models import Alldataforuser
+        import datetime
+        u = User.objects.get(username="adm")
+        # صفان في «كل قراراتي»: نوعان مختلفان، وواحد منهما غير مستلم
+        Alldataforuser.objects.create(id=990001, user_re_id=u.id, order_code=880001, order_date=datetime.datetime(2026, 1, 2),
+                                      help_name="نوع أ (تجريبي)", id_help=901, done=1)
+        Alldataforuser.objects.create(id=990002, user_re_id=u.id, order_code=880002, order_date=datetime.datetime(2026, 1, 3),
+                                      help_name="نوع ب (تجريبي)", id_help=902, done=None)
+        c = Client(HTTP_HOST="localhost")
+        c.force_login(u)
+        h = c.get("/archive/all_orders_user").content.decode()
+        self.assertIn('class="dl-kinds"', h)
+        self.assertIn("نوع أ (تجريبي)", h)
+        self.assertIn("نوع ب (تجريبي)", h)
+        # الأعداد من هذه الصفحة فقط: كل نوع 1
+        self.assertIn("نوع أ (تجريبي) (1)", h)
+        # صفحة «لم تُستلم» ترى صفا واحدا فقط -> تبويب واحد
+        h2 = c.get("/archive/qrarnotdone").content.decode()
+        self.assertIn("نوع ب (تجريبي) (1)", h2)
+        self.assertNotIn("نوع أ (تجريبي)", h2)
+        # فلترة بنوع: صفحة «كل قراراتي» تعرض صف النوع المطلوب فقط
+        h3 = c.get("/archive/all_orders_user?kind_id=902").content.decode()
+        self.assertIn("880002", h3)
+        self.assertNotIn("880001", h3)
+
     def test_search_inputs_disable_browser_autofill(self):
         c = Client(HTTP_HOST="localhost")
         c.force_login(User.objects.get(username="adm"))
