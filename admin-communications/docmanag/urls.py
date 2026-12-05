@@ -1,3 +1,4 @@
+from django.contrib.auth.decorators import login_required
 from django.urls import path, re_path
 from docmanag.views import *
 from core import unified_search as _us
@@ -22,6 +23,7 @@ urlpatterns = [
 
     path('search-orders/', search_orders, name='search_orders'),
     path('get-qrar-details/<int:id>/', get_qrar_details_ajax, name='get_qrar_details_ajax'),
+    path('search/', login_required(_us.unified_search), name='archive_search_page'),
     path('ordersearch/', _us.old_orders_page, name='orders_page'),
     path('order/details/<int:id>/', order_details, name='order_details'),
 

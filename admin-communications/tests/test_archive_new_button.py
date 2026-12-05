@@ -35,3 +35,20 @@ class ArchiveNewButton(TestCase):
         html = self.page("/archive/all_orders")
         self.assertIn("window.__ddClose", html)
         self.assertIn("details.ar-dd", html)
+
+    def test_archive_search_stays_in_archive(self):
+        c = Client(HTTP_HOST="localhost")
+        c.force_login(User.objects.get(username="adm"))
+        for url in ("/archive/ordersearch/", "/archive/datafilter", "/archive/empfilter", "/archive/lookups_search/"):
+            r = c.get(url)
+            self.assertEqual(r.status_code, 302, url)
+            self.assertTrue(r["Location"].startswith("/archive/search/"), (url, r["Location"]))
+        r = c.get("/archive/search/?scope=decisions")
+        html = r.content.decode()
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("أرشيف القرارات", html)           # قائمة الأرشيف
+        self.assertNotIn("scope=subjects", html)        # لا توجد تبويبات المعاملات
+        # نطاق غير مسموح داخل الأرشيف يعود إلى القرارات
+        self.assertEqual(c.get("/archive/search/?scope=subjects").context["scope"], "decisions")
+        # البحث العام خارج الأرشيف يبقى كما هو
+        self.assertEqual(c.get("/search/?scope=subjects").context["scope"], "subjects")

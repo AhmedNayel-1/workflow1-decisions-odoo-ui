@@ -280,11 +280,15 @@ def _export(request, p):
 @login_required
 def unified_search(request):
     p = _params(request)
+    # داخل الأرشيف (/archive/search/): بحث القرارات والموظفين فقط، وبقائمة وتصميم الأرشيف
+    arch = request.path.startswith("/archive/")
+    if arch and p["scope"] not in ("decisions", "employees"):
+        p["scope"] = "decisions"
     scope = p["scope"]
     if request.GET.get("export") in ("csv", "xlsx"):
         return _export(request, p)
 
-    ctx = {"p": p, "scope": scope, "scopes": SCOPES, "has_q": bool(p["q"]),
+    ctx = {"p": p, "scope": scope, "scopes": [x for x in SCOPES if x[0] in ("decisions", "employees")] if arch else SCOPES, "has_q": bool(p["q"]),
            "filters": request.GET, "counts": {}, "all_preview": ALL_PREVIEW}
     ctx["chip_urls"] = {k: _chips_url(p, k) for k, _ in SCOPES}
     ctx["is_archive_admin"] = bool(request.user.is_staff or request.user.is_superuser
@@ -347,13 +351,13 @@ def _redirect(scope):
     def view(request):
         params = request.GET.copy()
         params["scope"] = scope
-        return redirect("/search/?" + params.urlencode())
+        return redirect("/archive/search/?" + params.urlencode())
     return login_required(view)
 
 
-old_archive_search = _redirect("all")
 old_lookups_search = _redirect("employees")
 old_orders_page = _redirect("decisions")
+old_archive_search = _redirect("decisions")
 
 
 @login_required
@@ -364,7 +368,7 @@ def old_empfilter(request):
     params = {"scope": "decisions"}
     if emp:
         params["emp"] = emp
-    return redirect("/search/?" + urlencode(params))
+    return redirect("/archive/search/?" + urlencode(params))
 
 
 @login_required
@@ -385,4 +389,4 @@ def old_datafilter(request):
             params[k] = "1"
         elif v in ("3", "false", "0"):
             params[k] = "0"
-    return redirect("/search/?" + urlencode(params))
+    return redirect("/archive/search/?" + urlencode(params))
