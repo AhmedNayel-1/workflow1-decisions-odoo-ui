@@ -4,6 +4,7 @@
 {% block rail %}{% endblock %}
 {% block cp %}{% endblock %}
 {% block content %}
+{% if apps_notice %}<div class="ox-apps-notice" role="note">{{ apps_notice }}</div>{% endif %}
 <section class="ox-apps" aria-label="التطبيقات">
   {% for app in apps %}
   <a class="ox-app" href="{{ app.url }}" data-app="{{ app.key }}"{% if app.external %} target="_blank" rel="noopener"{% endif %}>

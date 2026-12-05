@@ -25,3 +25,10 @@ class AppsNavbar(TestCase):
     def test_other_pages_keep_their_menus(self):
         top = self.get("/subjects/").split('<header class="top ox-navbar">', 1)[1].split("</header>", 1)[0]
         self.assertIn("ox-menu", top)
+
+    def test_apps_screen_shows_guidance_notice(self):
+        from django.conf import settings
+        html = self.get("/apps/")
+        self.assertIn('class="ox-apps-notice"', html)
+        self.assertIn(settings.APPS_NOTICE_TEXT, html)
+        self.assertNotIn("ox-apps-notice", self.get("/subjects/").split("<body", 1)[1])

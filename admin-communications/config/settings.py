@@ -26,6 +26,8 @@ if SECRET_KEY in _PLACEHOLDER_KEYS:
 ENABLE_DEV_ACCOUNT_SWITCHER = DEBUG and os.environ.get("ENABLE_DEV_ACCOUNT_SWITCHER", "True").lower() in ("1", "true", "yes")
 # مبدّل حسابات العرض (للمعاينة التجريبية فقط): يُفعَّل صراحة بـ DEMO_ACCOUNT_SWITCHER=1، ويقتصر على حسابات العرض
 # المذكورة في DEMO_SWITCH_USERNAMES (لا يظهر ولا يعمل لأي حساب آخر). مغلق افتراضياً.
+# نص شريط الإرشاد أعلى شاشة التطبيقات (مكان واحد للتعديل؛ يمكن تغييره من متغير البيئة APPS_NOTICE_TEXT، ويُخفى إن كان فارغاً)
+APPS_NOTICE_TEXT = os.environ.get("APPS_NOTICE_TEXT", "اختر التطبيق الذي تريد العمل عليه. لكل تطبيق قوائمه الخاصة داخله.")
 DEMO_ACCOUNT_SWITCHER = os.environ.get("DEMO_ACCOUNT_SWITCHER", "").lower() in ("1", "true", "yes")
 # القيمة الافتراضية "*" = كل المستخدمين (قرار أحمد)، وتبقى مقيّدة بالمعاينة فقط عبر DEMO_ACCOUNT_SWITCHER.
 DEMO_SWITCH_USERNAMES = tuple(

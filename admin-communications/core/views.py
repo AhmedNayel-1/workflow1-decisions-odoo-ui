@@ -61,7 +61,8 @@ def apps_home(request):
         "external": False,
         "url": "/archive/",
     })
-    return render(request, "apps/home.html", {"apps": apps_list})
+    from django.conf import settings as _st
+    return render(request, "apps/home.html", {"apps": apps_list, "apps_notice": getattr(_st, "APPS_NOTICE_TEXT", "")})
 
 
 @never_cache

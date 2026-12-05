@@ -419,3 +419,7 @@
 .emp-more[open] summary::before{transform:rotate(90deg)}
 .emp-more .emp-list{margin-top:6px}
 @media(max-width:600px){.emp-c{grid-template-columns:1fr}.emp-ds{grid-column:1;grid-row:auto;flex-direction:row;flex-wrap:wrap;gap:4px 12px;text-align:start}}
+
+/* شريط إرشاد أعلى شاشة التطبيقات */
+.ox-apps-notice{max-width:1060px;margin:24px auto 0;padding:14px 20px;text-align:center;font-size:14px;color:var(--info,#0a87a5);background:var(--info-soft,#e1f4f9);border-inline-start:4px solid var(--info,#0a87a5);border-radius:10px}
+@media(max-width:1100px){.ox-apps-notice{margin-inline:16px}}
