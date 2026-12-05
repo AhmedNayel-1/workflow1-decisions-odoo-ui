@@ -122,14 +122,18 @@
     if(cur) cur.classList.remove('dl-sel'); cur=tr; tr.classList.add('dl-sel');
     sum.innerHTML=src.innerHTML; full.innerHTML='<p class="muted">جاري تحميل التفاصيل...</p>';
     var adv=document.querySelector('.us-adv'); if(adv) adv.open=false; pane.hidden=false; split.classList.add('dl-open'); pane.scrollTop=0;
-    fetch('/archive/order/details/'+tr.getAttribute('data-id')+'/',{credentials:'same-origin'}).then(function(r){ if(!r.ok) throw 0; return r.text(); }).then(function(d){
-      if(cur!==tr) return; full.innerHTML=d;
-      // الملخص أعلاه يحمل الرقم والنوع والتواريخ والملاحظات: نخفي تكرارها هنا ونُبقي الباقي (الموظفون المكلفون، الإجراءات، المرفقات، السجل)
-      full.querySelectorAll('.meta-grid').forEach(function(m){ m.remove(); });
-      full.querySelectorAll('.card-header').forEach(function(h){ if(h.textContent.indexOf('تفاصيل القرار الإداري')>-1) h.remove(); });
-      full.querySelectorAll('.preamble-section').forEach(function(sec){ var p=sec.querySelector('p'); if(p) p.remove(); if(!sec.querySelector('button')) sec.remove(); });
-      full.querySelectorAll('script').forEach(function(o){ var n=document.createElement('script'); if(o.src) n.src=o.src; else n.text=o.textContent; o.replaceWith(n); });
-    }).catch(function(){ if(cur===tr) full.innerHTML='<p>حدث خطأ أثناء تحميل البيانات!</p>'; });
+    var box=sum.querySelector('[data-dl-img]'); full.innerHTML='';
+    if(box){ box.innerHTML='<p class="muted">جاري تحميل صورة القرار...</p>';
+      fetch('/archive/order/preview/'+tr.getAttribute('data-id')+'/',{credentials:'same-origin'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){
+        if(cur!==tr) return; box.innerHTML='';
+        if(j.kind==='none'){ box.innerHTML='<p class="muted">لا توجد صورة مرفقة لهذا القرار</p>'; return; }
+        var a=document.createElement('a'); a.href=j.url; a.target='_blank'; a.className='dl-open-file'; a.textContent='فتح الملف';
+        if(j.kind==='image'){ var im=document.createElement('img'); im.src=j.url; im.alt='صورة القرار'; im.className='dl-scan'; box.appendChild(im); box.appendChild(a); }
+        else if(j.kind==='pdf'){ var pg=document.createElement('img'); pg.src=j.page; pg.alt='الصفحة الأولى من القرار'; pg.className='dl-scan';
+          pg.onerror=function(){ var f=document.createElement('iframe'); f.src=j.url; f.className='dl-scan-pdf'; pg.replaceWith(f); };
+          box.appendChild(pg); box.appendChild(a); }
+        else { box.appendChild(a); }
+      }).catch(function(){ if(cur===tr) box.innerHTML='<p class="muted">تعذر تحميل صورة القرار</p>'; }); }
   }
   function closePane(){ pane.hidden=true; split.classList.remove('dl-open'); if(cur) cur.classList.remove('dl-sel'); cur=null; }
   document.addEventListener('click',function(e){

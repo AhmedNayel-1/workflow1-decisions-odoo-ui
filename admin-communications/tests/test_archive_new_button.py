@@ -157,7 +157,7 @@ class ArchiveNewButton(TestCase):
         css = open("static/css/odoo-refined.css", encoding="utf-8").read()
         self.assertIn("font-synthesis:none", css)
         self.assertIn("tajawal-latin-400-normal.woff2", css)
-        self.assertIn("v=10", self.page("/archive/search/?scope=decisions&q=1"))
+        self.assertIn("v=11", self.page("/archive/search/?scope=decisions&q=1"))
 
     def test_decisions_header_order_matches_old_table(self):
         import re
@@ -180,15 +180,20 @@ class ArchiveNewButton(TestCase):
         self.assertNotIn("orderDetailsModal", h)
         self.assertIn('class="dl-emp">موظف 0 (تجريبي)</span> <span class="dl-more" dir="ltr">+2</span>', h)
         self.assertIn('<template class="dl-src">', h)    # بطاقات الموظفين والملاحظات كاملة في اللوحة
-        self.assertEqual(h.count('class="emp-c"'), 3)
+        self.assertEqual(h.split('class="dl-emp-t"', 1)[1].split("</table>", 1)[0].count("<tr><td>"), 3)  # جدول المنفذ عليهم
         self.assertIn("…", h.split('class="dl-note"', 1)[1].split("</td>", 1)[0])  # الملاحظة مقصوصة في الصف
         self.assertIn("ملاحظة طويلة " * 20, h.split('class="dl-notes"', 1)[1])      # كاملة في اللوحة
         self.assertIn("dl-arch", h)
         e = c.get("/archive/search/?scope=employees").content.decode()
         self.assertIn("dl-arch", e)
 
-    def test_panel_removes_duplicate_fields_from_full_details(self):
+    def test_panel_is_summary_with_table_and_scan(self):
+        from docmanag.models import OrdersPost
         h = open("templates/core/unified_search.html", encoding="utf-8").read()
-        self.assertIn(".meta-grid", h)
-        self.assertIn("preamble-section", h)
-        self.assertIn("تفاصيل القرار الإداري", h)
+        self.assertIn("/archive/order/preview/", h)
+        self.assertNotIn("/archive/order/details/", h)
+        o = OrdersPost.objects.create(order_code=777004)
+        c = Client(HTTP_HOST="localhost")
+        c.force_login(User.objects.get(username="adm"))
+        r = c.get("/archive/order/preview/%d/" % o.id)
+        self.assertEqual(r.json()["kind"], "none")

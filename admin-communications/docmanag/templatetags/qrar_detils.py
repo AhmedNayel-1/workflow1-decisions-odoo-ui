@@ -175,3 +175,17 @@ def get_qrar_emps_short(id):
     name = (rows[0][0] or "").strip() or str(rows[0][1] or "")
     more = ' <span class="dl-more" dir="ltr">+%d</span>' % (len(rows) - 1) if len(rows) > 1 else ""
     return mark_safe('<span class="dl-emp">%s</span>%s' % (escape(name), more))
+
+
+@register.simple_tag
+def get_qrar_table(id):
+    """المنفذ عليهم القرار كجدول صغير: الاسم، الرقم، الوظيفة، الدرجة، المؤقت."""
+    from django.utils.html import escape
+    rows = list(OrderDetails.objects.filter(id=id).order_by("idorder_details"))
+    if not rows:
+        return mark_safe('<span class="muted">—</span>')
+    body = "".join(
+        "<tr><td>%s</td><td class=\"num\">%s</td><td>%s</td><td class=\"num\">%s</td><td class=\"num\">%s</td></tr>"
+        % (escape((i.emp_name or "").strip() or "—"), escape(i.emptid or "—"), escape((i.job_name or "").strip() or "—"),
+           _d(i.last_drga) or "—", _d(i.date1) or "—") for i in rows)
+    return mark_safe('<table class="dl-emp-t"><thead><tr><th>الاسم</th><th>الرقم</th><th>الوظيفة</th><th>الدرجة</th><th>المؤقت</th></tr></thead><tbody>%s</tbody></table>' % body)

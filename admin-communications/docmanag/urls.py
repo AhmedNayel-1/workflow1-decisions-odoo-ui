@@ -5,7 +5,7 @@ from core import unified_search as _us
 from django.conf.urls.static import static
 from django.conf import settings
 app_name= 'docmanag'
-from .files import archive_file
+from .files import archive_file, archive_file_page, order_preview
 urlpatterns = [                                              
     
     path('test', home, name='test'),
@@ -55,6 +55,8 @@ urlpatterns = [
 
 
     path('file/<int:pk>/', archive_file, name='archive_file'),
+    path('file/<int:pk>/page/', archive_file_page, name='archive_file_page'),
+    path('order/preview/<int:order_id>/', order_preview, name='order_preview'),
     path('date_calc/', date_calc, name='date_calc')
     
 ]
