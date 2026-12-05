@@ -551,3 +551,4 @@ html[data-ox-font="almarai"]{--ox-font:"OxAlmarai",Arial,sans-serif}
 .dl-open-file{display:inline-block;margin-top:6px;font-size:12.5px;color:#714B67}
 #dl-full{display:none}
 mark,.hl,[data-search-highlight] mark{font-weight:inherit!important}
+mark.search-match,.search-match{font-weight:inherit!important}
