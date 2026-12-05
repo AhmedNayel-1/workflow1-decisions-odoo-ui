@@ -84,9 +84,7 @@
   .of-box ul{list-style:none;margin:0;padding:0;height:230px;overflow-y:auto}
   .of-box li{padding:6px 12px;font-size:13px;cursor:pointer;border-bottom:1px solid #f1f4f8}
   .of-box li:hover{background:#f6f8fc}
-  .of-box li.on,.of-box li.cur{background:#0a74e6;color:#fff}
-  .of-box li.cur:not(.on){background:#cfe4fb;color:#111}
-  .of-box li.on.cur{background:#0a74e6;color:#fff}
+  .of-box li.on{background:var(--ox-brand-soft,#f3ecf1);font-weight:600}
   .of-box li.none{color:#8b95a5;cursor:default;text-align:center;padding:20px}
   .of-btns{display:flex;flex-direction:column;gap:8px;justify-content:center;align-items:center}
   .of-btns button{width:42px;height:34px;border:1px solid var(--ox-line,#dfe3ea);border-radius:8px;background:#fff;cursor:pointer;font-size:14px}
@@ -103,7 +101,7 @@
 </style>
 <script>window.LITE_PDFJS={lib:"{% static 'vendor/pdfjs/pdf.min.js' %}",worker:"{% static 'vendor/pdfjs/pdf.worker.min.js' %}"};</script>
 <script src="{% static 'js/lite-thumbs.js' %}?v=1"></script>
-<script src="{% static 'js/emp-picker.js' %}?v=2"></script>
+<script src="{% static 'js/emp-picker.js' %}?v=1"></script>
 <script>
 (function(){
   function init(){

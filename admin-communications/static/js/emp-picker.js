@@ -67,26 +67,6 @@
     }
     A.querySelector('input').addEventListener('input', function () { clearTimeout(timer); var v = this.value.trim(); timer = setTimeout(function () { state.q = v; load(true); }, 250); });
     S.querySelector('input').addEventListener('input', drawS);
-    // لوحة المفاتيح: أسهم أعلى/أسفل تنقل التحديد في القائمة، Enter ينقل المحدد (أو السطر الحالي)
-    function kb(box, key, ul) {
-      box.querySelector('input').addEventListener('keydown', function (e) {
-        if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Enter') return;
-        var items = [].slice.call(ul.querySelectorAll('li[data-v]')); if (!items.length) return;
-        var cur = ul.querySelector('li.cur'), i = items.indexOf(cur);
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          var ids = items.filter(function (x) { return hi[key][x.dataset.v]; }).map(function (x) { return x.dataset.v; });
-          if (!ids.length && cur) ids = [cur.dataset.v];
-          if (ids.length) move(ids, key === 'A');
-          return;
-        }
-        e.preventDefault();
-        i = e.key === 'ArrowDown' ? Math.min(items.length - 1, i + 1) : Math.max(0, i < 0 ? 0 : i - 1);
-        if (cur) cur.classList.remove('cur');
-        items[i].classList.add('cur'); items[i].scrollIntoView({ block: 'nearest' });
-      });
-    }
-    kb(A, 'A', aUl); kb(S, 'S', sUl);
     btn.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return; var a = b.dataset.a;
       if (a === 'all') move(shownA().map(function (r) { return String(r.id); }), true);
