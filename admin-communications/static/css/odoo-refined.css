@@ -552,3 +552,4 @@ html[data-ox-font="almarai"]{--ox-font:"OxAlmarai",Arial,sans-serif}
 #dl-full{display:none}
 mark,.hl,[data-search-highlight] mark{font-weight:inherit!important}
 mark.search-match,.search-match{font-weight:inherit!important}
+.dl-arch .tbl tbody td b,.dl-arch .tbl tbody td b mark{font-weight:400!important}

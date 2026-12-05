@@ -157,7 +157,7 @@ class ArchiveNewButton(TestCase):
         css = open("static/css/odoo-refined.css", encoding="utf-8").read()
         self.assertIn("font-synthesis:none", css)
         self.assertIn("tajawal-latin-400-normal.woff2", css)
-        self.assertIn("v=13", self.page("/archive/search/?scope=decisions&q=1"))
+        self.assertIn("v=14", self.page("/archive/search/?scope=decisions&q=1"))
 
     def test_decisions_header_order_matches_old_table(self):
         import re
