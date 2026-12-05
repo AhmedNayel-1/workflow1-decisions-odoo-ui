@@ -21,7 +21,7 @@
         <thead><tr><th>رقم القرار</th><th>نوع القرار</th><th>تاريخ القرار</th><th>اعتبارا من</th><th>ملاحظات القرار</th><th>المنفذ عليهم القرار</th><th class="c-flag">ترقيات</th><th class="c-flag">تقارير</th><th class="c-flag">علاوات</th><th class="c-flag">اسقاط فتره</th><th>تفاصيل</th></tr></thead>
         <tbody>
         {% for item in qrarat %}<tr class="dl-row" tabindex="0" data-id="{{ item.id }}">
-          <td>{% include "archive/includes/dl_src.html" %}<b class="num">{{ item.order_code }}/{{ item.order_date|date:"Y" }}</b></td>
+          <td><b class="num">{{ item.order_code }}/{{ item.order_date|date:"Y" }}</b></td>
           <td>{{ item.help_name }}</td>
           <td class="sm num">{{ item.order_date|date:"Y/m/d" }}</td>
           <td class="sm num">{{ item.do_order_from_date|date:"Y/m/d" }}</td>
@@ -35,6 +35,7 @@
         </tbody>
       </table>
     </div>
+    <div class="dl-srcs" hidden>{% for item in qrarat %}{% include "archive/includes/dl_src.html" %}{% endfor %}</div>
   </section></div>
   {% include "archive/includes/dl_pane.html" %}
 </div>

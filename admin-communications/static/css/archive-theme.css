@@ -117,3 +117,28 @@ body.odoo-ui.modal-open{overflow:hidden}
 body .dl-arch .tbl tbody td{height:38px!important;padding:0 10px!important;line-height:1.2}
 body .dl-arch .tbl thead th{height:38px!important;padding:0 10px!important}
 body .dl-arch .tbl .btn.sm{height:24px!important;min-height:0!important}
+
+/* ===== جداول القرارات: تتّسع للبطاقة أولاً، وتتمرّر أفقياً بشرائط واضحة عند الحاجة ===== */
+body .dl-arch{overflow-x:visible!important}
+.arch .tbl-wrap,.dl-arch .tbl-wrap{overflow-x:auto!important;overflow-y:visible;border-radius:6px}
+.arch .dataTables_wrapper,.dl-arch .dataTables_wrapper{overflow-x:auto!important;scrollbar-width:thin;scrollbar-color:#b9c0c6 #f1f3f4}
+.arch .tbl-wrap::-webkit-scrollbar,.dl-arch .tbl-wrap::-webkit-scrollbar,
+.arch .dataTables_wrapper::-webkit-scrollbar,.dl-arch .dataTables_wrapper::-webkit-scrollbar{height:9px}
+.arch .tbl-wrap::-webkit-scrollbar-track,.dl-arch .tbl-wrap::-webkit-scrollbar-track,
+.arch .dataTables_wrapper::-webkit-scrollbar-track,.dl-arch .dataTables_wrapper::-webkit-scrollbar-track{background:#f1f3f4;border-radius:6px}
+.arch .tbl-wrap::-webkit-scrollbar-thumb,.dl-arch .tbl-wrap::-webkit-scrollbar-thumb,
+.arch .dataTables_wrapper::-webkit-scrollbar-thumb,.dl-arch .dataTables_wrapper::-webkit-scrollbar-thumb{background:#b9c0c6;border-radius:6px}
+.arch .tbl-wrap.has-x,.dl-arch .tbl-wrap.has-x{border:1px solid #e6e9ec}
+.tbl-xhint{display:none;align-items:center;gap:6px;font-size:12px;color:#6b7280;padding:6px 2px 0}
+.arch .tbl-wrap.has-x+.tbl-xhint,.dl-arch .tbl-wrap.has-x+.tbl-xhint{display:flex}
+.tbl-xhint .ar{font-size:14px;line-height:1}
+@media (min-width:1100px){
+  .arch .tbl,.dl-arch .tbl{min-width:100%!important;width:100%!important}
+  .arch .tbl thead th,.arch .tbl tbody td,.dl-arch .tbl thead th,.dl-arch .tbl tbody td{padding:0 7px!important}
+  .dl-arch .tbl td.dl-note,.dl-arch .tbl td.dl-emps{max-width:190px!important;white-space:normal!important;line-height:1.35}
+}
+@media (max-width:700px){
+  .arch .tbl-wrap,.dl-arch .tbl-wrap{padding-bottom:66px}
+}
+
+@media (max-width:700px){main.page:has(.tbl-wrap),main.page:has(.arch){padding-bottom:72px!important}}

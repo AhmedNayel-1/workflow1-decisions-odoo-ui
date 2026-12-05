@@ -330,9 +330,12 @@ def my_view(request, id):
     emp_ids = list(old_emp)
     # القائمة تُجلب أثناء الكتابة من api؛ هنا فقط المعيّنون حاليا (حتى لو خارج القطاعين)
     emps_data = list(VSearch.objects.filter(id__in=emp_ids))
+    from docmanag import numbering as _nb
+    _cur_kind, _cur_year = _nb.current()
+    _num_year = instance.numbering_year or (instance.order_date.year if instance.order_date else None) or _cur_year
     pf = {"order_code": instance.order_code if instance.order_code is not None else "", "kind_id": instance.id_help_id,
           "order_date": _fmt_date(instance.order_date), "from_date": _fmt_date(instance.do_order_from_date),
-          "numbering_label": __import__("docmanag.numbering", fromlist=["label"]).label(instance.numbering_year or (instance.order_date.year if instance.order_date else None), instance.numbering_kind or 1),
+          "numbering_label": _nb.label(_num_year, instance.numbering_kind or _cur_kind),
           "conf_id": instance.confidentiality_id,
           "classification": instance.order_kind_id,
           "kind_extra": ((instance.order_kind_id, instance.order_kind.OrderkindName) if instance.order_kind_id and instance.order_kind.OrderkindName not in classification.NAMES else None),

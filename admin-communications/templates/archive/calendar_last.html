@@ -1,6 +1,7 @@
 <!DOCTYPE html>
-<html lang="en" >
+<html lang="ar" >
 {% load crispy_forms_tags %}
+{% load l10n %}
 <head>
   <meta charset="UTF-8">
   <title> خريطه القرارات خلال العام </title>
@@ -16,19 +17,37 @@
   <!-- Theme style -->
   <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-beta.1/dist/css/select2.min.css" rel="stylesheet" />
   <link rel='stylesheet' href='https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.2/css/select2.min.css'>
+  <style>
+  /* صفحة التقويم: عنوان وأدوات مثل بقية صفحات الأرشيف، وأرقام الأيام في يمين الخلية */
+  .cal-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:2px 2px 10px;flex-wrap:wrap;direction:rtl}
+  .cal-head h1{font-size:26px;font-weight:700;color:#1f2937;margin:0 0 4px}
+  .cal-head p{margin:0;color:#6b7280;font-size:13px}
+  .cal-head .cal-new{background:#714B67;color:#fff!important;border-radius:6px;padding:8px 16px;font-size:14px;text-decoration:none!important;white-space:nowrap;display:inline-block}
+  .cal-head .cal-new:hover{background:#5d3d55}
+  #calendarFull{background:#fff;border:1px solid #e6e9ec;border-radius:8px;padding:8px}
+  .fc-rtl .fc-day-number,.fc-day-number{float:none!important;padding:1px 6px}
+  .fc-view-container td>table{width:100%!important}
+  .fc-content-skeleton table{table-layout:fixed!important}
+  .fc-view-container td.fc-day-number{text-align:right!important;padding:1px 6px!important;color:#6b7280}
+  .fc-event{max-width:100%;overflow:hidden}
+  .fc-event-inner{overflow:hidden}
+  .fc-content{overflow:hidden;white-space:nowrap;max-width:100%}
+  .fc-event-title,.fc-title{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+  .fc-header-title h2{font-size:20px}
+  @media(max-width:700px){.cal-head h1{font-size:20px}.fc-header-title h2{font-size:15px}}
+  </style>
 </head>
 <body>
 {% include "archive/includes/topbar_standalone.html" %}
 <!-- partial:index.partial.html -->
-<br>
-<br>
 <div class="container-lg">
-  <!-- <h1>Heading Here</h1>
-  <div class="alert alert-warning">
-    <i class="glyphicon glyphicon-exclamation-sign"></i> From <strong>1st</strong> of <strong>Aprial</strong> As per labour law first 5 paid holiday consider as planning holidays.
-  </div> -->
-  
-  <br>
+  <div class="cal-head">
+    <div class="cal-h-txt">
+      <h1>التقويم</h1>
+      <p>خريطة القرارات على شهور العام، مع نوع كل قرار وتاريخه.</p>
+    </div>
+    <a class="cal-new" href="{% url 'docmanag:order_entry' id=1 %}">+ جديد</a>
+  </div>
   <div id='calendarFull'></div>
 </div>
 
@@ -58,6 +77,9 @@
 <script>
   $('#calendarFull').fullCalendar({
     lang: 'ar',
+    viewRender: function(view, el) {
+      try { if (window.calFix) setTimeout(window.calFix, 0); } catch (e) {}
+    },
     plugins: [ 'bootstrap', 'interaction', 'dayGrid', 'timeGrid' ],
     header: {
         left: 'prev,next today',
@@ -99,7 +121,7 @@
           {% for i in all_orders %}
             {
                 id   : "{{ i.id}}",
-                title: "{{ i.order_code}}/{{ i.order_date|date:" Y" }}-{{ i.id_help.help_name}}",
+                title: "{{ i.id_help.help_name|default:'قرار' }} {% localize off %}{{ i.order_code }}{% endlocalize %}/{{ i.order_date|date:'Y' }}",
                 start: '{{ i.order_date.isoformat }}',
                 end: '{{ i.end_date.isoformat }}',
                 url :"/archive/detils/{{ i.id }}",
@@ -196,6 +218,33 @@
     selectable: true,
     snapDuration: '00:10:00'
 });
+</script>
+<script>
+/* تثبيت عرض التقويم: أرقام لاتينية وأرقام الأيام أعلى يمين كل خلية */
+(function () {
+  function fixDigits(t) {
+    return String(t || '').replace(/[\u0660-\u0669]/g, function (d) { return String.fromCharCode(d.charCodeAt(0) - 0x0660 + 48); });
+  }
+  function tick() {
+    try {
+      var heads = document.querySelectorAll('.fc-center h2, .fc-center span, .fc-title, .fc-time, .fc-day-number');
+      for (var i = 0; i < heads.length; i++) {
+        var t = fixDigits(heads[i].textContent);
+        if (t !== heads[i].textContent) heads[i].textContent = t;
+      }
+      /* أرقام الأيام: تبقى كما هي لكن بعرض كامل ومحاذاة يمين */
+    } catch (e) {}
+  }
+  window.calFix = tick;
+  document.addEventListener('DOMContentLoaded', function () {
+    tick(); setTimeout(tick, 250); setTimeout(tick, 900); setTimeout(tick, 1800);
+    var host = document.getElementById('calendarFull');
+    if (host && window.MutationObserver) {
+      var tm = null;
+      new MutationObserver(function () { clearTimeout(tm); tm = setTimeout(tick, 120); }).observe(host, { childList: true, subtree: true });
+    }
+  });
+})();
 </script>
 <script type="text/javascript">
   function showDiv(select){

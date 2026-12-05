@@ -5,7 +5,7 @@
   if(!split||!pane) return;
   var sum=document.getElementById('dl-sum'), full=document.getElementById('dl-full'), cur=null;
   function openRow(tr){
-    var src=tr.querySelector('template.dl-src'); if(!src) return;
+    var src=document.getElementById('dl-src-'+tr.getAttribute('data-id')); if(!src) return;
     if(cur) cur.classList.remove('dl-sel'); cur=tr; tr.classList.add('dl-sel');
     sum.innerHTML=src.innerHTML; full.innerHTML='';
     pane.hidden=false; split.classList.add('dl-open'); pane.scrollTop=0;
