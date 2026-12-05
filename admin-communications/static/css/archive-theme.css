@@ -108,3 +108,12 @@ body.odoo-ui.modal-open{overflow:hidden}
 .arch input[type=checkbox]{width:18px!important;height:18px!important;min-height:0!important;accent-color:var(--brand)}
 .arch .row.center>*{display:flex;align-items:center;gap:6px}
 
+
+/* جداول صفحات قراراتي بالنمط الجديد: صفوف رفيعة 38px وأزرار صغيرة (هذا الملف يُحمّل بعد بقية الأنماط) */
+.dl-arch .tbl tbody td{height:38px;padding:0 10px}
+.dl-arch .tbl tbody td form{display:inline;margin:0}
+.dl-arch .tbl .btn.sm{height:24px;min-height:0;padding:0 8px;font-size:12px;line-height:1;border-radius:6px}
+.dl-arch .tbl .pill{padding:0 6px;height:20px}
+body .dl-arch .tbl tbody td{height:38px!important;padding:0 10px!important;line-height:1.2}
+body .dl-arch .tbl thead th{height:38px!important;padding:0 10px!important}
+body .dl-arch .tbl .btn.sm{height:24px!important;min-height:0!important}

@@ -1,0 +1,39 @@
+{% load ui_extras %}<aside class="dl-pane" id="dl-pane" aria-label="تفاصيل القرار" hidden><div class="dl-pane-h"><span class="dl-pane-t">تفاصيل القرار</span><button type="button" class="dl-x-btn" data-dl-close aria-label="إغلاق">&times;</button></div><div class="dl-pane-b"><div id="dl-sum"></div><div id="dl-full"></div></div></aside>
+<script>
+(function(){
+  var split=document.querySelector('.dl-split'), pane=document.getElementById('dl-pane');
+  if(!split||!pane) return;
+  var sum=document.getElementById('dl-sum'), full=document.getElementById('dl-full'), cur=null;
+  function openRow(tr){
+    var src=tr.querySelector('template.dl-src'); if(!src) return;
+    if(cur) cur.classList.remove('dl-sel'); cur=tr; tr.classList.add('dl-sel');
+    sum.innerHTML=src.innerHTML; full.innerHTML='';
+    pane.hidden=false; split.classList.add('dl-open'); pane.scrollTop=0;
+    var box=sum.querySelector('[data-dl-img]');
+    if(box){ box.innerHTML='<p class="muted">جاري تحميل صورة القرار...</p>';
+      fetch('/archive/order/preview/'+tr.getAttribute('data-id')+'/',{credentials:'same-origin'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){
+        if(cur!==tr) return; box.innerHTML='';
+        if(j.kind==='none'){ box.innerHTML='<p class="muted">لا توجد صورة مرفقة لهذا القرار</p>'; return; }
+        var a=document.createElement('a'); a.href=j.url; a.target='_blank'; a.className='dl-open-file'; a.textContent='فتح الملف';
+        if(j.kind==='image'){ var im=document.createElement('img'); im.src=j.url; im.alt='صورة القرار'; im.className='dl-scan'; box.appendChild(im); box.appendChild(a); }
+        else if(j.kind==='pdf'){ var pg=document.createElement('img'); pg.src=j.page; pg.alt='الصفحة الأولى من القرار'; pg.className='dl-scan';
+          pg.onerror=function(){ var f=document.createElement('iframe'); f.src=j.url; f.className='dl-scan-pdf'; pg.replaceWith(f); };
+          box.appendChild(pg); box.appendChild(a); }
+        else { box.appendChild(a); }
+      }).catch(function(){ if(cur===tr) box.innerHTML='<p class="muted">تعذر تحميل صورة القرار</p>'; }); }
+  }
+  function closePane(){ pane.hidden=true; split.classList.remove('dl-open'); if(cur) cur.classList.remove('dl-sel'); cur=null; }
+  document.addEventListener('click',function(e){
+    if(e.target.closest('[data-dl-close]')){ closePane(); return; }
+    var open=e.target.closest('[data-dl-open]');
+    var tr=e.target.closest('tr.dl-row');
+    if(open){ e.preventDefault(); if(tr) openRow(tr); return; }
+    if(!tr||e.target.closest('a,button,input,select,form,summary')) return;
+    openRow(tr);
+  });
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape') closePane();
+    else if(e.key==='Enter'&&e.target.matches&&e.target.matches('tr.dl-row')) openRow(e.target);
+  });
+})();
+</script>

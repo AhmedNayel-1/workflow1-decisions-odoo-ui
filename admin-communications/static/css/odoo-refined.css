@@ -60,6 +60,15 @@
   }
 }
 
+/* أدوات جداول صفحات قراراتي (نسخ/CSV/Excel/بحث/عرض) بنفس شكل أزرار التولبار الجديد */
+.dl-arch .dt-buttons{display:inline-flex;gap:6px;flex-wrap:wrap}
+.dl-arch .dt-buttons .dt-button{height:28px;min-height:0;padding:0 10px;font-size:12.5px;font-weight:500;color:#333;background:#fff;border:1px solid #d2d9d9;border-radius:6px;box-shadow:none;cursor:pointer}
+.dl-arch .dt-buttons .dt-button:hover{background:#f0f7f7;border-color:#714b67;color:#714b67}
+.dl-arch .dataTables_filter input{height:28px;min-height:0;font-size:13px;border:1px solid #d2d9d9;border-radius:6px;padding:0 10px;background:#fff}
+.dl-arch .dataTables_length select{height:28px;min-height:0;font-size:13px;border:1px solid #d2d9d9;border-radius:6px;background:#fff}
+.dl-arch .dataTables_info,.dl-arch .dataTables_filter,.dl-arch .dataTables_length{font-size:12.5px;color:#666}
+.dl-arch .paginate_button.current{background:#714b67!important;border-color:#714b67!important;color:#fff!important}
+
 /* شريط تصنيف القرارات حسب النوع (صفحة قرارات الموظف + كل قراراتي/لم تُستلم/المستلمة) */
 .dl-kinds{display:flex;flex-wrap:nowrap;align-items:flex-end;gap:0;padding:0 14px;background:var(--panel-2);border-bottom:1px solid var(--line);overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none}
 .dl-kinds::-webkit-scrollbar{display:none;height:0}

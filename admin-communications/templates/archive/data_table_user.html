@@ -13,29 +13,30 @@
 {% block content %}
 <div data-no-pg class="arch" dir="rtl">
   <div class="page-h od-list-heading"><div><h2>كل قراراتي</h2><p>كل القرارات الخاصة بك، مع الاستلام والتفاصيل.</p></div></div>
-  <section class="panel od-list-view">
+  <div class="dl-split"><div class="dl-list"><section class="panel od-list-view dl-arch">
     <div class="toolbar od-list-toolbar"><b>{{ qrarat|length }} قرار</b><span class="muted">{{ request.user.username }}</span><span class="spacer"></span></div>
     {% include "archive/includes/kind_tabs.html" %}
     <div class="tbl-wrap">
       <table id="table_id" class="tbl">
         <thead><tr><th>رقم القرار</th><th>نوع القرار</th><th>تاريخ القرار</th><th>اعتبارا من</th><th>ملاحظات القرار</th><th>المنفذ عليهم القرار</th><th class="c-flag">ترقيات</th><th class="c-flag">تقارير</th><th class="c-flag">علاوات</th><th class="c-flag">اسقاط فتره</th><th>استلام</th><th>تفاصيل</th></tr></thead>
         <tbody>
-        {% for item in qrarat %}<tr>
-          <td><b class="num">{{ item.order_code }}/{{ item.order_date|date:"Y" }}</b></td>
+        {% for item in qrarat %}<tr class="dl-row" tabindex="0" data-id="{{ item.id }}">
+          <td>{% include "archive/includes/dl_src.html" %}<b class="num">{{ item.order_code }}/{{ item.order_date|date:"Y" }}</b></td>
           <td>{{ item.help_name }}</td>
-          <td class="sm">{{ item.order_date|date:"Y/m/d" }}</td>
-          <td class="sm">{{ item.do_order_from_date|date:"Y/m/d" }}</td>
-          <td>{{ item.order_note_1 }}</td>
-          <td>{% get_qrar_detils item.id %}</td>
+          <td class="sm num">{{ item.order_date|date:"Y/m/d" }}</td>
+          <td class="sm num">{{ item.do_order_from_date|date:"Y/m/d" }}</td>
+          <td class="dl-note">{{ item.order_note_1 }}</td>
+          <td class="dl-emps">{% get_qrar_emps_short item.id %}</td>
           <td class="c-flag">{% if item.efect_tarkea == 1 %}<span class="pill ok nodot">{% icon 'check' 'sm' %}</span>{% else %}<span class="muted">—</span>{% endif %}</td><td class="c-flag">{% if item.efect_tqarer == 1 %}<span class="pill ok nodot">{% icon 'check' 'sm' %}</span>{% else %}<span class="muted">—</span>{% endif %}</td><td class="c-flag">{% if item.efect_alwat == 1 %}<span class="pill ok nodot">{% icon 'check' 'sm' %}</span>{% else %}<span class="muted">—</span>{% endif %}</td><td class="c-flag">{% if item.eskat_moda == 1 %}<span class="pill ok nodot">{% icon 'check' 'sm' %}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
           {% if item.done == 1 %}<td class="c-flag"><span class="pill ok nodot">{% icon 'check' 'sm' %} تم</span></td>{% else %}<td><form method="post" action="{% url 'docmanag:done' item.id %}" style="display:inline" onsubmit="return confirm('تأكيد استلام القرار؟')">{% csrf_token %}<button type="submit" class="btn sm primary">استلم</button></form></td>{% endif %}
-          <td class="no-print"><a href="{% url 'docmanag:order_details' item.id %}" class="btn sm" target="_blank">{% icon 'eye' 'sm' %} تفاصيل</a></td>
+          <td class="no-print"><button type="button" class="btn sm" data-dl-open>{% icon 'eye' 'sm' %} تفاصيل</button></td>
           
         </tr>{% endfor %}
         </tbody>
       </table>
     </div>
-  </section>
+  </section></div>
+  {% include "archive/includes/dl_pane.html" %}
 </div>
 {% endblock content %}
 

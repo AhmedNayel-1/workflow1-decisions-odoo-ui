@@ -244,6 +244,30 @@ class ArchiveNewButton(TestCase):
         self.assertIn("880002", h3)
         self.assertNotIn("880001", h3)
 
+    def test_my_decisions_pages_use_new_style_and_side_panel(self):
+        """الصفحات الثلاث: نمط الجدول الجديد + لوحة التفاصيل الجانبية + بقاء الأعمدة والأزرار."""
+        from docmanag.models import Alldataforuser
+        import datetime
+        u = User.objects.get(username="adm")
+        Alldataforuser.objects.create(id=990011, user_re_id=u.id, order_code=881001, order_date=datetime.datetime(2026, 2, 2),
+                                      help_name="نوع ج (تجريبي)", id_help=911, done=1)
+        Alldataforuser.objects.create(id=990012, user_re_id=u.id, order_code=881002, order_date=datetime.datetime(2026, 2, 3),
+                                      help_name="نوع د (تجريبي)", id_help=912, done=None)
+        c = Client(HTTP_HOST="localhost")
+        c.force_login(u)
+        for url in ("/archive/all_orders_user", "/archive/qrarnotdone", "/archive/qrardone"):
+            h = c.get(url).content.decode()
+            self.assertIn('id="dl-pane"', h, url)                  # لوحة التفاصيل نفسها
+            self.assertIn('class="dl-src"', h, url)                # ملخص الصف داخل اللوحة
+            self.assertIn("data-dl-open", h, url)                  # زر تفاصيل يفتح اللوحة
+            self.assertIn("dl-arch", h, url)                       # نمط الجدول الجديد
+            self.assertIn("/archive/order/preview/", h, url)       # صورة القرار عبر نفس نقطة البحث
+            self.assertIn("صفحة التفاصيل", h, url)                  # رابط الصفحة الكاملة داخل اللوحة
+        # الأعمدة لم تتغير
+        h = c.get("/archive/all_orders_user").content.decode()
+        heads = h.split("<thead>", 1)[1].split("</thead>", 1)[0].count("<th")
+        self.assertEqual(heads, 12)
+
     def test_search_inputs_disable_browser_autofill(self):
         c = Client(HTTP_HOST="localhost")
         c.force_login(User.objects.get(username="adm"))
