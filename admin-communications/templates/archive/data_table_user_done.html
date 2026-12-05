@@ -29,7 +29,7 @@
           <td class="dl-emps">{% get_qrar_emps_short item.id %}</td>
           <td class="c-flag">{% if item.efect_tarkea == 1 %}<span class="pill ok nodot">{% icon 'check' 'sm' %}</span>{% else %}<span class="muted">—</span>{% endif %}</td><td class="c-flag">{% if item.efect_tqarer == 1 %}<span class="pill ok nodot">{% icon 'check' 'sm' %}</span>{% else %}<span class="muted">—</span>{% endif %}</td><td class="c-flag">{% if item.efect_alwat == 1 %}<span class="pill ok nodot">{% icon 'check' 'sm' %}</span>{% else %}<span class="muted">—</span>{% endif %}</td><td class="c-flag">{% if item.eskat_moda == 1 %}<span class="pill ok nodot">{% icon 'check' 'sm' %}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
           
-          <td class="no-print"><button type="button" class="btn sm" data-dl-open>{% icon 'eye' 'sm' %} تفاصيل</button></td>
+          <td class="no-print dl-pin"><button type="button" class="btn sm" data-dl-open>{% icon 'eye' 'sm' %} تفاصيل</button></td>
           
         </tr>{% endfor %}
         </tbody>

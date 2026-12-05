@@ -16,7 +16,7 @@
   <div class="dl-split"><div class="dl-list"><section class="panel od-list-view dl-arch">
     <div class="tbl-wrap">
       <table id="table_id" class="tbl">
-        <thead><tr><th>رقم القرار</th><th>نوع القرار</th><th>تصنيف القرار</th><th>تاريخ القرار</th><th>اعتبارا من</th><th>ملاحظات القرار</th><th class="c-flag">ترقيات</th><th class="c-flag">تقارير</th><th class="c-flag">علاوات</th><th class="c-flag">اسقاط فترة</th><th>إجراءات</th></tr></thead>
+        <thead><tr><th>رقم القرار</th><th>نوع القرار</th><th>تصنيف القرار</th><th>تاريخ القرار</th><th>اعتبارا من</th><th>ملاحظات القرار</th><th class="c-flag">ترقيات</th><th class="c-flag">تقارير</th><th class="c-flag">علاوات</th><th class="c-flag">اسقاط فترة</th><th class="dl-pin">إجراءات</th></tr></thead>
         <tbody>
         {% for item in all_orders %}<tr class="dl-row" tabindex="0" data-id="{{ item.id }}">
           <td><b class="num">{{ item.order_code }}/{{ item|numbering_label }}</b>{% if item.confidentiality.rank > 1 or item.confidentiality.overrides_hierarchy %} <span title="{{ item.confidentiality.name }}"><small class="muted">· {{ item.confidentiality.name }}</small></span>{% endif %}</td>
@@ -26,7 +26,7 @@
           <td class="sm">{{ item.do_order_from_date|date:"Y/m/d" }}</td>
           <td>{{ item.order_note_1 }}</td>
           <td class="c-flag">{% if item.efect_tarkea == 1 %}<span class="pill ok nodot">{% icon 'check' 'sm' %}</span>{% else %}<span class="muted">—</span>{% endif %}</td><td class="c-flag">{% if item.efect_tqarer == 1 %}<span class="pill ok nodot">{% icon 'check' 'sm' %}</span>{% else %}<span class="muted">—</span>{% endif %}</td><td class="c-flag">{% if item.efect_alwat == 1 %}<span class="pill ok nodot">{% icon 'check' 'sm' %}</span>{% else %}<span class="muted">—</span>{% endif %}</td><td class="c-flag">{% if item.eskat_moda == 1 %}<span class="pill ok nodot">{% icon 'check' 'sm' %}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
-          <td class="c-act"><div class="row-act">
+          <td class="c-act dl-pin"><div class="row-act">
             <a href="{% url 'docmanag:get_qrar_detils' item.id %}" class="btn sm ok" target="_blank">{% icon 'eye' 'sm' %} تفاصيل</a>
             {% if can_edit_all or item.id in my_order_ids %}<a href="{% url 'docmanag:edit' item.id %}" class="btn sm" target="_blank">{% icon 'edit' 'sm' %} تعديل</a>{% endif %}
             {% if can_edit_all or item.id in my_order_ids %}<form method="post" action="{% url 'docmanag:delet' item.id %}" onsubmit="return confirm('هل تريد حذف القرار؟')">{% csrf_token %}<button type="submit" class="btn sm line-bad">{% icon 'trash' 'sm' %} حذف</button></form>{% endif %}

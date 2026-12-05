@@ -53,9 +53,49 @@
       }
     }
   }
+  /* pin the action columns to the start edge so they never vanish when the panel opens */
+  function unpin() {
+    var cells = document.querySelectorAll('.dl-pinned');
+    for (var i = 0; i < cells.length; i++) {
+      cells[i].classList.remove('dl-pinned');
+      cells[i].style.left = '';
+    }
+  }
+  function pin() {
+    if (window.innerWidth <= 1000) { unpin(); return; }
+    var tbls = document.querySelectorAll('.tbl-wrap table');
+    for (var t = 0; t < tbls.length; t++) {
+      var tbl = tbls[t];
+      var head = tbl.tHead && tbl.tHead.rows[0];
+      if (!head) continue;
+      var idx = [];
+      for (var c = 0; c < head.cells.length; c++) {
+        if (head.cells[c].className.indexOf('dl-pin') !== -1) idx.push(c);
+      }
+      if (!idx.length) continue;
+      var off = 0;
+      for (var i = idx.length - 1; i >= 0; i--) {
+        var ci = idx[i];
+        var cell = head.cells[ci];
+        if (!cell) continue;
+        var w = cell.getBoundingClientRect().width;
+        cell.classList.add('dl-pinned');
+        cell.style.left = off + 'px';
+        var body = tbl.tBodies[0];
+        if (body) {
+          for (var r = 0; r < body.rows.length; r++) {
+            var tc = body.rows[r].cells[ci];
+            if (tc) { tc.classList.add('dl-pinned'); tc.style.left = off + 'px'; }
+          }
+        }
+        off += w;
+      }
+    }
+  }
   function all() {
     var ws = document.querySelectorAll('.arch .tbl-wrap, .dl-arch .tbl-wrap');
     for (var i = 0; i < ws.length; i++) { group(ws[i]); upd(ws[i]); }
+    pin();
   }
   var t = null;
   function later() { clearTimeout(t); t = setTimeout(all, 120); }
@@ -64,4 +104,5 @@
   window.addEventListener('resize', later);
   setTimeout(all, 400);
   setTimeout(all, 1200);
+  document.addEventListener('click', function () { setTimeout(pin, 60); }, true);
 })();

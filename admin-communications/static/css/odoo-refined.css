@@ -619,3 +619,19 @@ mark.search-match,.search-match{font-weight:inherit!important}
 .dl-arch .tbl tbody tr.dl-row:hover td{background:#faf8fa}
 .dl-arch .tbl tbody tr.dl-row.dl-sel td,.dl-arch .tbl tbody tr.dl-row.dl-sel:hover td{background:#d9edeb}
 .dl-arch .tbl tbody tr.dl-row:focus-visible{outline:2px solid #714B67;outline-offset:-2px}
+
+.dl-arch .tbl th.dl-pinned,.dl-arch .tbl td.dl-pinned{position:sticky;z-index:3;background:#fff}
+.dl-arch .tbl thead th.dl-pinned{background:#f9f7f9;z-index:4}
+.dl-arch .tbl tbody tr.dl-row:hover td.dl-pinned{background:#faf8fa}
+.dl-arch .tbl tbody tr.dl-row.dl-sel td.dl-pinned{background:#d9edeb}
+.dl-arch .tbl th.dl-pinned{box-shadow:inset -1px 0 0 #e6e9ec}
+.dl-arch .tbl td.dl-pinned{box-shadow:inset -1px 0 0 #eef0f3}
+
+/* على الشاشات المتوسطة: اللوحة تنزل تحت الجدول بدل ما تضغطه، فيفضل الصف كامل وأعمدة الإجراءات ظاهرة */
+@media (max-width:1000px) and (min-width:701px){
+  .dl-split.dl-open{display:block}
+  .dl-open .dl-pane{position:static;flex:none;max-width:none;max-height:none;margin-top:12px}
+}
+@media (max-width:1000px){
+  .dl-arch .tbl th.dl-pinned,.dl-arch .tbl td.dl-pinned{position:static!important;left:auto!important;box-shadow:none!important}
+}
