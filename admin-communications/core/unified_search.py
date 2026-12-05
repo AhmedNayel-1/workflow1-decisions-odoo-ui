@@ -321,7 +321,7 @@ def unified_search(request):
     ctx["is_archive_admin"] = bool(request.user.is_staff or request.user.is_superuser
                                    or getattr(request.user, "is_system_admin", False))
     adv_keys = [k for k in FILTER_KEYS if p[k]]
-    ctx["adv_open"] = bool(adv_keys) or arch_mode == "decisions"
+    ctx["adv_open"] = bool(adv_keys) or (arch_mode == "decisions" and not p["q"])
     ctx["adv_count"] = len(adv_keys)
     ctx["export_qs"] = urlencode({k: v for k, v in p.items() if v})
 

@@ -19,14 +19,14 @@
   .arch-chip-list{display:flex;gap:4px;flex-wrap:wrap}
   @media print{.us-form,.us-actions,.page-h .btn{display:none!important}}
 </style>
-{% if emp_decisions %}<div class="page-h"><div><h2>قرارات الموظف: {{ emp_decisions }}</h2>{% if not emp_auto %}<p><a href="/archive/search/?scope=employees">&larr; بحث عن موظف آخر</a></p>{% endif %}</div></div>
-{% elif arch_mode == "employees" %}<div class="page-h"><div><h2>قرارات الموظفين</h2><p>ابحث عن الموظف باسمه أو رقمه، ثم افتح قراراته.</p></div></div>
-{% elif arch_mode %}<div class="page-h"><div><h2>بحث في القرارات</h2><p>ابحث برقم القرار أو الملاحظات، أو استخدم المرشحات (النوع، السنة، التاريخ...).</p></div></div>
+{% if emp_decisions %}<div class="page-h dl-h"><div><h2>قرارات الموظف: {{ emp_decisions }}</h2>{% if not emp_auto %}<p><a href="/archive/search/?scope=employees">&larr; بحث عن موظف آخر</a></p>{% endif %}</div></div>
+{% elif arch_mode == "employees" %}<div class="page-h dl-h"><div><h2>قرارات الموظفين</h2><p>ابحث عن الموظف باسمه أو رقمه، ثم افتح قراراته.</p></div></div>
+{% elif arch_mode %}<div class="page-h dl-h"><div><h2>بحث في القرارات</h2><p>ابحث برقم القرار أو الملاحظات، أو استخدم المرشحات (النوع، السنة، التاريخ...).</p></div></div>
 {% else %}<div class="page-h"><div><h2>البحث</h2><p>اكتب كلمة واحدة، أو اختر نوع السجلات ثم أضف مرشحات عند الحاجة.</p></div></div>{% endif %}
 
 {% if not emp_decisions or emp_auto %}<form method="get" class="panel mb us-form{% if arch_mode %} dl-bar{% endif %}" id="us-form"><div class="panel-b col" style="gap:14px">
   <input type="hidden" name="scope" value="{{ arch_mode|default:scope }}">
-  <div class="us-box"><div class="search-in grow">{% icon 'search' %}<input class="in" style="min-height:48px;font-size:16px" name="q" value="{% if emp_auto %}{{ emp_q }}{% else %}{{ p.q }}{% endif %}" placeholder="{% if arch_mode == "employees" %}اسم الموظف أو رقمه{% elif arch_mode %}رقم القرار أو كلمة من الملاحظات{% else %}اسم موظف، رقم قرار، رقم معاملة، عنوان مستند، كلمة مفتاحية…{% endif %}" autofocus></div><button class="btn primary lg" type="submit">بحث</button></div>
+  <div class="us-box"><div class="search-in grow">{% if arch_mode %}<button type="submit" class="dl-go" aria-label="بحث">{% icon 'search' %}</button>{% else %}{% icon 'search' %}{% endif %}<input class="in" style="min-height:48px;font-size:16px" name="q" value="{% if emp_auto %}{{ emp_q }}{% else %}{{ p.q }}{% endif %}" placeholder="{% if arch_mode == "employees" %}اسم الموظف أو رقمه{% elif arch_mode %}رقم القرار أو كلمة من الملاحظات{% else %}اسم موظف، رقم قرار، رقم معاملة، عنوان مستند، كلمة مفتاحية…{% endif %}" autofocus></div><button class="btn primary lg dl-btn" type="submit">بحث</button></div>
 {% if scopes %}  <div class="chips" role="tablist" aria-label="نوع السجلات">
     {% for key, label in scopes %}<a class="chip {% if scope == key %}on{% endif %}" role="tab" aria-selected="{% if scope == key %}true{% else %}false{% endif %}" href="{{ chip_urls|get_item:key }}">{{ label }}{% if has_q and counts %}{% with n=counts|get_item:key %}{% if n != None %} <span class="cnt {% if scope == key %}brand{% endif %}">{{ n }}</span>{% endif %}{% endwith %}{% endif %}</a>{% endfor %}
   </div>{% endif %}
