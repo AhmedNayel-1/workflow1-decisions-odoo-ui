@@ -616,6 +616,6 @@ mark.search-match,.search-match{font-weight:inherit!important}
 .dl-bar>.panel-b{overflow:visible!important}
 
 .dl-arch .tbl tbody tr.dl-row{cursor:pointer}
-.dl-arch .tbl tbody tr.dl-row:hover td{background:#f7f3f6}
+.dl-arch .tbl tbody tr.dl-row:hover td{background:#faf8fa}
 .dl-arch .tbl tbody tr.dl-row.dl-sel td,.dl-arch .tbl tbody tr.dl-row.dl-sel:hover td{background:#d9edeb}
 .dl-arch .tbl tbody tr.dl-row:focus-visible{outline:2px solid #714B67;outline-offset:-2px}
