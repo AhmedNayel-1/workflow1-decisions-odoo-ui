@@ -21,9 +21,41 @@
       next.remove();
     }
   }
+  /* تجميع أدوات الجدول في سطر واحد وتذييل الترقيم في سطر واحد لتوفير ارتفاع الكارت */
+  function group(w) {
+    if (!w || !w.querySelector) return;
+    var root = w.querySelector('.dataTables_wrapper');
+    if (!root) return;
+    if (!root.querySelector('.tbl-toolbar')) {
+      var btns = root.querySelector('.dt-buttons');
+      var len = root.querySelector('.dataTables_length');
+      var flt = root.querySelector('.dataTables_filter');
+      var tbl = root.querySelector('table');
+      if (btns && len && flt && tbl) {
+        var bar = document.createElement('div'); bar.className = 'tbl-toolbar';
+        var right = document.createElement('div'); right.className = 'tt-right';
+        right.appendChild(btns); right.appendChild(len);
+        var left = document.createElement('div'); left.className = 'tt-left';
+        left.appendChild(flt);
+        bar.appendChild(right); bar.appendChild(left);
+        root.insertBefore(bar, tbl);
+      }
+    }
+    if (!root.querySelector('.tbl-foot')) {
+      var info = root.querySelector('.dataTables_info');
+      var pag = root.querySelector('.dataTables_paginate');
+      if (info && pag) {
+        var foot = document.createElement('div'); foot.className = 'tbl-foot';
+        var fr = document.createElement('div'); fr.className = 'tf-right'; fr.appendChild(info);
+        var fl = document.createElement('div'); fl.className = 'tf-left'; fl.appendChild(pag);
+        foot.appendChild(fr); foot.appendChild(fl);
+        root.appendChild(foot);
+      }
+    }
+  }
   function all() {
     var ws = document.querySelectorAll('.arch .tbl-wrap, .dl-arch .tbl-wrap');
-    for (var i = 0; i < ws.length; i++) upd(ws[i]);
+    for (var i = 0; i < ws.length; i++) { group(ws[i]); upd(ws[i]); }
   }
   var t = null;
   function later() { clearTimeout(t); t = setTimeout(all, 120); }

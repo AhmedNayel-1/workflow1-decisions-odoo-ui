@@ -145,8 +145,14 @@ body .dl-arch{overflow-x:visible!important}
 
 /* ===== كارت الجدول يملا ارتفاع الصفحة على صفحات القوائم ===== */
 @media (min-width:701px){
-  .arch .tbl-wrap,.dl-arch .tbl-wrap{min-height:calc(100vh - 330px);display:flex;flex-direction:column}
+  .arch .tbl-wrap,.dl-arch .tbl-wrap{min-height:calc(100vh - 370px);display:flex;flex-direction:column}
   .arch .tbl-wrap .dataTables_wrapper,.dl-arch .tbl-wrap .dataTables_wrapper{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
   .arch .tbl-wrap .dataTables_info,.arch .tbl-wrap .dataTables_paginate,
   .dl-arch .tbl-wrap .dataTables_info,.dl-arch .tbl-wrap .dataTables_paginate{margin-top:auto}
 }
+
+.tbl-wrap .tbl-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.tbl-wrap .tbl-toolbar .dt-buttons,.tbl-wrap .tbl-toolbar .dataTables_length,.tbl-wrap .tbl-toolbar .dataTables_filter{float:none!important;margin:0!important}
+.tbl-wrap .tbl-toolbar .tt-right,.tbl-wrap .tbl-toolbar .tt-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tbl-wrap .tbl-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:auto;padding-top:6px}
+.tbl-wrap .tbl-foot .dataTables_info,.tbl-wrap .tbl-foot .dataTables_paginate{float:none!important;margin:0!important;padding-top:0}
