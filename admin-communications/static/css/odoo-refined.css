@@ -578,6 +578,7 @@ body,input,select,textarea,button{font-family:var(--ox-font)}
 html[data-ox-font="plex"]{--ox-font:"Plex",Arial,sans-serif}
 html[data-ox-font="cairo"]{--ox-font:"OxCairo",Arial,sans-serif}
 html[data-ox-font="almarai"]{--ox-font:"OxAlmarai",Arial,sans-serif}
+html[data-ox-font="noto"]{--ox-font:"Noto Sans Arabic",Arial,sans-serif}
 
 /* تطبيق / مسح: أزرار عادية على اليمين */
 .dl-bar .us-adv .row{display:flex!important;flex-direction:row!important;justify-content:flex-start;align-items:center;gap:8px;flex-wrap:wrap}

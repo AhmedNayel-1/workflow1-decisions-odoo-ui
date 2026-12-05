@@ -162,3 +162,7 @@ a,button,[role="button"],.dt-button,.paginate_button,select,summary{cursor:point
 a,button,[role="button"],.dt-button,.paginate_button,.btn{transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease}
 a:focus-visible,button:focus-visible,[role="button"]:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,th:focus-visible,tr:focus-visible,[tabindex]:focus-visible,.dt-button:focus-visible,.paginate_button:focus-visible{outline:2px solid #714B67!important;outline-offset:2px;border-radius:6px}
 @media (prefers-reduced-motion: reduce){a,button,[role="button"],.dt-button,.paginate_button,.btn{transition:none!important}}
+
+@media (max-width:700px){
+  .tbl-wrap .btn,.tbl-wrap button,.tbl-wrap a.btn,.dl-pane .btn,.dl-pane button{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center}
+}

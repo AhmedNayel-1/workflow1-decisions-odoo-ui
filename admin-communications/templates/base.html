@@ -15,7 +15,8 @@
   <link rel="stylesheet" href="{% static 'css/odoo-shell.css' %}?v=182">
   <link rel="icon" href="{% static 'favicon.ico' %}">
   <link rel="stylesheet" href="{% static 'css/odoo/index.css' %}?v=23">
-  <link rel="stylesheet" href="{% static 'css/odoo-refined.css' %}?v=22">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="{% static 'css/odoo-refined.css' %}?v=23">
   {% block extra_head %}{% endblock %}
 </head>
 <body{% if request.user.is_authenticated %} class="odoo-ui"{% endif %}>
@@ -33,7 +34,7 @@
           <div class="pop" id="od-me" hidden style="inset-inline-end:0;top:44px;min-width:260px">
             <div class="note xs" style="margin:2px 0 8px"><b>{{ request.user.get_full_name|default:request.user.username }}</b><br>{{ request.user.job_display_title|default:"مستخدم المنظومة" }}</div>
             {% if enable_dev_account_switcher and dev_switch_users %}<form method="post" action="{% url 'accounts:switch_user' %}" style="padding:4px 4px 8px">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><label class="fld"><span class="xs">تبديل الحساب (وضع التطوير)</span><input name="username" class="in sm" list="dsw-list" placeholder="ابحث بالاسم أو اسم الدخول…" autocomplete="off" onchange="this.form.submit()"><datalist id="dsw-list">{% for su in dev_switch_users %}<option value="{{ su.username }}">{{ su.label }}</option>{% endfor %}</datalist></label></form>{% endif %}
-            <div class="ox-fontpick"><label for="ox-font-sel">الخط</label><select id="ox-font-sel" data-ox-font-select><option value="">Tajawal (الافتراضي)</option><option value="plex">IBM Plex Sans Arabic</option><option value="cairo">Cairo</option><option value="almarai">Almarai</option></select></div>
+            <div class="ox-fontpick"><label for="ox-font-sel">الخط</label><select id="ox-font-sel" data-ox-font-select><option value="">Tajawal (الافتراضي)</option><option value="plex">IBM Plex Sans Arabic</option><option value="cairo">Cairo</option><option value="almarai">Almarai</option><option value="noto">Noto Sans Arabic</option></select></div>
             <a href="{% url 'notifications:center' %}">{% icon 'bell' %}مركز الإشعارات</a>
             <button type="button" data-theme-toggle>{% icon 'moon' %}تبديل المظهر</button>
             <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit" style="color:var(--bad)">{% icon 'logout' %}تسجيل الخروج</button></form>
