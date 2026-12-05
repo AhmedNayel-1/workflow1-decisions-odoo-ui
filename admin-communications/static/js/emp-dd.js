@@ -50,4 +50,6 @@
   });
   ul.addEventListener('mousedown', function (e) { var li = e.target.closest('li[data-i]'); if (li) { e.preventDefault(); pick(+li.dataset.i); } });
   document.addEventListener('click', function (e) { if (!host.contains(e.target)) dd.hidden = true; });
+  /* بعد إرسال البحث بالاسم: نفتح القائمة بالنتائج فوراً، لأن جدول الموظفين لم يبق له وجود */
+  if (C.auto && input.value.trim()) { lastQ = input.value.trim(); go(lastQ); }
 })();

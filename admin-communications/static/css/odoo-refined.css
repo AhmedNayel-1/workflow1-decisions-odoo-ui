@@ -34,6 +34,38 @@
   box-shadow: none;
 }
 
+/* على الجوال: قوائم الأرشيف الفرعية داخل لوحة القوائم تظهر داخل اللوحة نفسها بدل أن تُقص */
+@media (max-width: 1180px) {
+  .odoo-ui .ox-menus .ar-dd {
+    display: block;
+  }
+
+  .odoo-ui .ox-menus .ar-dd > summary {
+    width: 100%;
+  }
+
+  .odoo-ui .ox-menus .ar-dd-list {
+    position: static;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .odoo-ui .ox-menus .ar-dd-list a {
+    padding-inline-start: 26px;
+  }
+}
+
+/* القوائم المنسدلة في الشريط العلوي يجب أن تظهر فوق أي محتوى داخل الصفحة
+   (صف البحث .dl-bar عنده z-index:60، ولأن الشريط عنده 60 أيضا كان المحتوى يغطيه) */
+header.top {
+  z-index: 1000;
+}
+
 .odoo-ui .mobile-menu-toggle,
 .odoo-ui .ox-apps-btn,
 .odoo-ui .ox-systray-btn,

@@ -157,7 +157,7 @@ class ArchiveNewButton(TestCase):
         css = open("static/css/odoo-refined.css", encoding="utf-8").read()
         self.assertIn("font-synthesis:none", css)
         self.assertIn("tajawal-latin-400-normal.woff2", css)
-        self.assertIn("v=18", self.page("/archive/search/?scope=decisions&q=1"))
+        self.assertIn("odoo-refined.css?v=19", self.page("/archive/search/?scope=decisions&q=1"))
 
     def test_decisions_header_order_matches_old_table(self):
         import re
@@ -184,8 +184,12 @@ class ArchiveNewButton(TestCase):
         self.assertIn("…", h.split('class="dl-note"', 1)[1].split("</td>", 1)[0])  # الملاحظة مقصوصة في الصف
         self.assertIn("ملاحظة طويلة " * 20, h.split('class="dl-notes"', 1)[1])      # كاملة في اللوحة
         self.assertIn("dl-arch", h)
+        # صفحة قرارات الموظفين: لا جدول موظفين (القائمة المنسدلة فقط)، والجدول للقرارات
         e = c.get("/archive/search/?scope=employees").content.decode()
-        self.assertIn("dl-arch", e)
+        self.assertNotIn('class="tbl"', e)
+        self.assertNotIn("emp-row-tpl", e)
+        self.assertIn("اختر موظفاً لعرض قراراته", e)
+        self.assertIn("emp-dd.js", e)
 
     def test_panel_is_summary_with_table_and_scan(self):
         from docmanag.models import OrdersPost

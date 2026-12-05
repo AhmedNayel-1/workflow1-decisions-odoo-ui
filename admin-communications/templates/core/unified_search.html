@@ -20,7 +20,7 @@
   @media print{.us-form,.us-actions,.page-h .btn{display:none!important}}
 </style>
 {% if emp_decisions %}<div class="page-h dl-h"><div><h2>قرارات الموظف: {{ emp_decisions }}</h2>{% if not emp_auto %}<p><a href="/archive/search/?scope=employees">&larr; بحث عن موظف آخر</a></p>{% endif %}</div></div>
-{% elif arch_mode == "employees" %}<div class="page-h dl-h"><div><h2>قرارات الموظفين</h2><p>ابحث عن الموظف باسمه أو رقمه، ثم افتح قراراته.</p></div></div>
+{% elif arch_mode == "employees" %}<div class="page-h dl-h"><div><h2>قرارات الموظفين</h2><p>ابحث عن الموظف باسمه أو رقمه، واختره من القائمة لعرض قراراته.</p></div></div>
 {% elif arch_mode %}<div class="page-h dl-h"><div><h2>بحث في القرارات</h2><p>ابحث برقم القرار أو الملاحظات، أو استخدم المرشحات (النوع، السنة، التاريخ...).</p></div></div>
 {% else %}<div class="page-h"><div><h2>البحث</h2><p>اكتب كلمة واحدة، أو اختر نوع السجلات ثم أضف مرشحات عند الحاجة.</p></div></div>{% endif %}
 
@@ -69,7 +69,7 @@
     <div class="row" style="margin-top:12px;gap:8px"><button class="btn primary" type="submit">تطبيق</button><a class="btn ghost" href="{{ chip_urls|get_item:scope }}">مسح المرشحات</a></div>
   </details>
   {% endif %}
-</div></form>{% if arch_mode == 'employees' %}<script>window.US_EMPDD={api:'{% url "api:employee_search" %}'};</script><script src="{% static 'js/emp-dd.js' %}?v=2"></script>{% endif %}{% endif %}
+</div></form>{% if arch_mode == 'employees' %}<script>window.US_EMPDD={api:'{% url "api:employee_search" %}',auto:{% if emp_auto %}0{% else %}1{% endif %}};</script><script src="{% static 'js/emp-dd.js' %}?v=3"></script>{% endif %}{% endif %}
 
 {% if scope == 'all' %}
   {% if not has_q %}
@@ -77,6 +77,9 @@
   {% else %}
     {% include "core/_us_all.html" %}
   {% endif %}
+{% elif scope == 'employees' %}
+  {# قرارات الموظفين: لا جدول موظفين هنا. الموظفون يظهرون في قائمة البحث فقط، والجدول للقرارات #}
+  <section class="panel"><div class="panel-b us-hint">{% include "partials/empty.html" with title="اختر موظفاً لعرض قراراته" text="اكتب اسم الموظف أو رقمه في شريط البحث، ثم اختره من القائمة المنسدلة." icon_name="users" %}</div></section>
 {% else %}
   <div class="dl-split"><div class="dl-list"><section class="panel od-list-view search-results-panel dl-card{% if arch_mode %} dl-arch{% endif %}" data-search-results data-search-query="{{ p.q }}">
     <div class="toolbar od-list-toolbar"><b id="us-total">{% if need_query %}ابدأ البحث{% else %}{{ total_count }} نتيجة{% endif %}</b><span class="muted" id="us-qlabel">{% if p.q %}عن «{{ p.q }}»{% endif %}</span><span class="spacer"></span>
