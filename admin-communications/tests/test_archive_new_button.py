@@ -111,3 +111,44 @@ class ArchiveNewButton(TestCase):
         # القديم: قرارات الموظفين تفتح تبويب الموظفين
         self.assertIn("scope=employees", c.get("/archive/empfilter?emp_name=x")["Location"])
         self.assertNotIn("مرشحات متقدمة", e)
+
+    def test_decision_results_have_full_columns_and_permissions(self):
+        from docmanag.models import OrdersPost
+        a = OrdersPost.objects.create(order_code=777001, order_note_1="ملاحظة اختبار", efect_tarkea=1, efect_alwat=0, created_by_id=99999)
+        c = Client(HTTP_HOST="localhost")
+        c.force_login(User.objects.get(username="adm"))
+        h = c.get("/archive/search/?scope=decisions&q=777001").content.decode()
+        for t in ("رقم القرار", "نوع القرار", "اعتبارا من", "المنفذ عليهم", "ملاحظات القرار", "ترقيات", "تقارير", "علاوات", "اسقاط فترة", "إجراءات"):
+            self.assertIn(t, h)
+        self.assertIn('title="ملاحظة اختبار"', h)
+        self.assertEqual(h.count("pill ok nodot"), 1)
+        self.assertIn("/archive/edit/%d" % a.id, h)
+        self.assertIn("/archive/delet/%d" % a.id, h)
+        # موظف عادي: تفاصيل فقط، بلا تعديل أو حذف
+        u = User.objects.create_user(username="plain", password="pw")
+        c2 = Client(HTTP_HOST="localhost")
+        c2.force_login(u)
+        h2 = c2.get("/archive/search/?scope=decisions&q=777001").content.decode()
+        if "777001" in h2:
+            self.assertNotIn("/archive/edit/%d" % a.id, h2)
+            self.assertNotIn("/archive/delet/%d" % a.id, h2)
+
+    def test_employee_search_shows_decisions_directly_for_one_match(self):
+        from docmanag.models import OrdersPost, OrderDetails, VSearch
+        VSearch.objects.create(id=880001, empname="سامي اختبار (تجريبي)")
+        VSearch.objects.create(id=880002, empname="سامي ثاني (تجريبي)")
+        o = OrdersPost.objects.create(order_code=777002, order_note_1="x")
+        OrderDetails.objects.create(id=o, emptid=880001, emp_name="سامي اختبار (تجريبي)", job_name="و")
+        c = Client(HTTP_HOST="localhost")
+        c.force_login(User.objects.get(username="adm"))
+        r = c.get("/archive/search/?scope=employees&q=880001")
+        h = r.content.decode()
+        self.assertTrue(r.context["emp_auto"])
+        self.assertEqual([x.id for x in r.context["rows"]], [o.id])
+        self.assertIn("قرارات الموظف: سامي اختبار", h)
+        self.assertIn('id="us-form"', h)            # نموذج البحث يبقى
+        self.assertIn('value="880001"', h)
+        # أكثر من موظف: قائمة الموظفين أولاً
+        r = c.get("/archive/search/?scope=employees&q=سامي")
+        self.assertFalse(r.context["emp_auto"])
+        self.assertEqual(r.context["scope"], "employees")

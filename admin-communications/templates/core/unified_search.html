@@ -19,14 +19,14 @@
   .arch-chip-list{display:flex;gap:4px;flex-wrap:wrap}
   @media print{.us-form,.us-actions,.page-h .btn{display:none!important}}
 </style>
-{% if emp_decisions %}<div class="page-h"><div><h2>قرارات الموظف: {{ emp_decisions }}</h2><p><a href="/archive/search/?scope=employees">&larr; بحث عن موظف آخر</a></p></div></div>
+{% if emp_decisions %}<div class="page-h"><div><h2>قرارات الموظف: {{ emp_decisions }}</h2>{% if not emp_auto %}<p><a href="/archive/search/?scope=employees">&larr; بحث عن موظف آخر</a></p>{% endif %}</div></div>
 {% elif arch_mode == "employees" %}<div class="page-h"><div><h2>قرارات الموظفين</h2><p>ابحث عن الموظف باسمه أو رقمه، ثم افتح قراراته.</p></div></div>
 {% elif arch_mode %}<div class="page-h"><div><h2>بحث في القرارات</h2><p>ابحث برقم القرار أو الملاحظات، أو استخدم المرشحات (النوع، السنة، التاريخ...).</p></div></div>
 {% else %}<div class="page-h"><div><h2>البحث</h2><p>اكتب كلمة واحدة، أو اختر نوع السجلات ثم أضف مرشحات عند الحاجة.</p></div></div>{% endif %}
 
-{% if not emp_decisions %}<form method="get" class="panel mb us-form" id="us-form"><div class="panel-b col" style="gap:14px">
+{% if not emp_decisions or emp_auto %}<form method="get" class="panel mb us-form" id="us-form"><div class="panel-b col" style="gap:14px">
   <input type="hidden" name="scope" value="{{ arch_mode|default:scope }}">
-  <div class="us-box"><div class="search-in grow">{% icon 'search' %}<input class="in" style="min-height:48px;font-size:16px" name="q" value="{{ p.q }}" placeholder="{% if arch_mode == "employees" %}اسم الموظف أو رقمه{% elif arch_mode %}رقم القرار أو كلمة من الملاحظات{% else %}اسم موظف، رقم قرار، رقم معاملة، عنوان مستند، كلمة مفتاحية…{% endif %}" autofocus></div><button class="btn primary lg" type="submit">بحث</button></div>
+  <div class="us-box"><div class="search-in grow">{% icon 'search' %}<input class="in" style="min-height:48px;font-size:16px" name="q" value="{% if emp_auto %}{{ emp_q }}{% else %}{{ p.q }}{% endif %}" placeholder="{% if arch_mode == "employees" %}اسم الموظف أو رقمه{% elif arch_mode %}رقم القرار أو كلمة من الملاحظات{% else %}اسم موظف، رقم قرار، رقم معاملة، عنوان مستند، كلمة مفتاحية…{% endif %}" autofocus></div><button class="btn primary lg" type="submit">بحث</button></div>
 {% if scopes %}  <div class="chips" role="tablist" aria-label="نوع السجلات">
     {% for key, label in scopes %}<a class="chip {% if scope == key %}on{% endif %}" role="tab" aria-selected="{% if scope == key %}true{% else %}false{% endif %}" href="{{ chip_urls|get_item:key }}">{{ label }}{% if has_q and counts %}{% with n=counts|get_item:key %}{% if n != None %} <span class="cnt {% if scope == key %}brand{% endif %}">{{ n }}</span>{% endif %}{% endwith %}{% endif %}</a>{% endfor %}
   </div>{% endif %}
@@ -96,8 +96,8 @@
         <thead><tr><th>المستند</th><th>النوع</th><th>التاريخ</th><th>السرية</th><th></th></tr></thead><tbody>
         {% for d in rows %}{% include "core/_us_row_document.html" %}{% empty %}<tr><td colspan="5">{% include "partials/empty.html" with title="لا توجد مستندات مطابقة" icon_name="search" %}</td></tr>{% endfor %}
       {% elif scope == 'decisions' %}
-        <thead><tr><th>النوع</th><th>الكود</th><th>تاريخ القرار</th><th>ساري من</th><th>المنفذ عليهم</th><th>ملاحظات</th><th></th></tr></thead><tbody>
-        {% for o in rows %}{% include "core/_us_row_decision.html" %}{% empty %}<tr><td colspan="7">{% include "partials/empty.html" with title="لا توجد قرارات مطابقة" icon_name="gavel" %}</td></tr>{% endfor %}
+        <thead><tr><th>رقم القرار</th><th>نوع القرار</th><th>تاريخ القرار</th><th>اعتبارا من</th><th>المنفذ عليهم</th><th>ملاحظات القرار</th><th class="c-flag">ترقيات</th><th class="c-flag">تقارير</th><th class="c-flag">علاوات</th><th class="c-flag">اسقاط فترة</th><th>إجراءات</th></tr></thead><tbody>
+        {% for o in rows %}{% include "core/_us_row_decision.html" %}{% empty %}<tr><td colspan="11">{% include "partials/empty.html" with title="لا توجد قرارات مطابقة" icon_name="gavel" %}</td></tr>{% endfor %}
       {% else %}
         <thead><tr><th>الاسم</th><th>رقم العامل</th><th>الوظيفة</th><th>المجال / الدرجة</th><th></th></tr></thead><tbody>
         <template id="emp-row-tpl">{% include "core/_us_row_employee.html" with e=emp_tpl %}</template>

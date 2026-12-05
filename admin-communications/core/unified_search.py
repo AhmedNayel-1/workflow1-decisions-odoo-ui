@@ -293,6 +293,17 @@ def unified_search(request):
             from docmanag.models import VSearch
             emp_decisions = (VSearch.objects.filter(id=int(p["emp"])).values_list("empname", flat=True).first()
                              if _digits(p["emp"]) else p["emp"]) or p["emp"]
+    emp_auto = False
+    emp_q = p["q"]
+    if arch and arch_mode == "employees" and not p["emp"] and p["q"]:
+        # موظف واحد مطابق: نعرض قراراته مباشرة بلا نقرة إضافية؛ أكثر من واحد: قائمة الموظفين أولاً
+        found = list(_employees(p)[:2])
+        if len(found) == 1:
+            emp_auto = True
+            p["emp"] = str(found[0].id)
+            p["q"] = ""
+            p["scope"] = "decisions"
+            emp_decisions = found[0].empname or p["emp"]
     scope = p["scope"]
     if request.GET.get("export") in ("csv", "xlsx"):
         return _export(request, p)
@@ -303,6 +314,8 @@ def unified_search(request):
         ctx["base_tpl"] = "archive/layouts/base.html"  # نفس قوالب وتنسيق الأرشيف (قوائم الأعلى)
         ctx["arch_mode"] = arch_mode
         ctx["emp_decisions"] = emp_decisions
+        ctx["emp_auto"] = emp_auto
+        ctx["emp_q"] = emp_q
         ctx["scopes"] = []   # بلا تبويبات: كل صفحة لغرضها
     ctx["chip_urls"] = {k: _chips_url(p, k) for k, _ in SCOPES}
     ctx["is_archive_admin"] = bool(request.user.is_staff or request.user.is_superuser
@@ -342,6 +355,13 @@ def unified_search(request):
         rows = [] if scope == "employees" else list(page_obj.object_list)
         if scope == "subjects":
             _stage(rows)
+        if scope == "decisions" and rows:
+            # نفس صلاحيات سجل القرارات: الإداري يعدّل ويحذف الكل، والمنشئ قراراته فقط
+            from docmanag.views import _is_archive_admin, _can_edit_order, can_create_decision
+            _edit_all = _is_archive_admin(request.user) or _can_edit_order(request.user, OrdersPost(created_by_id=-1))
+            ctx["can_edit_all"] = _edit_all
+            ctx["my_order_ids"] = set() if _edit_all or not can_create_decision(request.user) else {
+                r.id for r in rows if r.created_by_id == request.user.id}
         ctx.update({"rows": rows, "page_obj": page_obj, "paginator": paginated, "total_count": paginated.count})
         ctx["counts"] = {scope: paginated.count}
 
