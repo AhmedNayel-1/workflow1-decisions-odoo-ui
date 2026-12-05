@@ -152,3 +152,9 @@ class ArchiveNewButton(TestCase):
         r = c.get("/archive/search/?scope=employees&q=سامي")
         self.assertFalse(r.context["emp_auto"])
         self.assertEqual(r.context["scope"], "employees")
+
+    def test_digits_use_same_font_weight_rules(self):
+        css = open("static/css/odoo-refined.css", encoding="utf-8").read()
+        self.assertIn("font-synthesis:none", css)
+        self.assertIn("tajawal-latin-400-normal.woff2", css)
+        self.assertIn("v=6", self.page("/archive/search/?scope=decisions&q=1"))

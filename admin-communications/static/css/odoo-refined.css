@@ -423,3 +423,8 @@
 /* شريط إرشاد أعلى شاشة التطبيقات */
 .ox-apps-notice{max-width:1060px;margin:24px auto 0;padding:14px 20px;text-align:center;font-size:14px;color:var(--info,#0a87a5);background:var(--info-soft,#e1f4f9);border-inline-start:4px solid var(--info,#0a87a5);border-radius:10px}
 @media(max-width:1100px){.ox-apps-notice{margin-inline:16px}}
+
+/* أرقام وتواريخ بنفس ثقل النص العربي: الحروف اللاتينية والأرقام (500) تأخذ ملف 400 ونمط الخط نفسه، بلا تشكيل خاص ولا تثخين اصطناعي */
+@font-face{font-family:"OxTajawal";font-style:normal;font-weight:500;font-display:swap;src:url("../fonts/tajawal-latin-400-normal.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122}
+body{font-synthesis:none}
+.num,.mono,.tbl td.num,.tbl td .num{font-variant-numeric:normal;font-feature-settings:normal}
