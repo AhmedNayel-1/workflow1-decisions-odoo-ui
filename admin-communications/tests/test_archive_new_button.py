@@ -157,7 +157,7 @@ class ArchiveNewButton(TestCase):
         css = open("static/css/odoo-refined.css", encoding="utf-8").read()
         self.assertIn("font-synthesis:none", css)
         self.assertIn("tajawal-latin-400-normal.woff2", css)
-        self.assertIn("v=7", self.page("/archive/search/?scope=decisions&q=1"))
+        self.assertIn("v=8", self.page("/archive/search/?scope=decisions&q=1"))
 
     def test_decisions_header_order_matches_old_table(self):
         import re
@@ -186,3 +186,9 @@ class ArchiveNewButton(TestCase):
         self.assertIn("dl-arch", h)
         e = c.get("/archive/search/?scope=employees").content.decode()
         self.assertIn("dl-arch", e)
+
+    def test_panel_removes_duplicate_fields_from_full_details(self):
+        h = open("templates/core/unified_search.html", encoding="utf-8").read()
+        self.assertIn(".meta-grid", h)
+        self.assertIn("preamble-section", h)
+        self.assertIn("تفاصيل القرار الإداري", h)

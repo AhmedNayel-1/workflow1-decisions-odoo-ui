@@ -479,3 +479,7 @@ a.dl-pgb:hover{background:#e6f2f1}
 }
 .dl-open .dl-arch .tbl td.dl-note{max-width:130px}
 .dl-open .dl-arch .tbl td.dl-emps{max-width:150px}
+#dl-full .row>[class*="col-"]{flex:0 0 100%;max-width:100%}
+#dl-full .card{border:0;box-shadow:none;background:transparent}
+#dl-full .card-header{background:transparent;padding:6px 0}
+#dl-full .card-body{padding:0}

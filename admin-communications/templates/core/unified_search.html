@@ -124,6 +124,10 @@
     pane.hidden=false; split.classList.add('dl-open'); pane.scrollTop=0;
     fetch('/archive/order/details/'+tr.getAttribute('data-id')+'/',{credentials:'same-origin'}).then(function(r){ if(!r.ok) throw 0; return r.text(); }).then(function(d){
       if(cur!==tr) return; full.innerHTML=d;
+      // الملخص أعلاه يحمل الرقم والنوع والتواريخ والملاحظات: نخفي تكرارها هنا ونُبقي الباقي (الموظفون المكلفون، الإجراءات، المرفقات، السجل)
+      full.querySelectorAll('.meta-grid').forEach(function(m){ m.remove(); });
+      full.querySelectorAll('.card-header').forEach(function(h){ if(h.textContent.indexOf('تفاصيل القرار الإداري')>-1) h.remove(); });
+      full.querySelectorAll('.preamble-section').forEach(function(sec){ var p=sec.querySelector('p'); if(p) p.remove(); if(!sec.querySelector('button')) sec.remove(); });
       full.querySelectorAll('script').forEach(function(o){ var n=document.createElement('script'); if(o.src) n.src=o.src; else n.text=o.textContent; o.replaceWith(n); });
     }).catch(function(){ if(cur===tr) full.innerHTML='<p>حدث خطأ أثناء تحميل البيانات!</p>'; });
   }
