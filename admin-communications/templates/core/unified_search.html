@@ -121,7 +121,7 @@
     var src=tr.querySelector('template.dl-src'); if(!src) return;
     if(cur) cur.classList.remove('dl-sel'); cur=tr; tr.classList.add('dl-sel');
     sum.innerHTML=src.innerHTML; full.innerHTML='<p class="muted">جاري تحميل التفاصيل...</p>';
-    pane.hidden=false; split.classList.add('dl-open'); pane.scrollTop=0;
+    var adv=document.querySelector('.us-adv'); if(adv) adv.open=false; pane.hidden=false; split.classList.add('dl-open'); pane.scrollTop=0;
     fetch('/archive/order/details/'+tr.getAttribute('data-id')+'/',{credentials:'same-origin'}).then(function(r){ if(!r.ok) throw 0; return r.text(); }).then(function(d){
       if(cur!==tr) return; full.innerHTML=d;
       // الملخص أعلاه يحمل الرقم والنوع والتواريخ والملاحظات: نخفي تكرارها هنا ونُبقي الباقي (الموظفون المكلفون، الإجراءات، المرفقات، السجل)
