@@ -110,3 +110,4 @@ class ArchiveNewButton(TestCase):
         self.assertEqual(r.context["scope"], "decisions")
         # القديم: قرارات الموظفين تفتح تبويب الموظفين
         self.assertIn("scope=employees", c.get("/archive/empfilter?emp_name=x")["Location"])
+        self.assertNotIn("مرشحات متقدمة", e)

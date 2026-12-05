@@ -31,7 +31,7 @@
     {% for key, label in scopes %}<a class="chip {% if scope == key %}on{% endif %}" role="tab" aria-selected="{% if scope == key %}true{% else %}false{% endif %}" href="{{ chip_urls|get_item:key }}">{{ label }}{% if has_q and counts %}{% with n=counts|get_item:key %}{% if n != None %} <span class="cnt {% if scope == key %}brand{% endif %}">{{ n }}</span>{% endif %}{% endwith %}{% endif %}</a>{% endfor %}
   </div>{% endif %}
 
-  {% if scope != 'all' %}
+  {% if scope != 'all' and arch_mode != 'employees' %}
   <details class="us-adv" {% if adv_open %}open{% endif %}>
     <summary>{% icon 'filter' 'sm' %} مرشحات متقدمة{% if adv_count %} <span class="cnt brand">{{ adv_count }}</span>{% endif %}</summary>
     <div class="us-grid">
