@@ -84,3 +84,7 @@ class ArchiveNewButton(TestCase):
         r = c.get("/archive/datafilter")  # الرابط القديم يعمل
         self.assertEqual(r.status_code, 302)
         self.assertTrue(r["Location"].startswith("/archive/search/?scope=decisions"))
+
+    def test_single_new_decision_entry_in_menu(self):
+        html = self.page("/archive/all_orders")
+        self.assertEqual(html.count("تسجيل قرار جديد"), 1)

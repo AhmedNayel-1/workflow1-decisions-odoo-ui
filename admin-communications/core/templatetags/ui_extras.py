@@ -211,6 +211,8 @@ def nav_app(context):
     if request.path.startswith("/archive/"):
         return "archive"
     m = getattr(request, "resolver_match", None)
+    if m and m.view_name == "core:apps":
+        return "apps"  # شاشة اختيار التطبيقات: بلا قوائم، لكل تطبيق قوائمه
     if m and m.app_name == "followup":
         from core.modules import user_module_keys
         if "followup" in user_module_keys(getattr(request, "user", None)):
