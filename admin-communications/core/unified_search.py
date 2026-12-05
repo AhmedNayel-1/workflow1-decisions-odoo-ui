@@ -290,6 +290,8 @@ def unified_search(request):
 
     ctx = {"p": p, "scope": scope, "scopes": [x for x in SCOPES if x[0] in ("decisions", "employees")] if arch else SCOPES, "has_q": bool(p["q"]),
            "filters": request.GET, "counts": {}, "all_preview": ALL_PREVIEW}
+    if arch:
+        ctx["base_tpl"] = "archive/layouts/base.html"  # نفس قوالب وتنسيق الأرشيف (قوائم الأعلى)
     ctx["chip_urls"] = {k: _chips_url(p, k) for k, _ in SCOPES}
     ctx["is_archive_admin"] = bool(request.user.is_staff or request.user.is_superuser
                                    or getattr(request.user, "is_system_admin", False))

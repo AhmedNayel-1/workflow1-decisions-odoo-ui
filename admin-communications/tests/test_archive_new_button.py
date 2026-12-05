@@ -66,3 +66,10 @@ class ArchiveNewButton(TestCase):
             r = c.get("/archive/search/?scope=decisions&" + qs)
             self.assertFalse(r.context.get("need_query"), qs)
         self.assertEqual(len(c.get("/archive/search/?scope=decisions&q=4242").context["rows"]), 1)
+
+    def test_archive_search_loads_archive_menu_css(self):
+        c = Client(HTTP_HOST="localhost")
+        c.force_login(User.objects.get(username="adm"))
+        self.assertIn("archive-theme.css", c.get("/archive/search/?scope=employees").content.decode())
+        self.assertIn("archive-theme.css", c.get("/archive/search/?scope=decisions&q=1").content.decode())
+        self.assertNotIn("archive-theme.css", c.get("/search/?scope=subjects").content.decode())
