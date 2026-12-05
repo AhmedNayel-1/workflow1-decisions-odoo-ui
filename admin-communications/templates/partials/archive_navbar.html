@@ -9,9 +9,8 @@
       {% if can_create_subject or request.user.is_staff or request.user.is_superuser %}<a href="{% url 'docmanag:order_entry' id=2 %}">تسجيل قرار جديد (قطاع 2)</a>
       <a href="{% url 'docmanag:order_entry2' id=1 %}">تسجيل قرار جديد (قطاع 1)</a>{% endif %}
       <a href="{% url 'docmanag:all_orders' %}">كل القرارات</a>
-      <a href="/archive/ordersearch">بحث في القرارات</a>
-      <a href="/archive/datafilter">تصفية القرارات</a>
-      <a href="/archive/empfilter">قرارات الموظفين</a>
+      <a href="/archive/search/?scope=decisions">بحث في القرارات</a>
+      <a href="/archive/search/?scope=employees">قرارات الموظفين</a>
       <a href="{% url 'docmanag:delivery_report' %}">تقرير التسليم</a>
     </div></details>
   <details class="ar-dd"><summary class="ox-menu-btn">قراراتي</summary><div class="ar-dd-list">

@@ -18,7 +18,7 @@
   <a href="{% url 'docmanag:order-event' %}">التقويم</a>
   <details><summary>القرارات</summary><div class="list">
     {% if can_create_subject or request.user.is_staff or request.user.is_superuser %}<a href="{% url 'docmanag:order_entry' id=2 %}">تسجيل قرار جديد (قطاع 2)</a><a href="{% url 'docmanag:order_entry2' id=1 %}">تسجيل قرار جديد (قطاع 1)</a>{% endif %}
-    <a href="{% url 'docmanag:all_orders' %}">كل القرارات</a><a href="/archive/ordersearch/">بحث في القرارات</a><a href="/archive/datafilter">تصفية القرارات</a><a href="/archive/empfilter">قرارات الموظفين</a><a href="{% url 'docmanag:delivery_report' %}">تقرير التسليم</a></div></details>
+    <a href="{% url 'docmanag:all_orders' %}">كل القرارات</a><a href="/archive/search/?scope=decisions">بحث في القرارات</a><a href="/archive/search/?scope=employees">قرارات الموظفين</a><a href="{% url 'docmanag:delivery_report' %}">تقرير التسليم</a></div></details>
   <details><summary>قراراتي</summary><div class="list">
     <a href="{% url 'docmanag:all_orders_user' %}">كل قراراتي</a><a href="{% url 'docmanag:notdone' %}">لم تُستلم بعد</a><a href="{% url 'docmanag:qrardone' %}">المستلمة</a></div></details>
   <details><summary>التقارير</summary><div class="list">

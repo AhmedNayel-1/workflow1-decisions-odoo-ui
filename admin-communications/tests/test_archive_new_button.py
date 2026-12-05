@@ -73,3 +73,14 @@ class ArchiveNewButton(TestCase):
         self.assertIn("archive-theme.css", c.get("/archive/search/?scope=employees").content.decode())
         self.assertIn("archive-theme.css", c.get("/archive/search/?scope=decisions&q=1").content.decode())
         self.assertNotIn("archive-theme.css", c.get("/search/?scope=subjects").content.decode())
+
+    def test_archive_menu_has_two_search_entries(self):
+        html = self.page("/archive/all_orders")
+        self.assertIn('href="/archive/search/?scope=decisions">بحث في القرارات', html)
+        self.assertIn('href="/archive/search/?scope=employees">قرارات الموظفين', html)
+        self.assertNotIn("تصفية القرارات", html)
+        c = Client(HTTP_HOST="localhost")
+        c.force_login(User.objects.get(username="adm"))
+        r = c.get("/archive/datafilter")  # الرابط القديم يعمل
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(r["Location"].startswith("/archive/search/?scope=decisions"))
