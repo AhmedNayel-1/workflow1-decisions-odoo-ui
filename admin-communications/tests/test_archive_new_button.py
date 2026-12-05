@@ -48,6 +48,7 @@ class ArchiveNewButton(TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertIn("أرشيف القرارات", html)           # قائمة الأرشيف
         self.assertNotIn("scope=subjects", html)        # لا توجد تبويبات المعاملات
+        self.assertNotIn('class="chips"', html)
         # نطاق غير مسموح داخل الأرشيف يعود إلى القرارات
         self.assertEqual(c.get("/archive/search/?scope=subjects").context["scope"], "decisions")
         # البحث العام خارج الأرشيف يبقى كما هو
@@ -88,3 +89,24 @@ class ArchiveNewButton(TestCase):
     def test_single_new_decision_entry_in_menu(self):
         html = self.page("/archive/all_orders")
         self.assertEqual(html.count("تسجيل قرار جديد"), 1)
+
+    def test_decisions_and_employees_pages_are_separate(self):
+        c = Client(HTTP_HOST="localhost")
+        c.force_login(User.objects.get(username="adm"))
+        d = c.get("/archive/search/?scope=decisions&q=1").content.decode()
+        e = c.get("/archive/search/?scope=employees").content.decode()
+        self.assertIn("<h2>بحث في القرارات</h2>", d)
+        self.assertNotIn("الموظفون</a>", d)
+        self.assertIn("<h2>قرارات الموظفين</h2>", e)
+        self.assertIn('placeholder="اسم الموظف أو رقمه"', e)
+        self.assertNotIn("القرارات</a>", e.split('id="us-form"', 1)[1].split("</form>", 1)[0])
+        self.assertIn('name="scope" value="employees"', e)
+        # قرارات موظف: عنوان خاص وبلا نموذج بحث وفيه رابط الرجوع
+        r = c.get("/archive/search/?scope=employees&emp=5")
+        h = r.content.decode()
+        self.assertIn("قرارات الموظف:", h)
+        self.assertIn("بحث عن موظف آخر", h)
+        self.assertNotIn('id="us-form"', h)
+        self.assertEqual(r.context["scope"], "decisions")
+        # القديم: قرارات الموظفين تفتح تبويب الموظفين
+        self.assertIn("scope=employees", c.get("/archive/empfilter?emp_name=x")["Location"])

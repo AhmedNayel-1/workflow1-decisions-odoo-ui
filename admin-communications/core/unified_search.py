@@ -282,8 +282,17 @@ def unified_search(request):
     p = _params(request)
     # داخل الأرشيف (/archive/search/): بحث القرارات والموظفين فقط، وبقائمة وتصميم الأرشيف
     arch = request.path.startswith("/archive/")
-    if arch and p["scope"] not in ("decisions", "employees"):
-        p["scope"] = "decisions"
+    arch_mode = ""
+    emp_decisions = None
+    if arch:
+        # صفحتان منفصلتان تماماً: بحث القرارات فقط، أو الموظفون ثم قراراتهم فقط
+        arch_mode = "employees" if p["scope"] == "employees" else "decisions"
+        p["scope"] = arch_mode
+        if arch_mode == "employees" and p["emp"]:
+            p["scope"] = "decisions"   # عرض قرارات الموظف المختار
+            from docmanag.models import VSearch
+            emp_decisions = (VSearch.objects.filter(id=int(p["emp"])).values_list("empname", flat=True).first()
+                             if _digits(p["emp"]) else p["emp"]) or p["emp"]
     scope = p["scope"]
     if request.GET.get("export") in ("csv", "xlsx"):
         return _export(request, p)
@@ -292,11 +301,14 @@ def unified_search(request):
            "filters": request.GET, "counts": {}, "all_preview": ALL_PREVIEW}
     if arch:
         ctx["base_tpl"] = "archive/layouts/base.html"  # نفس قوالب وتنسيق الأرشيف (قوائم الأعلى)
+        ctx["arch_mode"] = arch_mode
+        ctx["emp_decisions"] = emp_decisions
+        ctx["scopes"] = []   # بلا تبويبات: كل صفحة لغرضها
     ctx["chip_urls"] = {k: _chips_url(p, k) for k, _ in SCOPES}
     ctx["is_archive_admin"] = bool(request.user.is_staff or request.user.is_superuser
                                    or getattr(request.user, "is_system_admin", False))
     adv_keys = [k for k in FILTER_KEYS if p[k]]
-    ctx["adv_open"] = bool(adv_keys)
+    ctx["adv_open"] = bool(adv_keys) or arch_mode == "decisions"
     ctx["adv_count"] = len(adv_keys)
     ctx["export_qs"] = urlencode({k: v for k, v in p.items() if v})
 
@@ -369,9 +381,9 @@ def old_empfilter(request):
     """/archive/empfilter -> unified search, decisions scope, employee filter."""
     g = request.GET
     emp = (g.get("emptid") or g.get("emp_name") or "").strip()
-    params = {"scope": "decisions"}
+    params = {"scope": "employees"}
     if emp:
-        params["emp"] = emp
+        params["q"] = emp
     return redirect("/archive/search/?" + urlencode(params))
 
 
