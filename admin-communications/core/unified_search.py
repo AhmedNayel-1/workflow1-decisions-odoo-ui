@@ -150,6 +150,9 @@ def _decisions(p, user=None):
         qs = qs.filter(order_date__year=int(p["order_year"]))
     if p["kind"]:
         qs = qs.filter(id_help__help_name__icontains=p["kind"])
+    kid = p.get("kind_id", "")
+    if _digits(kid):
+        qs = qs.filter(id_help__isnull=True) if int(kid) == 0 else qs.filter(id_help_id=int(kid))
     if p["emp"]:
         e = p["emp"]
         cond = Q(emp_name__icontains=e)
@@ -203,6 +206,8 @@ def _params(request):
         # روابط /search/ القديمة بمرشحات الموضوعات فقط تبقى على الموضوعات
         scope = "subjects" if any(p[k] for k in SUBJECT_ONLY) else "all"
     p["scope"] = scope
+    # تصنيف قرارات الموظف حسب النوع: معرف النوع نفسه (0 = بدون نوع)
+    p["kind_id"] = g.get("kind_id", "").strip()
     return p
 
 
@@ -364,6 +369,27 @@ def unified_search(request):
                 r.id for r in rows if r.created_by_id == request.user.id}
         ctx.update({"rows": rows, "page_obj": page_obj, "paginator": paginated, "total_count": paginated.count})
         ctx["counts"] = {scope: paginated.count}
+        if scope == "decisions" and emp_decisions:
+            # عدد قرارات هذا الموظف لكل نوع قرار (من قاعدة البيانات، بلا قائمة ثابتة)
+            from django.db.models import Count
+            pk = dict(p)
+            pk["kind"] = ""
+            pk["kind_id"] = ""
+            base = {k: v for k, v in p.items() if v and k not in ("kind_id", "page")}
+            base["scope"] = "employees"   # يبقى على صفحة الموظفين حتى تظل شرائح الأنواع ظاهرة
+            chips, total = [], 0
+            for r in (_decisions(pk, request.user)
+                      .values("id_help_id", "id_help__help_name")
+                      .annotate(n=Count("id"))
+                      .order_by("-n", "id_help__help_name")):
+                total += r["n"]
+                d2 = dict(base)
+                d2["kind_id"] = r["id_help_id"] or 0
+                chips.append({"name": r["id_help__help_name"] or "بدون نوع", "n": r["n"],
+                              "sel": str(r["id_help_id"] or 0), "qs": urlencode(d2)})
+            ctx["kind_chips"] = chips
+            ctx["kind_total"] = total
+            ctx["kind_all_qs"] = urlencode(base)
 
     if scope == "employees":
         from types import SimpleNamespace

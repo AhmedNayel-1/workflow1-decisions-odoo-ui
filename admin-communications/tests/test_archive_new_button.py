@@ -191,6 +191,40 @@ class ArchiveNewButton(TestCase):
         self.assertIn("اختر موظفاً لعرض قراراته", e)
         self.assertIn("emp-dd.js", e)
 
+    def test_employee_decisions_kind_chips_and_filter(self):
+        """تصنيف قرارات الموظف حسب نوع القرار بالعدد، من قاعدة البيانات، مع فلترة بالنوع."""
+        from docmanag.models import OrdersPost, OrderDetails, QararKinds
+        k1 = QararKinds.objects.create(help_name="قرار ترقية (تجريبي)")
+        k2 = QararKinds.objects.create(help_name="قرار جزاء (تجريبي)")
+        emp = 871001
+        for i, k in enumerate((k1, k1, k2)):
+            o = OrdersPost.objects.create(order_code=778100 + i, id_help=k)
+            OrderDetails.objects.create(id=o, emptid=emp, emp_name="موظف تصنيف (تجريبي)", job_name="و")
+        c = Client(HTTP_HOST="localhost")
+        c.force_login(User.objects.get(username="adm"))
+        h = c.get("/archive/search/?scope=employees&emp=%d" % emp).content.decode()
+        self.assertIn('class="dl-kinds"', h)
+        self.assertIn("الكل", h)
+        self.assertIn("قرار ترقية (تجريبي)", h)
+        self.assertIn("قرار جزاء (تجريبي)", h)
+        self.assertIn("kind_id=%d" % k1.id, h)                     # روابط الأنواع من قاعدة البيانات
+        self.assertIn("3 نتيجة", h)                                # عدد قرارات الموظف
+        # فلترة بنوع واحد
+        h2 = c.get("/archive/search/?scope=employees&emp=%d&kind_id=%d" % (emp, k2.id)).content.decode()
+        self.assertIn("1 نتيجة", h2)
+        self.assertNotIn("778100", h2)                             # قرارات النوع الآخر غير معروضة
+        self.assertIn("778102", h2)
+        # النوع المختار معلَّم
+        self.assertIn('aria-selected="true"', h2)
+
+    def test_search_inputs_disable_browser_autofill(self):
+        c = Client(HTTP_HOST="localhost")
+        c.force_login(User.objects.get(username="adm"))
+        h = c.get("/archive/search/?scope=employees").content.decode()
+        self.assertIn('autocomplete="new-password"', h)
+        self.assertIn('autocapitalize="off"', h)
+        self.assertIn("no-autofill.js", h)
+
     def test_panel_is_summary_with_table_and_scan(self):
         from docmanag.models import OrdersPost
         h = open("templates/core/unified_search.html", encoding="utf-8").read()
