@@ -79,11 +79,6 @@
   .dt-side .product-image-thumb img{width:100%;height:100%;object-fit:cover;max-width:none;border:0}
   .dt-tbl-wrap{overflow-x:auto}
   .dt-actions{display:flex;gap:10px;flex-wrap:wrap}
-  #editModal .modal-header{display:flex;align-items:center;justify-content:space-between;padding:16px 22px;border-bottom:1px solid var(--line)}
-  #editModal .modal-title{font-size:17px;font-weight:700;margin:0}
-  #editModal .modal-header .close{border:0;background:transparent;font-size:24px;line-height:1;color:var(--muted);cursor:pointer}
-  #editModal .modal-body{padding:20px 22px}
-  #editModal .modal-footer{display:flex;gap:8px;padding:14px 22px;border-top:1px solid var(--line);background:var(--panel-2);border-radius:0 0 16px 16px}
   .dt-modal{display:none;opacity:1;position:fixed;inset:0;z-index:1050;background:rgba(15,23,42,.5);overflow-y:auto;padding:30px 12px}
   .dt-modal.dt-open{display:block!important;opacity:1!important}
   .dt-upload{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
@@ -106,34 +101,8 @@
           </div></section>
 
           <section class="panel"><div class="panel-h"><h3>{% icon 'note' %} ديباجة القرار</h3>
-            <button type="button" class="btn sm primary" data-open-modal="editModal">{% icon 'edit' %} تعديل</button>
+            
           </div><div class="panel-b" style="line-height:1.9">{{ master.order_note_1 }}</div></section>
-          <div class="modal fade dt-modal" id="editModal" tabindex="-1" role="dialog" aria-labelledby="editModalLabel" aria-hidden="true">
-                  <div class="modal-dialog modal-lg" role="document"> <!-- class "modal-lg" لتكبير الحجم -->
-                    <div class="modal-content">
-                      <div class="modal-header">
-                        <h5 class="modal-title" id="editModalLabel">تعديل دباجة القرار</h5>
-                        <button type="button" class="close" data-close-modal aria-label="Close">
-                          <span aria-hidden="true">&times;</span>
-                        </button>
-                      </div>
-                      <form id="editForm" method="post" action="{% url 'docmanag:edit_order_note' master.id %}">
-                        {% csrf_token %}
-                        <div class="modal-body">
-                          <div class="form-group">
-                            <label for="order_note" class="lbl-t">دباجة القرار</label>
-                            <textarea class="in" id="order_note" name="order_note" rows="6">{{ master.order_note_1 }}</textarea> <!-- زيادة عدد الأسطر -->
-                          </div>
-                        </div>
-                        <div class="modal-footer">
-                          <button type="button" class="btn" data-close-modal>إغلاق</button>
-                          <button type="submit" class="btn primary">حفظ التعديلات</button>
-                        </div>
-                      </form>
-                    </div>
-                  </div>
-                </div>
-
           <section class="panel"><div class="panel-h"><h3>{% icon 'spark' %} تأثيرات القرار</h3></div><div class="panel-b">
             {% if master.efect_tarkea == 1 %}<span class="pill ok">{% icon 'check' %} الترقيات</span>{% else %}<span class="pill nodot" style="opacity:.65"> الترقيات</span>{% endif %}{% if master.efect_tqarer == 1 %}<span class="pill ok">{% icon 'check' %} التقارير</span>{% else %}<span class="pill nodot" style="opacity:.65"> التقارير</span>{% endif %}{% if master.efect_alwat == 1 %}<span class="pill ok">{% icon 'check' %} العلاوات</span>{% else %}<span class="pill nodot" style="opacity:.65"> العلاوات</span>{% endif %}{% if master.eskat_moda == 1 %}<span class="pill ok">{% icon 'check' %} اسقاط المد</span>{% else %}<span class="pill nodot" style="opacity:.65"> اسقاط المد</span>{% endif %}
           </div></section>
