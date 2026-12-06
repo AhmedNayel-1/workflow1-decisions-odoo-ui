@@ -9,6 +9,7 @@ urlpatterns = [
     path('dashboard/', views.hr_dashboard, name='hr_dashboard'),
     
 
+    path('budget-report/', views.monthly_budget_report, name='monthly_budget_report'),
     path('performance/', views.employee_performance_report, name='performance_report'),
 
 

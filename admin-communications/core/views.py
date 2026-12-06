@@ -61,6 +61,15 @@ def apps_home(request):
         "external": False,
         "url": "/archive/",
     })
+    # بلاطة خارجية: تقرير الموازنة (من قسم التقارير الدورية بالبرنامج القديم).
+    apps_list.append({
+        "key": "budget_report",
+        "name": "تقرير الموازنة",
+        "icon": "chart",
+        "img": None,
+        "external": False,
+        "url": reverse("hr_decisions:monthly_budget_report"),
+    })
     from django.conf import settings as _st
     return render(request, "apps/home.html", {"apps": apps_list, "apps_notice": getattr(_st, "APPS_NOTICE_TEXT", "")})
 

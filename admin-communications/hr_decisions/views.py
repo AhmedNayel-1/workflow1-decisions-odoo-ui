@@ -2213,3 +2213,160 @@ def parallel_score_report_view(request):
     return render(request, 'hr_decisions/parallel_score_report.html', context)
     
 
+
+@login_required
+@demo_sqlserver_safe
+def monthly_budget_report(request):
+    # 1. المعاملات والفلاتر
+    selected_month = request.GET.get('month', datetime.now().strftime('%Y-%m'))
+    selected_sector = request.GET.get('sector', '')
+    selected_department = request.GET.get('department', '')
+    selected_mgal = request.GET.get('mgal', '')
+    selected_grade = request.GET.get('grade', '')
+
+    # 2. القوائم الثابتة للترتيب
+    MGAL_ORDER = ["هندسي", "علوم و رياضه", "مالي", "تنميه اداريه", "فني", "مكتبي", "حرفي", "خدمات معاونه"]
+    DRGA_ORDER = ["الممتازة", "العالية", "مدير عام", "كبير", "الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة"]
+    
+    REPORT_COLUMNS = [
+        {'code': 0,     'name': 'رئاسة مجلس الإدارة'}, 
+        {'code': 239,  'name': 'قطاع ابو قير'},
+        {'code': 242,  'name': 'مشروع ابو قير'},
+        {'code': 240,  'name': 'السيوف'},
+        {'code': 241,  'name': 'سيدى كرير'},
+        {'code': 243,  'name': 'مشروع المديول'},
+        {'code': 238,  'name': 'مطروح'},
+        {'code': 264,  'name': 'قطاعات ش . فنية'},
+        {'code': 637,  'name': 'قطاعات شئون ادارية وافراد'},
+        {'code': 9356, 'name': 'قطاعات ش .مالية'},
+        {'code': 258,  'name': 'القطاع القانونى'},
+        {'code': 13747,'name': 'قطاعات الانتاج'},
+        {'code': 236,  'name': 'كرموز'},
+        {'code': 247,  'name': 'قطاع التفتيش و الجودة'},
+        {'code': 269,  'name': 'قطاع المتابعة'},
+    ]
+
+    # 3. بناء جملة الفلترة
+    filters = []
+    params = []
+    if selected_sector:
+        filters.append("Sector_Text = %s")
+        params.append(selected_sector)
+    if selected_department:
+        filters.append("Department_Text = %s")
+        params.append(selected_department)
+    if selected_mgal:
+        filters.append("Num_Mgal_Text = %s")
+        params.append(selected_mgal)
+    if selected_grade:
+        filters.append("current_grade = %s")
+        params.append(selected_grade)
+
+    filter_sql = " AND ".join(filters) if filters else "1=1"
+
+    # 4. الاستعلامات
+    with connection.cursor() as cursor:
+        cursor.execute(f"""
+            SELECT 
+                Num_Mgal_Text, current_grade, Department, kind_Text, current_status, COUNT(*) 
+            FROM current_employee_status 
+            WHERE {filter_sql}
+            GROUP BY Num_Mgal_Text, current_grade, Department, kind_Text, current_status
+        """, params)
+        raw_data = cursor.fetchall()
+
+        cursor.execute("SELECT DISTINCT Sector_Text FROM current_employee_status WHERE Sector_Text IS NOT NULL ORDER BY 1")
+        sectors = [r[0] for r in cursor.fetchall()]
+        cursor.execute("SELECT DISTINCT Department_Text FROM current_employee_status WHERE Department_Text IS NOT NULL ORDER BY 1")
+        departments = [r[0] for r in cursor.fetchall()]
+
+    # 5. معالجة البيانات
+    rep0_matrix = {m: {g: {'m': 0, 'f': 0} for g in DRGA_ORDER} for m in MGAL_ORDER}
+    rep1_matrix = {m: {g: {c['code']: {'m': 0, 'f': 0} for c in REPORT_COLUMNS} for g in DRGA_ORDER} for m in MGAL_ORDER}
+    rep2_matrix = {m: {c['code']: {'m': 0, 'f': 0} for c in REPORT_COLUMNS} for m in MGAL_ORDER}
+    rep1_net = {m: {g: {'m': 0, 'f': 0} for g in DRGA_ORDER} for m in MGAL_ORDER}
+    net_statuses = ['بالخدمة', 'بالعمل']
+
+    for mgal, grade, dept_id, gender, status, count in raw_data:
+        if mgal in MGAL_ORDER and grade in DRGA_ORDER:
+            # التقرير 0
+            if gender == 'ذكر': rep0_matrix[mgal][grade]['m'] += count
+            else: rep0_matrix[mgal][grade]['f'] += count
+            
+            # التقرير 1 والتقرير 2
+            if any(c['code'] == dept_id for c in REPORT_COLUMNS):
+                if gender == 'ذكر':
+                    rep1_matrix[mgal][grade][dept_id]['m'] += count
+                    rep2_matrix[mgal][dept_id]['m'] += count
+                else:
+                    rep1_matrix[mgal][grade][dept_id]['f'] += count
+                    rep2_matrix[mgal][dept_id]['f'] += count
+            
+            # صافي العمالة
+            if status in net_statuses:
+                if gender == 'ذكر': rep1_net[mgal][grade]['m'] += count
+                else: rep1_net[mgal][grade]['f'] += count
+
+    # تجهيز التقرير 0
+    report_rows = []
+    for m in MGAL_ORDER:
+        grades_data = [rep0_matrix[m][g] for g in DRGA_ORDER]
+        total_m = sum(g['m'] for g in grades_data)
+        total_f = sum(g['f'] for g in grades_data)
+        report_rows.append({'mgal': m, 'grades_data': grades_data, 'total_m': total_m, 'total_f': total_f, 'total': total_m + total_f})
+
+    grade_totals = []
+    for g in DRGA_ORDER:
+        m = sum(rep0_matrix[mgal][g]['m'] for mgal in MGAL_ORDER)
+        f = sum(rep0_matrix[mgal][g]['f'] for mgal in MGAL_ORDER)
+        grade_totals.append({'m': m, 'f': f, 'total': m + f})
+
+    # تجهيز التقرير 1
+    report1 = []
+    for m in MGAL_ORDER:
+        for g in DRGA_ORDER:
+            cols, row_gen_m, row_gen_f = [], 0, 0
+            for c in REPORT_COLUMNS:
+                d = rep1_matrix[m][g][c['code']]
+                cols.append({'m': d['m'], 'f': d['f'], 'total': d['m'] + d['f']})
+                row_gen_m += d['m'] ; row_gen_f += d['f']
+            if row_gen_m + row_gen_f > 0:
+                report1.append({
+                    'mgal_text': m, 'drga_text': g, 'cols_data': cols,
+                    'total_general': {'male': row_gen_m, 'female': row_gen_f, 'total': row_gen_m + row_gen_f},
+                    'net_work': {'male': rep1_net[m][g]['m'], 'female': rep1_net[m][g]['f'], 'total': rep1_net[m][g]['m'] + rep1_net[m][g]['f']}
+                })
+
+    # تجهيز التقرير 2 (جديد)
+    report2 = []
+    for m in MGAL_ORDER:
+        cols, row_gen_m, row_gen_f = [], 0, 0
+        m_net_m = sum(rep1_net[m][g]['m'] for g in DRGA_ORDER)
+        m_net_f = sum(rep1_net[m][g]['f'] for g in DRGA_ORDER)
+        for c in REPORT_COLUMNS:
+            d = rep2_matrix[m][c['code']]
+            cols.append({'m': d['m'], 'f': d['f'], 'total': d['m'] + d['f']})
+            row_gen_m += d['m'] ; row_gen_f += d['f']
+        report2.append({
+            'mgal_text': m, 'cols_data': cols,
+            'total_general': {'male': row_gen_m, 'female': row_gen_f, 'total': row_gen_m + row_gen_f},
+            'net_work': {'male': m_net_m, 'female': m_net_f, 'total': m_net_m + m_net_f}
+        })
+
+    report1_totals = [{'m': sum(r['cols_data'][i]['m'] for r in report1), 'f': sum(r['cols_data'][i]['f'] for r in report1), 'total': sum(r['cols_data'][i]['total'] for r in report1)} for i in range(len(REPORT_COLUMNS))]
+    report2_totals = [{'m': sum(r['cols_data'][i]['m'] for r in report2), 'f': sum(r['cols_data'][i]['f'] for r in report2), 'total': sum(r['cols_data'][i]['total'] for r in report2)} for i in range(len(REPORT_COLUMNS))]
+    
+
+    
+
+     
+    context = {
+        'selected_month': selected_month, 'selected_sector': selected_sector, 'selected_department': selected_department,
+        'selected_mgal': selected_mgal, 'selected_grade': selected_grade,
+        'sectors': sectors, 'departments': departments, 'mgals': MGAL_ORDER, 'grades': DRGA_ORDER,
+        'report_columns': REPORT_COLUMNS, 'report_rows': report_rows, 'grade_totals_list': grade_totals,
+        'report1': report1, 'report1_totals': report1_totals, 'report2': report2, 'report2_totals': report2_totals,
+        'grand_total_male': sum(t['m'] for t in grade_totals), 'grand_total_female': sum(t['f'] for t in grade_totals),
+        'grand_total': sum(t['total'] for t in grade_totals),
+    }
+    return render(request, 'hr_decisions/monthly_budget_report.html', context)
