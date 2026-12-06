@@ -9,201 +9,298 @@
 <!-- Specific Page CSS goes HERE  -->
 {% block stylesheets %}
 
-  <!-- Google Font: Source Sans Pro -->
   <!-- Font Awesome -->
   <link rel="stylesheet" href="/static/assets/plugins/fontawesome-free/css/all.min.css">
-  <!-- Theme style -->
   <style>
-    .product-image {
-      /* ... Your CSS properties for image positioning, overflow, etc. ... */
-      position: relative;
-      overflow: hidden;
-    }
-
+    .product-image { position: relative; overflow: hidden; }
     .product-image:hover .elevatezoom-lens {
-      /* ... CSS for customizing lens appearance ... */
-      background-color: rgba(0, 0, 0, 0.5);
-      border: 2px solid #fff;
-      box-shadow: 0 0 5px rgba(0, 0, 0, 0.3);
+      background-color: rgba(0, 0, 0, 0.5); border: 2px solid #fff; box-shadow: 0 0 5px rgba(0, 0, 0, 0.3);
     }
-
     .product-image:hover .elevatezoom-zoom-window {
-      /* ... CSS for customizing zoom window appearance ... */
-      background-color: #fff;
-      border: 1px solid #ddd;
-      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+      background-color: #fff; border: 1px solid #ddd; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
     }
-
-    .product-image .elevatezoom-zoom-pane {
-      /* ... CSS for customizing zoom pane appearance ... */
-      opacity: 1;
-      transition: opacity 0.3s ease-in-out;
-    }
-
-    .product-image .elevatezoom-zoom-pane:hover {
-      opacity: 0.8;
-    }
+    .product-image .elevatezoom-zoom-pane { opacity: 1; transition: opacity 0.3s ease-in-out; }
+    .product-image .elevatezoom-zoom-pane:hover { opacity: 0.8; }
   </style>
 <style>
-  .modal-dialog.modal-lg {
-    max-width: 720px; /* يمكنك تعديل القيمة حسب احتياجاتك */
-    margin: 30px auto; /* ضبط المسافة العلوية والسفلية */
-  }
-
-  .modal-content {
-    height: auto; border-radius: 16px; border: 1px solid var(--line); background: var(--panel); box-shadow: var(--sh-2, 0 12px 40px rgba(0,0,0,.18));
-    overflow-y: auto; /* السماح بالتمرير إذا كان المحتوى يتجاوز الارتفاع المحدد */
+  /* ===== تفاصيل القرار - التصميم المرجعي ===== */
+  .dt-page{--dt-line:#e3e6ec;--dt-muted:#6b7280;--dt-brand:#714B67;--dt-soft:#f7f7f9;
+           max-width:1400px;margin:0 auto;padding:16px 12px 30px;color:#1f2328}
+  .dt-page .dt-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+           background:#fff;border:1px solid var(--dt-line);border-radius:12px;padding:10px 14px;margin-bottom:16px}
+  .dt-page .dt-bar-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .dt-page .dt-bar-status{font-size:13px;color:var(--dt-muted)}
+  .dt-page .dt-bar-status b{color:#111}
+  .dt-page .dt-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border:1px solid var(--dt-line);
+           background:#fff;border-radius:8px;font:inherit;font-size:14px;font-weight:600;color:inherit;
+           cursor:pointer;text-decoration:none;line-height:1.6}
+  .dt-page .dt-btn:hover{background:var(--dt-soft);color:inherit}
+  .dt-page .dt-btn-primary{background:var(--dt-brand);border-color:var(--dt-brand);color:#fff}
+  .dt-page .dt-btn-primary:hover{background:#5d3e55;color:#fff}
+  .dt-page .dt-btn-outline{border-color:var(--dt-brand);color:var(--dt-brand);background:#fff}
+  .dt-page .dt-btn-outline:hover{background:#f3eef2;color:var(--dt-brand)}
+  .dt-page .dt-btn-sm{padding:5px 10px;font-size:13px}
+  /* البطاقة الرئيسية يميناً (٢fr) وبطاقة المرفقات يساراً (١fr) */
+  .dt-page .dt-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:start}
+  .dt-page .dt-card{background:#fff;border:1px solid var(--dt-line);border-radius:12px;padding:18px 20px;min-width:0}
+  .dt-page .dt-card-h{font-size:17px;font-weight:700;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid #f0f1f4}
+  .dt-page .dt-drop{border:2px dashed #c7ccd6;border-radius:10px;padding:26px 16px;text-align:center;background:#fafafb}
+  .dt-page .dt-drop-ico{font-size:38px;color:#c9ced8;line-height:1}
+  .dt-page .dt-drop-ico .icon{width:38px;height:38px}
+  .dt-page .dt-drop-t{font-weight:700;margin:10px 0 4px;font-size:15px}
+  .dt-page .dt-drop-s{font-size:13px;color:var(--dt-muted);margin:0 0 14px;line-height:1.8}
+  .dt-page .dt-file{display:none}
+  .dt-page .dt-file-name{margin-top:10px;font-size:13px;color:var(--dt-brand);font-weight:600;overflow-wrap:anywhere}
+  .dt-page .dt-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:6px}
+  .dt-page .dt-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .dt-page .dt-title h1{font-size:28px;font-weight:800;margin:0;color:#111;line-height:1.3}
+  .dt-page .dt-dates{font-size:13px;color:var(--dt-muted);line-height:1.9;text-align:left}
+  .dt-page .dt-dates b{color:#111;font-weight:700}
+  .dt-page .dt-data{display:grid;grid-template-columns:1fr 1fr;margin:14px 0 18px}
+  .dt-page .dt-cell{display:flex;gap:8px;align-items:flex-start;padding:13px 0;border-bottom:1px dashed #dcdcdc;min-width:0}
+  .dt-page .dt-cell:nth-last-child(-n+2){border-bottom:none}
+  .dt-page .dt-l{color:var(--dt-muted);font-weight:600;white-space:nowrap;min-width:96px}
+  .dt-page .dt-v{font-weight:700;color:#111;overflow-wrap:anywhere}
+  .dt-page .dt-tabs{display:flex;gap:4px;border-bottom:2px solid #eceef2;margin-top:4px}
+  .dt-page .dt-tab{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-2px;padding:10px 16px;
+           font:inherit;font-size:14px;font-weight:600;color:var(--dt-muted);cursor:pointer}
+  .dt-page .dt-tab.active{color:var(--dt-brand);border-bottom-color:var(--dt-brand)}
+  .dt-page .dt-tab-n{display:inline-block;min-width:20px;padding:0 6px;border-radius:999px;background:#f1eef0;color:var(--dt-brand);font-size:12px;margin-inline-start:4px}
+  .dt-page .dt-pane{padding-top:12px}
+  .dt-page .dt-tbl-wrap{overflow-x:auto}
+  .dt-page .dt-xhint{display:none;align-items:center;gap:6px;font-size:12px;color:#6b7280;padding:6px 2px 0}
+  .dt-page .dt-xhint.on{display:flex}
+  .dt-page table.dt-tbl{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:auto}
+  .dt-page .dt-tbl th{background:#f9fafb;color:var(--dt-muted);text-align:right;padding:8px 6px;border-bottom:1px solid var(--dt-line);white-space:nowrap;font-weight:600;font-size:12.5px}
+  .dt-page .dt-tbl td{padding:8px 6px;border-bottom:1px solid #f1f2f5;white-space:normal;line-height:1.5}
+  .dt-page .dt-tbl tbody tr:hover td{background:#fcfcfd}
+  .dt-page .dt-receipts{margin-top:20px;border-top:1px solid #eceef2;padding-top:14px}
+  .dt-page .dt-receipts-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap}
+  .dt-page .dt-receipts-h h3{font-size:16px;margin:0;font-weight:700}
+  .dt-page .dt-ok{color:#067647;font-weight:700}
+  .dt-page .dt-no{color:#b42318;font-weight:700}
+  .dt-page .dt-empty{padding:18px;text-align:center;color:var(--dt-muted);font-size:14px}
+  .dt-page .dt-foot{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid #eceef2}
+  .dt-page .dt-log-item{padding:10px 0;border-bottom:1px solid #f1f2f5;font-size:13px}
+  .dt-page .dt-log-who{font-weight:700;margin-bottom:4px}
+  .dt-page .dt-log-who span{color:var(--dt-muted);font-weight:600;margin-inline-start:8px}
+  .dt-page .dt-log-who em{font-style:normal;background:#fdecec;color:#b42318;border-radius:6px;padding:0 6px;font-size:12px;margin-inline-start:6px}
+  .dt-page .dt-log-item ul{list-style:none;margin:4px 0 0;padding:0}
+  .dt-page .dt-log-item li{margin-bottom:5px}
+  .dt-page .dt-log-lbl{display:block;color:#475467;font-weight:600}
+  .dt-page .dt-log-old{color:#b42318}
+  .dt-page .dt-log-new{color:#067647}
+  @media(max-width:900px){
+    .dt-page .dt-grid{grid-template-columns:minmax(0,1fr)}
+    .dt-page .dt-card{padding:16px}
+    .dt-page .dt-title h1{font-size:23px}
+    .dt-page .dt-data{grid-template-columns:1fr}
+    .dt-page .dt-cell{border-bottom:1px dashed #dcdcdc}
+    .dt-page .dt-cell:last-child{border-bottom:none}
+    .dt-page .dt-dates{text-align:right}
   }
 </style>
 {% endblock stylesheets %}
 
 {% block content %}
-<style>
-  .arch.content-wrapper.dt-page{max-width:1280px;margin-left:auto!important;margin-right:auto!important;padding:4px 0 24px}
-  .dt-row{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
-  @media(max-width:900px){.dt-row{grid-template-columns:minmax(0,1fr)}}
-  .dt-page .panel{margin-bottom:16px}
-  .dt-kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-  .dt-kv>div{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--panel-2)}
-  .dt-kv small{display:block;color:var(--muted);font-size:13px}
-  .dt-kv b{font-size:15.5px;font-weight:700;color:var(--ink)}
-  @media(max-width:700px){.dt-kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  .dt-chip{display:inline-flex;align-items:center;gap:8px;margin:3px 0 3px 8px;padding:6px 8px 6px 14px;font-weight:600}
-  .dt-chip a.dt-x{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--danger-soft,#FDE9EA);color:var(--danger,#D8383F)}
-  .dt-chip a.dt-x .icon{width:12px;height:12px}
-  .dt-img{text-align:center}
-  .dt-img img.product-image{max-width:100%;max-height:62vh;height:auto;border:1px solid var(--line);border-radius:12px}
-  .dt-side .product-image-thumbs{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}
-  .dt-side .product-image-thumb{width:70px;height:70px;border:2px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer}
-  .dt-side .product-image-thumb.active{border-color:var(--brand)}
-  .dt-side .product-image-thumb img{width:100%;height:100%;object-fit:cover;max-width:none;border:0}
-  .dt-tbl-wrap{overflow-x:auto}
-  .dt-actions{display:flex;gap:10px;flex-wrap:wrap}
-  .dt-modal{display:none;opacity:1;position:fixed;inset:0;z-index:1050;background:rgba(15,23,42,.5);overflow-y:auto;padding:30px 12px}
-  .dt-modal.dt-open{display:block!important;opacity:1!important}
-  .dt-upload{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-  .dt-upload input.in[type=file]{width:auto;flex:0 1 420px;max-width:420px}
-  .dt-upload{padding:0 2px}
-  .doc-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
-</style>
+  <div data-no-pg class="arch dt-page" dir="rtl">
+    <div class="container-fluid">
 
-  <div data-no-pg class="arch content-wrapper dt-page" dir="rtl">
-    <section class="content"><div class="container-fluid">
-      <div class="dt-row">
-        <div class="dt-main">
-          <section class="panel"><div class="panel-b">
-            <div class="dt-kv">
-              <div><small>قرار رقم</small><b>{{master.order_code}} / {{master.order_date|date:"Y"}}</b> {% include "archive/partials/_edited_badge.html" %}</div>
-              <div><small>نوع القرار</small><b>{{master.id_help.help_name}}</b></div>
-              <div><small>بتاريخ</small><b class="num">{{master.order_date|date:'Y/m/d'}}</b></div>
-              <div><small>اعتبارا من</small><b class="num">{{master.do_order_from_date|date:'Y/m/d'}}</b></div>
-            </div>
-          </div></section>
-
-          <section class="panel"><div class="panel-h"><h3>{% icon 'note' %} دباجة القرار</h3>
-            
-          </div><div class="panel-b" style="line-height:1.9">{{ master.order_note_1 }}</div></section>
-          <section class="panel"><div class="panel-h"><h3>{% icon 'spark' %} تأثيرات القرار</h3></div><div class="panel-b">
-            {% if master.efect_tarkea == 1 %}<span class="pill ok">{% icon 'check' %} الترقيات</span>{% else %}<span class="pill nodot" style="opacity:.65"> الترقيات</span>{% endif %}{% if master.efect_tqarer == 1 %}<span class="pill ok">{% icon 'check' %} التقارير</span>{% else %}<span class="pill nodot" style="opacity:.65"> التقارير</span>{% endif %}{% if master.efect_alwat == 1 %}<span class="pill ok">{% icon 'check' %} العلاوات</span>{% else %}<span class="pill nodot" style="opacity:.65"> العلاوات</span>{% endif %}{% if master.eskat_moda == 1 %}<span class="pill ok">{% icon 'check' %} اسقاط المد</span>{% else %}<span class="pill nodot" style="opacity:.65"> اسقاط المد</span>{% endif %}
-          </div></section>
-
-          <section class="panel"><div class="panel-h"><h3>{% icon 'usercheck' %} تفاصيل الموظفين</h3>
-            {% if request.user.is_superuser %}<a class="btn sm" href="{% url 'docmanag:Reservers_add' master.pk %}">{% icon 'plus' %} تعديل</a>{% endif %}
-          </div><div class="panel-b">
-            {% for person in emp_detils %}
-                <span class="dt-chip tag">{{ person.reserver_name|default:'—' }}
-                  {% if request.user.is_superuser %}<a class="dt-x" title="حذف المستلم" href="{% url 'docmanag:delet_resever' person.id_id person.user_re_id %}" onclick="return confirm('هل تريد حذف هذا المستلم؟')">{% icon 'x' %}</a>{% endif %}
-                </span>
-              {% empty %}
-                <span class="muted sm">لا يوجد مستلمون بعد</span>
-              {% endfor %}
-          </div></section>
-
-
-<section class="panel"><div class="panel-h"><h3>{% icon 'users' %} الموظفين</h3></div><div class="panel-b">
-        <div class="tbl-wrap dt-tbl-wrap">
-          <table class="tbl">
-            <thead><tr>
-              <th>م</th><th>رقم العامل</th><th>رقم القرار</th><th>الاسم</th><th>الوظيفه</th><th>الدرجه</th><th>المجموعه الوظيفيه</th><th>جهه العمل</th><th>تاريخ الدرجه</th><th>تاريخ المؤقت</th>
-            </tr></thead>
-            <tbody>
-            {%for person in qrar_detils%}
-            <tr>
-              <td>{{ forloop.counter }}</td>
-              <td>{{ person.emptid|default:'—' }}</td>
-              <td>{{ person.code_order|default:'—' }}</td>
-              <td>{{ person.emp_name|default:'—' }}</td>
-              <td>{{ person.job_name|default:'—' }}</td>
-              <td>{{ person.num_drga_text|default:'—' }}</td>
-              <td>{{ person.num_mgal_text|default:'—' }}</td>
-              <td>{{ person.department_text|default:'—' }}</td>
-              <td>{{ person.last_drga|date:"Y/m/d"}}</td>
-              <td>{{ person.date1|date:"Y/m/d"}}</td>
-            </tr>
-            {%endfor%}
-            </tbody>
-          </table>
-        </div>
-      </div></section>
-
-        </div>
-
-        <div class="dt-side">
-          <section class="panel"><div class="panel-h"><h3>{% icon 'clip' %} مرفقات القرار</h3>
-            {% if firstfile %}<button type="button" class="print-button btn sm" onclick="printImage()">{% icon 'print' %} طباعة الصورة</button>{% endif %}
-          </div><div class="panel-b">
-            {% if firstfile %}
-              {% for i in firstfile %}{% if i.files.name|doc_kind == 'image' %}
-              <div class="dt-img"><img src="{% url 'docmanag:archive_file' i.id %}" class="product-image" alt="صورة القرار"></div>
-              {% endif %}{% endfor %}
-              <div class="doc-list">
-              {% for i in uploadfiles %}<div class="attachment-file-row row between wrap note" role="button" tabindex="0" aria-label="معاينة {{ i.files.name|doc_name }}" data-pv data-pv-name="{{ i.files.name|doc_name }}" data-pv-url="{% url 'docmanag:archive_file' i.id %}" data-pv-dl="{% url 'docmanag:archive_file' i.id %}" data-pv-page="{% url 'docmanag:archive_file' i.id %}" data-pv-kind="{{ i.files.name|doc_kind }}">  <span class="row gap-s trunc attachment-file-main">{% icon 'clip' 'sm' %}<span class="trunc">{{ i.files.name|doc_name }}</span></span>  <span class="row gap-s attachment-file-actions"><span class="btn sm" data-pv-btn>{% icon 'eye' 'sm' %}معاينة</span><a class="btn sm" href="{% url 'docmanag:archive_file' i.id %}" download aria-label="تنزيل {{ i.files.name|doc_name }}">{% icon 'download' 'sm' %}</a></span></div>{% endfor %}
-              </div>
-            {% else %}
-              <div class="empty"><div class="ico">{% icon 'clip' %}</div><h4>لا توجد مرفقات</h4><span>لم تُرفع مرفقات لهذا القرار بعد.</span></div>
-            {% endif %}
-          </div></section>
-        </div>
-      </div>
-
+      <!-- شريط الإجراءات -->
       {% if request.user.is_superuser %}
-      <div class="dt-actions no-print mb-3">
-        <a href="{% url 'docmanag:edit' master.id %}" class="btn primary">{% icon 'edit' %} تعديل</a>
-        <a href="/archive/" class="btn ok">{% icon 'checkc' %} تأكيد</a>
+      <div class="dt-bar no-print">
+        <div class="dt-bar-actions">
+          <button type="submit" form="dtUpload" class="dt-btn dt-btn-primary">{% icon 'checkc' %} تسجيل القرار</button>
+          <a class="dt-btn" href="/archive/">{% icon 'check' %} تأكيد</a>
+          <a class="dt-btn" href="{% url 'docmanag:edit' master.id %}">{% icon 'edit' %} تعديل</a>
+        </div>
+        <div class="dt-bar-status">حالة الاستلام:
+          {% if rec_total %}<b>تم استلام {{ rec_done }} من {{ rec_total }}</b>{% else %}<b>لا يوجد مستلمون</b>{% endif %}
+        </div>
       </div>
-      <form class="no-print mt-3"><div id="hidden_div" class="dt-upload"><input type="file" multiple name="uploadfoles" class="in"><button type="submit" class="btn primary">تسجيل القرار</button></div></form>
       {% endif %}
-    </div></section>
-  </div>
 
+      <div class="dt-grid">
+
+        <!-- البطاقة الرئيسية (يمين) -->
+        <section class="dt-card dt-main-card">
+
+          <div class="dt-head">
+            <div class="dt-title">
+              <h1>قرار {{ master.order_code }}{% if master.order_date %} / {{ master.order_date|date:"Y" }}{% endif %}</h1>
+              {% include "archive/partials/_edited_badge.html" %}
+            </div>
+            <div class="dt-dates">
+              <div>تاريخ القرار: <b class="num">{{ master.order_date|date:'Y/m/d'|default:'—' }}</b></div>
+              <div>اعتباراً من: <b class="num">{{ master.do_order_from_date|date:'Y/m/d'|default:'—' }}</b></div>
+            </div>
+          </div>
+
+          <div class="dt-data">
+            <div class="dt-cell"><span class="dt-l">نوع القرار:</span><span class="dt-v">{{ master.id_help.help_name|default:'—' }}</span></div>
+            <div class="dt-cell"><span class="dt-l">ديباجة القرار:</span><span class="dt-v">{{ master.order_note_1|default:'—' }}</span></div>
+            <div class="dt-cell"><span class="dt-l">تأثيرات القرار:</span><span class="dt-v">
+              {% if master.efect_tarkea %}<span class="pill ok">{% icon 'check' %} الترقيات</span>{% endif %}{% if master.efect_tqarer %}<span class="pill ok">{% icon 'check' %} التقارير</span>{% endif %}{% if master.efect_alwat %}<span class="pill ok">{% icon 'check' %} العلاوات</span>{% endif %}{% if master.eskat_moda %}<span class="pill ok">{% icon 'check' %} اسقاط المد</span>{% endif %}{% if not master.efect_tarkea and not master.efect_tqarer and not master.efect_alwat and not master.eskat_moda %}—{% endif %}
+            </span></div>
+            <div class="dt-cell"><span class="dt-l">تاريخ التسجيل:</span><span class="dt-v num">{{ master.reserved_date|date:'Y/m/d'|default:'—' }}</span></div>
+          </div>
+
+          <div class="dt-tabs" role="tablist">
+            <button type="button" class="dt-tab active" data-dt-tab="emp" role="tab" aria-selected="true">تفاصيل الموظفين</button>
+            <button type="button" class="dt-tab" data-dt-tab="log" role="tab" aria-selected="false">سجل التغييرات{% if edit_logs %}<span class="dt-tab-n">{{ edit_logs|length }}</span>{% endif %}</button>
+          </div>
+
+          <div class="dt-pane" id="dt-pane-emp" role="tabpanel">
+            <div class="dt-tbl-wrap" id="dtEmpWrap">
+              <table class="dt-tbl">
+                <thead><tr>
+                  <th>م</th><th>رقم العامل</th><th>رقم القرار</th><th>الاسم</th><th>الوظيفه</th><th>الدرجه</th><th>المجموعه الوظيفيه</th><th>جهه العمل</th><th>تاريخ الدرجه</th><th>تاريخ المؤقت</th>
+                </tr></thead>
+                <tbody>
+                {% for person in qrar_detils %}
+                  <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ person.emptid|default:'—' }}</td>
+                    <td>{{ person.code_order|default:'—' }}</td>
+                    <td>{{ person.emp_name|default:'—' }}</td>
+                    <td>{{ person.job_name|default:'—' }}</td>
+                    <td>{{ person.num_drga_text|default:'—' }}</td>
+                    <td>{{ person.num_mgal_text|default:'—' }}</td>
+                    <td>{{ person.department_text|default:'—' }}</td>
+                    <td>{{ person.last_drga|date:"Y/m/d"|default:'—' }}</td>
+                    <td>{{ person.date1|date:"Y/m/d"|default:'—' }}</td>
+                  </tr>
+                {% empty %}
+                  <tr><td colspan="10" class="dt-empty">لا يوجد موظفون مسجلون على هذا القرار</td></tr>
+                {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            <div class="dt-xhint" id="dtEmpHint"><span aria-hidden="true">↔</span> اسحب الجدول أفقياً لرؤية بقية الأعمدة</div>
+          </div>
+
+          <div class="dt-pane" id="dt-pane-log" role="tabpanel" hidden>
+            {% for lg in edit_logs %}
+              <div class="dt-log-item">
+                <div class="dt-log-who">{{ lg.editor_name|default:"مسؤول" }}<span>{{ lg.edited_at|date:"Y/m/d H:i" }}</span>{% if lg.after_receipt %}<em>بعد الاستلام</em>{% endif %}</div>
+                <ul>
+                {% for c in lg.changes %}
+                  <li><span class="dt-log-lbl">{{ c.label }}</span>
+                  {% if c.kind == "set" %}
+                    {% if c.added %}<div class="dt-log-new">أُضيف: {{ c.added|join:"، " }}{% if c.added_n > c.added|length %} ...{% endif %}</div>{% endif %}
+                    {% if c.removed %}<div class="dt-log-old">حُذف: {{ c.removed|join:"، " }}{% if c.removed_n > c.removed|length %} ...{% endif %}</div>{% endif %}
+                  {% else %}
+                    <div class="dt-log-old">قبل: <span>{{ c.old }}</span></div><div class="dt-log-new">بعد: <b>{{ c.new }}</b></div>
+                  {% endif %}
+                  </li>
+                {% endfor %}
+                </ul>
+              </div>
+            {% empty %}
+              <div class="dt-empty">لا توجد تغييرات مسجلة على هذا القرار</div>
+            {% endfor %}
+          </div>
+
+          <!-- الاستلامات -->
+          <section class="dt-receipts">
+            <div class="dt-receipts-h">
+              <h3>{% icon 'usercheck' %} الاستلامات</h3>
+              {% if request.user.is_superuser %}<a class="dt-btn dt-btn-sm" href="{% url 'docmanag:Reservers_add' master.pk %}">{% icon 'plus' %} تعديل المستلمين</a>{% endif %}
+            </div>
+            <div class="dt-tbl-wrap">
+              <table class="dt-tbl">
+                <thead><tr>
+                  <th>الاسم</th><th>حالة الاستلام</th><th>تاريخ الإسناد</th>{% if request.user.is_superuser %}<th></th>{% endif %}
+                </tr></thead>
+                <tbody>
+                {% for person in emp_detils %}
+                  <tr>
+                    <td>{% if person.reserver_name %}{{ person.reserver_name }}{% elif person.user_re %}{{ person.user_re.get_full_name|default:person.user_re.username }}{% else %}—{% endif %}</td>
+                    <td>{% if person.done %}<span class="dt-ok">تم الاستلام</span>{% else %}<span class="dt-no">لم يتم الاستلام</span>{% endif %}</td>
+                    <td class="num">{{ person.reserved_data|date:"Y/m/d"|default:'—' }}</td>
+                    {% if request.user.is_superuser %}
+                    <td><a class="dt-btn dt-btn-sm" title="حذف المستلم" href="{% url 'docmanag:delet_resever' person.id_id person.user_re_id %}" onclick="return confirm('هل تريد حذف هذا المستلم؟')">{% icon 'x' %}</a></td>
+                    {% endif %}
+                  </tr>
+                {% empty %}
+                  <tr><td colspan="4" class="dt-empty">لا يوجد مستلمون على هذا القرار</td></tr>
+                {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          {% if request.user.is_superuser %}
+          <div class="dt-foot no-print">
+            <a class="dt-btn" href="/archive/">إلغاء</a>
+            <button type="submit" form="dtUpload" class="dt-btn dt-btn-primary">حفظ</button>
+          </div>
+          {% endif %}
+
+        </section>
+
+        <!-- بطاقة المرفقات (يسار) -->
+        <aside class="dt-card dt-att">
+          <h3 class="dt-card-h">{% icon 'clip' %} مرفقات القرار</h3>
+
+          <form id="dtUpload" method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="dt-drop">
+              <div class="dt-drop-ico">{% icon 'clip' %}</div>
+              {% if not uploadfiles %}
+                <p class="dt-drop-t">لا توجد مرفقات</p>
+                <p class="dt-drop-s">لم تُرفع مرفقات لهذا القرار بعد. يمكنك سحب وإفلات الملفات هنا أو الضغط على الزر أدناه.</p>
+              {% else %}
+                <p class="dt-drop-t">{{ uploadfiles|length }} مرفق</p>
+                <p class="dt-drop-s">أضف ملفات جديدة إلى القرار من الزر أدناه.</p>
+              {% endif %}
+              <input type="file" id="dtFile" name="uploadfoles" multiple class="dt-file" accept="*/*">
+              <button type="button" class="dt-btn dt-btn-outline" onclick="document.getElementById('dtFile').click()">+ إرفاق ملفات</button>
+              <div id="dtFileName" class="dt-file-name"></div>
+            </div>
+          </form>
+
+          {% if firstfile %}
+            {% for i in firstfile %}{% if i.files.name|doc_kind == 'image' %}
+            <div style="text-align:center;margin-top:14px"><img src="{% url 'docmanag:archive_file' i.id %}" class="product-image" alt="صورة القرار" style="max-width:100%;max-height:52vh;border:1px solid #e3e6ec;border-radius:10px"></div>
+            {% endif %}{% endfor %}
+          {% endif %}
+
+          {% if uploadfiles %}
+          <div class="doc-list" style="display:flex;flex-direction:column;gap:8px;margin-top:14px">
+            {% for i in uploadfiles %}<div class="attachment-file-row row between wrap note" role="button" tabindex="0" aria-label="معاينة {{ i.files.name|doc_name }}" data-pv data-pv-name="{{ i.files.name|doc_name }}" data-pv-url="{% url 'docmanag:archive_file' i.id %}" data-pv-dl="{% url 'docmanag:archive_file' i.id %}" data-pv-page="{% url 'docmanag:archive_file' i.id %}" data-pv-kind="{{ i.files.name|doc_kind }}">  <span class="row gap-s trunc attachment-file-main">{% icon 'clip' 'sm' %}<span class="trunc">{{ i.files.name|doc_name }}</span></span>  <span class="row gap-s attachment-file-actions"><span class="btn sm" data-pv-btn>{% icon 'eye' 'sm' %}معاينة</span><a class="btn sm" href="{% url 'docmanag:archive_file' i.id %}" download aria-label="تنزيل {{ i.files.name|doc_name }}">{% icon 'download' 'sm' %}</a></span></div>{% endfor %}
+          </div>
+          {% endif %}
+
+          {% if firstfile %}
+          <div style="margin-top:14px;text-align:center">
+            <button type="button" class="dt-btn dt-btn-sm" onclick="printImage()">{% icon 'print' %} طباعة الصورة</button>
+          </div>
+          {% endif %}
+        </aside>
+
+      </div>
+
+    </div>
+  </div>
 {% endblock content %}
 
 <!-- Specific Page JS goes HERE  -->
 {% block javascripts %}
 
-  <!-- jQuery -->
   <script src="/static/assets/plugins/jquery/jquery.min.js"></script>
-  <!-- Bootstrap 4 -->
   <script src="/static/assets/plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
-  <!-- AdminLTE App -->
-  <!-- AdminLTE for demo purposes -->
   <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/elevatezoom/3.0.8/jquery.elevatezoom.min.js"></script>
   <script>
     $(document).ready(function() {
       $('.product-image').each(function() {
         $(this).elevateZoom({
-          zoomType: "window",  // اضبط نوع التكبير على "lens" لعرض عدسة تكبير
-          lensShape: "crosshair", // اضبط شكل عدسة التكبير على دائري
-          lensSize: 100,     // اضبط حجم عدسة التكبير بالبكسل (200 على سبيل المثال)
-          zoomWindowFadeIn: 500,  // اضبط سرعة ظهور نافذة التكبير بالمللي ثانية (500 على سبيل المثال)
-          zoomWindowFadeOut: 500, // اضبط سرعة اختفاء نافذة التكبير بالمللي ثانية (500 على سبيل المثال)
-          lensFadeIn: 500,
-          lensFadeOut: 500,
-          easing: true,        // اضبط تفعيل تأثيرات التلاشي
-          galleryActiveClass: 'active',
-          preload: $(this).data('zoom-image'), // قم بتحميل الصورة عالية الدقة مسبقا (إن وجدت)
-          scrollZoom: false    // قم بإلغاء تفعيل التمرير أثناء التكبير
+          zoomType: "window", lensShape: "crosshair", lensSize: 100,
+          zoomWindowFadeIn: 500, zoomWindowFadeOut: 500,
+          lensFadeIn: 500, lensFadeOut: 500,
+          easing: true, galleryActiveClass: 'active',
+          preload: $(this).data('zoom-image'), scrollZoom: false
         });
       });
     });
@@ -218,6 +315,33 @@
         if(e.target.classList&&e.target.classList.contains('dt-modal'))closeM(e.target);
       });
       document.addEventListener('keydown',function(e){if(e.key==='Escape'){document.querySelectorAll('.dt-modal.dt-open').forEach(closeM)}});
+    })();
+  </script>
+  <script>
+    (function(){
+      // تبويبات البطاقة
+      var tabs=document.querySelectorAll('.dt-page .dt-tab');
+      tabs.forEach(function(t){
+        t.addEventListener('click',function(){
+          tabs.forEach(function(x){x.classList.remove('active');x.setAttribute('aria-selected','false')});
+          t.classList.add('active');t.setAttribute('aria-selected','true');
+          document.querySelectorAll('.dt-page .dt-pane').forEach(function(p){p.hidden=true});
+          var pane=document.getElementById('dt-pane-'+t.getAttribute('data-dt-tab'));
+          if(pane)pane.hidden=false;
+        });
+      });
+      // تنبيه التمرير الأفقي لجدول الموظفين
+      var w=document.getElementById('dtEmpWrap'), h=document.getElementById('dtEmpHint');
+      if(w&&h){
+        var upd=function(){h.classList.toggle('on', w.scrollWidth>w.clientWidth+2)};
+        upd(); window.addEventListener('resize',upd);
+      }
+      // اسم الملف المختار
+      var inp=document.getElementById('dtFile'), out=document.getElementById('dtFileName');
+      if(inp&&out){inp.addEventListener('change',function(){
+        if(!inp.files.length){out.textContent='';return}
+        out.textContent='الملفات المختارة: '+Array.prototype.map.call(inp.files,function(f){return f.name}).join('، ');
+      });}
     })();
   </script>
   <script>

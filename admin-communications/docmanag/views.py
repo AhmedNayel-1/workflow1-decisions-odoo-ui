@@ -1170,7 +1170,9 @@ def all_detils(request,id):
             obj5=uploadfile.objects.create(order=OrdersPost.objects.get(id=obj.id),files=f) 
 
     from .editlog import logs_for
-    return  render(request,'archive/detils-pic2.html',{'qrar_detils':qrar_detils,'emp_detils':emp_detils,'master':master,'uploadfiles':uploadfiles,'firstfile':firstfile,'edit_logs':logs_for(id)}) 
+    rec_total = len(emp_detils)
+    rec_done  = sum(1 for p in emp_detils if p.done)
+    return  render(request,'archive/detils-pic2.html',{'qrar_detils':qrar_detils,'emp_detils':emp_detils,'master':master,'uploadfiles':uploadfiles,'firstfile':firstfile,'edit_logs':logs_for(id),'rec_total':rec_total,'rec_done':rec_done}) 
 
 
 def home(request):        
