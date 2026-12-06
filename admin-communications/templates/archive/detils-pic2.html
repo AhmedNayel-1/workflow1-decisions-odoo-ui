@@ -50,6 +50,11 @@
   .dt-page .dt-drop-t{font-weight:700;margin:10px 0 4px;font-size:15px}
   .dt-page .dt-drop-s{font-size:13px;color:var(--dt-muted);margin:0 0 14px;line-height:1.8}
   .dt-page .dt-file{display:none}
+  .dt-page .dt-up2{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .dt-page .dt-scan-msg{margin-top:10px;font-size:13px;line-height:1.8;border-radius:8px;padding:8px 10px;text-align:right}
+  .dt-page .dt-scan-msg.busy{background:#f2f5fa;color:#334155}
+  .dt-page .dt-scan-msg.err{background:#fdecec;color:#b42318;border:1px solid #f5c2c0}
+  .dt-page .dt-scan-msg.ok{background:#e9f7ef;color:#067647;border:1px solid #bfe6cf}
   .dt-page .dt-file-name{margin-top:10px;font-size:13px;color:var(--dt-brand);font-weight:600;overflow-wrap:anywhere}
   .dt-page .dt-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:6px}
   .dt-page .dt-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -255,9 +260,13 @@
                 <p class="dt-drop-t">{{ uploadfiles|length }} مرفق</p>
                 <p class="dt-drop-s">أضف ملفات جديدة إلى القرار من الزر أدناه.</p>
               {% endif %}
-              <input type="file" id="dtFile" name="uploadfoles" multiple class="dt-file" accept="*/*">
-              <button type="button" class="dt-btn dt-btn-outline" onclick="document.getElementById('dtFile').click()">+ إرفاق ملفات</button>
-              <div id="dtFileName" class="dt-file-name"></div>
+              <input type="file" id="dtFile" name="uploadfoles" multiple class="dt-file" accept="image/*,application/pdf">
+              <div class="dt-up2">
+                <button type="button" class="dt-btn dt-btn-outline" id="dtPick">{% icon 'upload' %} رفع من الجهاز</button>
+                <button type="button" class="dt-btn dt-btn-outline" id="dtScan">{% icon 'print' %} سحب من الاسكانر</button>
+              </div>
+              <div class="dt-file-name" id="dtFileName"></div>
+              <div class="dt-scan-msg" id="dtScanMsg" hidden></div>
             </div>
           </form>
 
@@ -343,6 +352,63 @@
         if(!inp.files.length){out.textContent='';return}
         out.textContent='الملفات المختارة: '+Array.prototype.map.call(inp.files,function(f){return f.name}).join('، ');
       });}
+    })();
+  </script>
+  <script>
+    /* مرفقات القرار: رفع من الجهاز + سحب من الاسكانر عبر خدمة محلية على جهاز المستخدم */
+    (function(){
+      var SCAN = 'http://127.0.0.1:8767';
+      var pick = document.getElementById('dtPick'),
+          scan = document.getElementById('dtScan'),
+          inp  = document.getElementById('dtFile'),
+          form = document.getElementById('dtUpload'),
+          msg  = document.getElementById('dtScanMsg');
+      function say(txt, kind){
+        if(!msg) return;
+        msg.hidden = false;
+        msg.className = 'dt-scan-msg ' + (kind || '');
+        msg.textContent = txt;
+      }
+      if(pick && inp){ pick.addEventListener('click', function(){ inp.click(); }); }
+      if(inp && form){
+        inp.addEventListener('change', function(){
+          if(!inp.files || !inp.files.length) return;
+          say('جارٍ رفع ' + inp.files.length + ' ملف إلى القرار…', 'busy');
+          form.submit();
+        });
+      }
+      if(scan && inp && form){
+        scan.addEventListener('click', function(){
+          scan.disabled = true;
+          say('جارٍ الاتصال بخدمة الاسكانر على جهازك…', 'busy');
+          var done = false;
+          var ctl = window.AbortController ? new AbortController() : null;
+          var timer = setTimeout(function(){ if(!done && ctl){ try{ ctl.abort(); }catch(e){} } }, 4000);
+          function fail(){
+            if(done) return; done = true; clearTimeout(timer); scan.disabled = false;
+            say('خدمة الاسكانر غير متاحة على هذا الجهاز. شغّل برنامج المسح scanner_bridge ثم أعد المحاولة، أو استخدم رفع من الجهاز.', 'err');
+          }
+          fetch(SCAN + '/health', { mode:'cors', signal: ctl ? ctl.signal : undefined })
+            .then(function(r){ return r.json(); })
+            .then(function(h){
+              if(!h || h.ok === false) throw new Error('down');
+              var dev = (h.devices && h.devices.length) ? h.devices[0].id : '';
+              say('جارٍ سحب الصفحة من الاسكانر…', 'busy');
+              return fetch(SCAN + '/scan', { method:'POST', headers:{'Content-Type':'application/json'},
+                                             body: JSON.stringify({ device: dev, format: 'png' }) });
+            })
+            .then(function(r){ if(!r.ok) throw new Error('scan failed'); return r.blob(); })
+            .then(function(blob){
+              done = true; clearTimeout(timer);
+              var name = 'scan_' + Date.now() + (blob.type === 'application/pdf' ? '.pdf' : '.png');
+              var f = new File([blob], name, { type: blob.type || 'image/png' });
+              var dt = new DataTransfer(); dt.items.add(f); inp.files = dt.files;
+              say('تم سحب الصفحة، جارٍ حفظها في مرفقات القرار…', 'ok');
+              form.submit();
+            })
+            .catch(fail);
+        });
+      }
     })();
   </script>
   <script>

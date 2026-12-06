@@ -1,0 +1,5 @@
+# ويندوز (WIA)
+pywin32>=306; sys_platform == "win32"
+# مشترك
+Pillow>=10.0
+requests>=2.32
