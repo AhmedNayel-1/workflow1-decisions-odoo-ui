@@ -212,6 +212,10 @@ MEDIA_ROOT = BASE_DIR / "media"
 # واضبط SCANNER_BRIDGE_TOKEN في الخدمة وفي البيئة.
 SCANNER_BRIDGE_URL = os.environ.get("SCANNER_BRIDGE_URL", "http://127.0.0.1:8767")
 SCANNER_BRIDGE_TOKEN = os.environ.get("SCANNER_BRIDGE_TOKEN", "")
+
+# ملف رفيق المسح الذي يقدّمه التطبيق للتحميل من صفحة القرارات.
+# ضع الملف في media/downloads/scanner_app.exe أو اضبط المسار في البيئة.
+SCANNER_APP_PATH = os.environ.get("SCANNER_APP_PATH", str(BASE_DIR / "media" / "downloads" / "scanner_app.exe"))
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Render preview deploy: CSRF origins from env (comma separated), default Render domain

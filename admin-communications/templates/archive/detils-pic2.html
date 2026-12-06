@@ -41,7 +41,7 @@
   .dt-page .dt-btn-outline:hover{background:#f3eef2;color:var(--dt-brand)}
   .dt-page .dt-btn-sm{padding:5px 10px;font-size:13px}
   /* البطاقة الرئيسية يميناً (٢fr) وبطاقة المرفقات يساراً (١fr) */
-  .dt-page .dt-grid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:start}
+  .dt-page .dt-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
   .dt-page .dt-card{background:#fff;border:1px solid var(--dt-line);border-radius:12px;padding:18px 20px;min-width:0}
   .dt-page .dt-card-h{font-size:17px;font-weight:700;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid #f0f1f4}
   .dt-page .dt-drop{border:2px dashed #c7ccd6;border-radius:10px;padding:26px 16px;text-align:center;background:#fafafb}
@@ -50,6 +50,20 @@
   .dt-page .dt-drop-t{font-weight:700;margin:10px 0 4px;font-size:15px}
   .dt-page .dt-drop-s{font-size:13px;color:var(--dt-muted);margin:0 0 14px;line-height:1.8}
   .dt-page .dt-file{display:none}
+  .dt-page .dt-big{position:relative;margin-top:14px;border:1px solid var(--dt-line);border-radius:10px;overflow:hidden;background:#fafafb}
+  .dt-page .dt-big-body{display:flex;align-items:center;justify-content:center;min-height:240px;max-height:50vh;overflow:hidden}
+  .dt-page .dt-big-body img{max-width:100%;max-height:50vh;display:block}
+  .dt-page .dt-big-pdf{width:100%;height:50vh;border:0;background:#fff;display:block}
+  .dt-page .dt-big-none{padding:34px 14px;color:var(--dt-muted);font-size:14px;text-align:center}
+  .dt-page .dt-big-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;border-top:1px solid #eceef2;background:#fff}
+  .dt-page .dt-big-name{font-size:13px;font-weight:600;color:#111;max-width:44%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dt-page .dt-big-btns{display:flex;gap:6px;flex-wrap:wrap}
+  .dt-page .dt-thumbs{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 4px;margin-top:6px}
+  .dt-page .dt-thumb{flex:0 0 auto;width:78px;height:104px;border:2px solid var(--dt-line);border-radius:8px;background:#fff;padding:0;overflow:hidden;cursor:pointer;position:relative}
+  .dt-page .dt-thumb.active{border-color:#1a73e8;box-shadow:0 0 0 2px rgba(26,115,232,.18)}
+  .dt-page .dt-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .dt-page .dt-thumb iframe{width:216px;height:288px;border:0;transform:scale(0.361);transform-origin:top left;pointer-events:none}
+  .dt-page .dt-thumb-ext{display:flex;align-items:center;justify-content:center;height:100%;font-size:12px;color:var(--dt-muted);font-weight:700}
   .dt-page .dt-up2{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
   .dt-page .dt-scan-opts{display:grid;grid-template-columns:1fr;gap:8px;margin-top:12px;text-align:right}
   .dt-page .dt-scan-opts[hidden]{display:none}
@@ -58,6 +72,7 @@
   .dt-page .dt-scan-msg{margin-top:10px;font-size:13px;line-height:1.8;border-radius:8px;padding:8px 10px;text-align:right}
   .dt-page .dt-scan-msg.busy{background:#f2f5fa;color:#334155}
   .dt-page .dt-scan-msg.err{background:#fdecec;color:#b42318;border:1px solid #f5c2c0}
+  .dt-page .dt-scan-msg .dt-dl{color:inherit;font-weight:700;text-decoration:underline}
   .dt-page .dt-scan-msg.ok{background:#e9f7ef;color:#067647;border:1px solid #bfe6cf}
   .dt-page .dt-file-name{margin-top:10px;font-size:13px;color:var(--dt-brand);font-weight:600;overflow-wrap:anywhere}
   .dt-page .dt-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:6px}
@@ -79,7 +94,12 @@
   .dt-page .dt-tbl-wrap{overflow-x:auto}
   .dt-page .dt-xhint{display:none;align-items:center;gap:6px;font-size:12px;color:#6b7280;padding:6px 2px 0}
   .dt-page .dt-xhint.on{display:flex}
-  .dt-page table.dt-tbl{width:100%;max-width:100%;border-collapse:collapse;font-size:11.5px;table-layout:fixed}
+  .dt-page table.dt-tbl{width:100%;max-width:100%;border-collapse:collapse;font-size:11.5px;table-layout:auto;min-width:760px}
+  .dt-page .dt-receipts table.dt-tbl{min-width:0;table-layout:fixed}
+  .dt-page .dt-receipts .dt-tbl th:nth-child(1), .dt-page .dt-receipts .dt-tbl td:nth-child(1){width:44%}
+  .dt-page .dt-receipts .dt-tbl th:nth-child(2), .dt-page .dt-receipts .dt-tbl td:nth-child(2){width:24%}
+  .dt-page .dt-receipts .dt-tbl th:nth-child(3), .dt-page .dt-receipts .dt-tbl td:nth-child(3){width:22%}
+  .dt-page .dt-receipts .dt-tbl th:nth-child(4), .dt-page .dt-receipts .dt-tbl td:nth-child(4){width:44px}
   .dt-page .dt-tbl th{background:#f9fafb;color:var(--dt-muted);text-align:right;padding:6px 4px;border-bottom:1px solid var(--dt-line);
            white-space:normal;overflow-wrap:anywhere;font-weight:600;font-size:11px;line-height:1.35}
   .dt-page .dt-tbl td{padding:6px 4px;border-bottom:1px solid #f1f2f5;white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.45}
@@ -253,7 +273,7 @@
         </section>
 
         <!-- بطاقة المرفقات (يسار) -->
-        <aside class="dt-card dt-att" data-scan-url="{{ scan_bridge_url|default:'http://127.0.0.1:8767' }}" data-scan-token="{{ scan_bridge_token|default:'' }}">
+        <aside class="dt-card dt-att" data-scan-url="{{ scan_bridge_url|default:'http://127.0.0.1:8767' }}" data-scan-token="{{ scan_bridge_token|default:'' }}" data-scan-dl="{% url 'docmanag:scanner_app' %}">
           <h3 class="dt-card-h">{% icon 'clip' %} المرفقات</h3>
 
           <form id="dtUpload" method="post" enctype="multipart/form-data">
@@ -272,32 +292,54 @@
                 <button type="button" class="dt-btn dt-btn-outline" id="dtPick">{% icon 'upload' %} رفع من الجهاز</button>
                 <button type="button" class="dt-btn dt-btn-outline" id="dtScan">{% icon 'print' %} سحب من الاسكانر</button>
               </div>
+              <div class="dt-file-name" id="dtFileName"></div>
+              <div class="dt-scan-msg" id="dtScanMsg" hidden></div>
               <div class="dt-scan-opts" id="dtScanOpts" hidden>
                 <label>الاسكانر<select id="dtDev"></select></label>
                 <label>المصدر<select id="dtSrc"><option value="flatbed">ورقة ورقة (زجاج)</option><option value="adf">رزمة ورق (ADF)</option></select></label>
                 <label>الناتج<select id="dtFmt"><option value="pdf">ملف PDF واحد</option><option value="images">صور منفصلة</option></select></label>
               </div>
-              <div class="dt-file-name" id="dtFileName"></div>
-              <div class="dt-scan-msg" id="dtScanMsg" hidden></div>
             </div>
           </form>
 
-          {% if firstfile %}
-            {% for i in firstfile %}{% if i.files.name|doc_kind == 'image' %}
-            <div style="text-align:center;margin-top:14px"><img src="{% url 'docmanag:archive_file' i.id %}" class="product-image" alt="صورة القرار" style="max-width:100%;max-height:52vh;border:1px solid #e3e6ec;border-radius:10px"></div>
-            {% endif %}{% endfor %}
-          {% endif %}
-
           {% if uploadfiles %}
-          <div class="doc-list" style="display:flex;flex-direction:column;gap:8px;margin-top:14px">
-            {% for i in uploadfiles %}<div class="attachment-file-row row between wrap note" role="button" tabindex="0" aria-label="معاينة {{ i.files.name|doc_name }}" data-pv data-pv-name="{{ i.files.name|doc_name }}" data-pv-url="{% url 'docmanag:archive_file' i.id %}" data-pv-dl="{% url 'docmanag:archive_file' i.id %}" data-pv-page="{% url 'docmanag:archive_file' i.id %}" data-pv-kind="{{ i.files.name|doc_kind }}">  <span class="row gap-s trunc attachment-file-main">{% icon 'clip' 'sm' %}<span class="trunc">{{ i.files.name|doc_name }}</span></span>  <span class="row gap-s attachment-file-actions"><span class="btn sm" data-pv-btn>{% icon 'eye' 'sm' %}معاينة</span><a class="btn sm" href="{% url 'docmanag:archive_file' i.id %}" download aria-label="تنزيل {{ i.files.name|doc_name }}">{% icon 'download' 'sm' %}</a></span></div>{% endfor %}
+          {% with f=uploadfiles.0 %}
+          <div class="dt-big" id="dtBig" data-pv data-pv-name="{{ f.files.name|doc_name }}" data-pv-url="{% url 'docmanag:archive_file' f.id %}" data-pv-dl="{% url 'docmanag:archive_file' f.id %}" data-pv-page="{% url 'docmanag:archive_file' f.id %}" data-pv-kind="{{ f.files.name|doc_kind }}">
+            <div class="dt-big-body" id="dtBigBody">
+              {% if f.files.name|doc_kind == 'image' %}
+                <img class="product-image" id="dtBigImg" src="{% url 'docmanag:archive_file' f.id %}" alt="{{ f.files.name|doc_name }}">
+              {% elif f.files.name|doc_kind == 'pdf' %}
+                <iframe class="dt-big-pdf" id="dtBigFrame" src="{% url 'docmanag:archive_file' f.id %}#page=1&view=FitH" title="{{ f.files.name|doc_name }}"></iframe>
+              {% else %}
+                <div class="dt-big-none">لا تتوفر معاينة مباشرة لهذا النوع</div>
+              {% endif %}
+            </div>
+            <div class="dt-big-actions">
+              <span class="dt-big-name" id="dtBigName">{{ f.files.name|doc_name }}</span>
+              <span class="dt-big-btns">
+                <button type="button" class="dt-btn dt-btn-sm" data-pv-btn>{% icon 'eye' 'sm' %} معاينة</button>
+                <a class="dt-btn dt-btn-sm" id="dtBigDl" href="{% url 'docmanag:archive_file' f.id %}" download>{% icon 'download' 'sm' %} تنزيل</a>
+                {% if firstfile %}<button type="button" class="dt-btn dt-btn-sm" onclick="printImage()">{% icon 'print' 'sm' %} طباعة الصورة</button>{% endif %}
+              </span>
+            </div>
           </div>
-          {% endif %}
+          {% endwith %}
 
-          {% if firstfile %}
-          <div style="margin-top:14px;text-align:center">
-            <button type="button" class="dt-btn dt-btn-sm" onclick="printImage()">{% icon 'print' %} طباعة الصورة</button>
+          <div class="dt-thumbs" id="dtThumbs">
+            {% for i in uploadfiles %}{% with k=i.files.name|doc_kind %}
+            <button type="button" class="dt-thumb{% if forloop.first %} active{% endif %}"
+                    data-t-url="{% url 'docmanag:archive_file' i.id %}"
+                    data-t-name="{{ i.files.name|doc_name }}"
+                    data-t-kind="{{ k }}"
+                    title="{{ i.files.name|doc_name }}">
+              {% if k == 'image' %}<img src="{% url 'docmanag:archive_file' i.id %}" alt="{{ i.files.name|doc_name }}" loading="lazy">
+              {% elif k == 'pdf' %}<iframe src="{% url 'docmanag:archive_file' i.id %}#page=1&view=FitH&toolbar=0&navpanes=0" scrolling="no" title="PDF"></iframe>
+              {% else %}<span class="dt-thumb-ext">{{ i.files.name|th_ext }}</span>{% endif %}
+            </button>
+            {% endwith %}{% endfor %}
           </div>
+          {% else %}
+          <div class="dt-big dt-big-empty"><div class="dt-big-none">لا توجد مرفقات لعرضها</div></div>
           {% endif %}
         </aside>
 
@@ -341,6 +383,38 @@
   </script>
   <script>
     (function(){
+      /* شريط المصغرات: يبدّل المعاينة الكبيرة ويبقي زر المعاينة والتنزيل يعملان */
+      (function(){
+        var big=document.getElementById('dtBig'), body=document.getElementById('dtBigBody'),
+            nm=document.getElementById('dtBigName'), dl=document.getElementById('dtBigDl');
+        var thumbs=document.querySelectorAll('.dt-thumb');
+        if(!big||!thumbs.length) return;
+        thumbs.forEach(function(t){
+          t.addEventListener('click', function(){
+            thumbs.forEach(function(x){x.classList.remove('active')});
+            t.classList.add('active');
+            var url=t.getAttribute('data-t-url'), kind=(t.getAttribute('data-t-kind')||'').toLowerCase(),
+                name=t.getAttribute('data-t-name')||'';
+            big.setAttribute('data-pv-url',url); big.setAttribute('data-pv-dl',url);
+            big.setAttribute('data-pv-page',url); big.setAttribute('data-pv-kind',kind);
+            big.setAttribute('data-pv-name',name);
+            if(nm) nm.textContent=name;
+            if(dl) dl.href=url;
+            if(!body) return;
+            body.innerHTML='';
+            if(kind.indexOf('image')>=0){
+              var im=document.createElement('img'); im.className='product-image'; im.id='dtBigImg';
+              im.src=url; im.alt=name; body.appendChild(im);
+            } else if(kind.indexOf('pdf')>=0){
+              var fr=document.createElement('iframe'); fr.className='dt-big-pdf'; fr.id='dtBigFrame';
+              fr.src=url+'#page=1&view=FitH'; fr.title=name; body.appendChild(fr);
+            } else {
+              var dv=document.createElement('div'); dv.className='dt-big-none';
+              dv.textContent='لا تتوفر معاينة مباشرة لهذا النوع'; body.appendChild(dv);
+            }
+          });
+        });
+      })();
       // تبويبات البطاقة
       var tabs=document.querySelectorAll('.dt-page .dt-tab');
       tabs.forEach(function(t){
@@ -372,6 +446,7 @@
       var host = document.querySelector('.dt-att');
       var SCAN = (host && host.getAttribute('data-scan-url')) || 'http://127.0.0.1:8767';
       var TOKEN = (host && host.getAttribute('data-scan-token')) || '';
+      var DL = (host && host.getAttribute('data-scan-dl')) || '';
       SCAN = SCAN.replace(/\/+$/, '');
       function hdrs(extra){
         var h = extra || {};
@@ -456,7 +531,12 @@
         var down = false;
         function fail(){
           if (down) return; down = true; clearTimeout(timer); scan.disabled = false;
-          say('خدمة الاسكانر غير متاحة على هذا الجهاز. شغّل برنامج المسح scanner_bridge ثم أعد المحاولة، أو استخدم رفع من الجهاز.', 'err');
+          if (!msg) return;
+          msg.hidden = false;
+          msg.className = 'dt-scan-msg err';
+          msg.innerHTML = 'خدمة الاسكانر غير متاحة على هذا الجهاز. ' +
+            (DL ? '<a class="dt-dl" href="' + DL + '" download>تحميل برنامج الاسكانر</a> وشغّله مرة واحدة، ' : '') +
+            'أو استخدم رفع من الجهاز.';
         }
         fetch(SCAN + '/health', { mode:'cors', headers: hdrs(), signal: ctl ? ctl.signal : undefined })
           .then(function(r){ return r.json(); })

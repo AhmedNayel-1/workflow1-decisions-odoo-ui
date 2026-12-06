@@ -2,14 +2,41 @@
   "name": "scanner-companion",
   "version": "0.1.0",
   "private": true,
-  "description": "رفيق المسح المحلي: تطبيق Electron صغير يعمل في الخلفية ويخدم صفحة القرارات",
+  "description": "رفيق المسح المحلي: تطبيق Electron صغير يثبّت نفسه لكل مستخدم ويعمل في الخلفية ويخدم صفحة القرارات",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "pack": "electron-packager . ScannerCompanion --platform=win32 --arch=x64 --out=dist --overwrite"
+    "dist": "electron-builder --win nsis --x64",
+    "dist-dir": "electron-builder --win dir --x64"
   },
   "devDependencies": {
     "electron": "^31.0.0",
-    "electron-packager": "^17.1.2"
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.nayel.scannercompanion",
+    "productName": "ScannerCompanion",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "selfinstall.js", "package.json", "assets/**"],
+    "extraResources": [
+      { "from": "engine", "to": "engine", "filter": ["**/*"] }
+    ],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": false,
+      "runAfterFinish": true,
+      "createDesktopShortcut": false,
+      "createStartMenuShortcut": true,
+      "shortcutName": "رفيق المسح",
+      "deleteAppDataOnUninstall": false,
+      "include": "installer.nsh",
+      "artifactName": "scanner_app.exe"
+    }
   }
 }

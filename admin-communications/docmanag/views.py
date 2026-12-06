@@ -1,3 +1,4 @@
+import os
 from django.contrib.auth import get_user_model
 User = get_user_model()
 from django.db.models.query_utils import select_related_descend
@@ -1155,6 +1156,17 @@ def get_qrar_detils(request,id):
     return  render(request,'test2.html',{'qrar_detils':qrar_detils})
 
 @login_required
+@login_required
+def scanner_app_file(request):
+    """تقديم ملف رفيق المسح (exe واحد) للتحميل من داخل التطبيق."""
+    from django.conf import settings as dj_settings
+    from django.http import FileResponse
+    path = getattr(dj_settings, 'SCANNER_APP_PATH', '') or ''
+    if not path or not os.path.exists(path):
+        raise Http404('برنامج الاسكانر غير مرفوع على السيرفر')
+    return FileResponse(open(path, 'rb'), as_attachment=True, filename='scanner_app.exe')
+
+
 def all_detils(request,id):                                                        
     master       =get_object_or_404(OrdersPost, id=id)
     if not can_view_order(request.user, master):
