@@ -269,7 +269,7 @@ def my_view(request, id):
                 # المنفذون المسؤولون عن الاستلام
                 want_res = {int(x) for x in request.POST.getlist('resevers') if str(x).isdigit()}
                 if request.POST.get('resevers_all_settlements'):
-                    want_res |= {u.id for u in settlements_users()}
+                    want_res |= {u.id for u in scope_users(request.user)}
                 gone_r = [u for u in old_res if u not in want_res]
                 add_r = [u for u in want_res if u not in old_res]
                 add_users = list(User.objects.filter(id__in=add_r))
@@ -484,7 +484,7 @@ from datetime import datetime
 from django.utils import timezone
 import re
 from .distribution import form_context
-from .sync import sync_order, remove_order, refresh_counts, settlements_users
+from .sync import sync_order, remove_order, refresh_counts, settlements_users, scope_users
 try:
     import cv2
 except ImportError:
@@ -680,7 +680,7 @@ def EventCreateView_new(request, id):
             )
 
         if request.POST.get('resevers_all_settlements'):
-            users = (users | settlements_users()).distinct()
+            users = (users | scope_users(request.user)).distinct()
         for re in users:
             EmpReservers.objects.create(
                 user_re=re,
@@ -854,7 +854,7 @@ def EventCreateView_new_2(request, id):
             )
 
         if request.POST.get('resevers_all_settlements'):
-            users = (users | settlements_users()).distinct()
+            users = (users | scope_users(request.user)).distinct()
         for re in users:
             EmpReservers.objects.create(
                 user_re=re,
@@ -1319,7 +1319,7 @@ def Reservers_add(request,id):
            have = set(EmpReservers.objects.filter(id=obj.id).values_list('user_re_id', flat=True))
            _recv = set(EmpReservers.objects.filter(id=obj.id, done=1).values_list('user_re_id', flat=True))
            _added = []
-           for su in settlements_users():
+           for su in scope_users(request.user):
                if su.id not in have:
                    EmpReservers.objects.create(user_re=su, reserver_name=su.first_name, reserved_data=datetime.now(), id=obj)
                    _added.append(su.first_name or su.username)

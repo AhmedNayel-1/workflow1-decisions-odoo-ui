@@ -100,6 +100,17 @@ def refresh_counts():
         for i, p in enumerate(pend, start=1)])
 
 
+def scope_users(user):
+    """كل مستخدمي وحدة هذا المستخدم ووحداتها الفرعية (حسب دوره أو سجل موظفه)."""
+    from django.contrib.auth import get_user_model
+    from docmanag.distribution import _acting_unit_ids, _unit_and_descendants, _users_of_units
+    User = get_user_model()
+    ids = _users_of_units(_unit_and_descendants(_acting_unit_ids(user)))
+    if not ids:
+        return User.objects.none()
+    return User.objects.filter(id__in=ids, is_active=True).order_by("id")
+
+
 def settlements_users():
     """مستخدمو قسم التسويات (الهيكل التنظيمي الموحد): من لهم موظف في الوحدة وما تحتها."""
     from django.contrib.auth import get_user_model

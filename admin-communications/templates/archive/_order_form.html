@@ -49,15 +49,16 @@
       </section>
 
       <section class="nf-sec"><h3 class="nf-sec-h">5. المنفّذون المسؤولون عن الاستلام <small>(موظفو القسم المختصون بتنفيذ القرار)</small></h3>
-        {{ executor_favs|json_script:"of-favs-data" }}{{ scope_tree|json_script:"of-tree-data" }}{{ executor_groups|json_script:"of-groups-data" }}
+        {{ executor_favs|json_script:"of-favs-data" }}{{ scope_tree|json_script:"of-tree-data" }}{{ tree_all|json_script:"of-tree-all-data" }}{{ executor_groups|json_script:"of-groups-data" }}
         <div class="of-mode" data-for="resevers"><button type="button" data-mode="scope" class="on">ضمن نطاقي</button><button type="button" data-mode="all">خارج النطاق (الكل)</button><button type="button" data-mode="groups">مجموعاتي</button><span class="of-mode-note"></span></div>
         <div class="of-fav" data-for="resevers"><div class="of-fav-row"><b>★ المفضلة</b><span class="of-fav-list"></span></div></div>
         <div class="of-grp" data-for="resevers" hidden><div class="of-grp-top"><b>مجموعاتي</b><span class="of-grp-list"></span><span class="of-grp-empty">لا توجد مجموعات بعد. اضغط "إنشاء مجموعة جديدة".</span></div><div class="of-save"><button type="button" class="of-savebtn">+ إنشاء مجموعة جديدة</button><span class="of-saveform" hidden><input type="text" maxlength="80" placeholder="اسم المجموعة (مثل: فريق المتابعة)"><button type="button" class="of-saveok">حفظ المجموعة</button><button type="button" class="of-savex">إلغاء</button></span><span class="of-savemsg"></span></div><div class="of-grp-hint" hidden>اختر الموظفين والأقسام من الشجرة، أو من "المتاحون" لمن هم خارج نطاقك، ثم اكتب الاسم واضغط "حفظ المجموعة".</div></div>
         <div class="of-scope" data-for="resevers"></div>
-        <div class="of-dual" data-dual="resevers" data-label="مستخدم" hidden>
-          <select name="resevers" multiple hidden>{% for person in users_list %}<option value="{{ person.pk }}" data-scope="{% if person.in_scope %}1{% endif %}"{% if person.pk in pf.res_ids %} selected{% endif %}>{{ person.first_name }}</option>{% endfor %}</select>
+        <div class="of-dual of-dual-tree" data-dual="resevers" data-tree="1" data-label="مستخدم" hidden>
+          <select name="resevers" multiple hidden>{% for person in users_list %}<option value="{{ person.pk }}" data-scope="{% if person.in_scope %}1{% endif %}"{% if person.pk in pf.res_ids %} selected{% endif %}>{{ person.get_full_name|default:person.username }}</option>{% endfor %}</select>
+          <div class="of-tree" data-tree-box></div>
         </div>
-        <label class="of-chk" style="margin-top:12px"><input type="checkbox" name="resevers_all_settlements" value="1" id="resevers_all_settlements"><span>توزيع القرار على كل مستخدمي قسم التسويات</span></label>
+        {% if all_scope_label %}<label class="of-chk" style="margin-top:12px"><input type="checkbox" name="resevers_all_settlements" value="1" id="resevers_all_settlements"><span>توزيع القرار على كل مستخدمي {{ all_scope_label }} ووحداتها الفرعية ({{ all_scope_count }})</span></label>{% endif %}
       </section>
     </div>
   </div>
@@ -98,6 +99,24 @@
 .of-grp{margin:0 0 12px;padding:10px 12px;background:#faf5f9;border:1px dashed #c9a9c0;border-radius:8px}.of-grp-top{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin-bottom:8px}.of-grp-top b{color:#714B67}.of-grp-top{align-items:flex-start}.of-grp-list{display:flex;flex-wrap:wrap;gap:8px}.of-gbox{display:flex;flex-direction:column;gap:4px}.of-gmem{list-style:none;margin:0;padding:6px 12px;background:#fff;border:1px solid #e5d5e0;border-radius:8px}.of-gmem li{padding:2px 0}.of-gchip.part{background:#f3e8ef}.of-gtg{width:22px!important;height:22px;padding:0!important;border:1px solid #714B67!important;border-radius:4px;margin:0 4px}.of-grp-empty,.of-grp-hint{color:#6b7280;font-size:13px}.of-grp-empty[hidden]{display:none}.of-fav-row[hidden]{display:none}.of-fav-row{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:2px 0}.of-gchip{display:inline-flex;align-items:center;padding:0}.of-gchip button{border:0;background:none;font:inherit;cursor:pointer;color:inherit;padding:3px 10px}.of-gchip .of-gdel{padding:3px 8px 3px 4px;opacity:.7}
 .of-save{margin:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.of-savebtn,.of-saveok,.of-savex{border:1px solid #714B67;background:#fff;color:#714B67;border-radius:6px;padding:5px 14px;font:inherit;cursor:pointer}.of-saveok{background:#714B67;color:#fff}.of-saveform{display:inline-flex;gap:6px}.of-saveform input{border:1px solid #c9a9c0;border-radius:6px;padding:5px 10px;font:inherit;min-width:240px}.of-savemsg{color:#6b7280;font-size:13px}
 .of-scope-h{margin-bottom:8px}.of-scope-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px;max-height:300px;overflow:auto}.of-pick{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid #e5e7eb;border-radius:6px;cursor:pointer}.of-pick span{flex:1}.of-star{font-style:normal;color:#d4a017;font-size:18px;cursor:pointer}
+
+  .of-tree{border:1px solid var(--line,#e3e6ec);border-radius:10px;background:#fff;max-height:420px;overflow:auto}
+  .of-tree-h{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid #eef0f4;position:sticky;top:0;background:#fff;z-index:2}
+  .of-tree-h b{font-size:13.5px}
+  .of-tree-h input[type=search]{flex:1;min-width:120px;padding:6px 9px;border:1px solid var(--line,#e3e6ec);border-radius:8px;font:inherit;font-size:12.5px}
+  .of-tree-cnt{font-size:12px;color:#6b7280;white-space:nowrap}
+  .of-tree-body{padding:6px 8px 10px}
+  .of-trow{display:flex;align-items:center;gap:7px;padding:4px 2px;border-radius:6px}
+  .of-trow:hover{background:#f7f7f9}
+  .of-texp{width:18px;height:18px;border:0;background:none;cursor:pointer;font-size:11px;color:#6b7280;padding:0;flex:none}
+  .of-tname{font-size:13px;font-weight:600}
+  .of-tcnt{font-size:11.5px;color:#6b7280;margin-inline-start:auto}
+  .of-tkids{margin-inline-start:18px;border-inline-start:1px dashed #e5e7eb;padding-inline-start:8px}
+  .of-tn.lv0>.of-tkids{margin-inline-start:10px}
+  .of-tuser{display:flex;align-items:center;gap:7px;font-size:12.5px;padding:3px 2px;cursor:pointer;border-radius:6px}
+  .of-tuser:hover{background:#f7f7f9}
+  .of-tuser.off{opacity:.5}
+  .of-tree-empty{padding:14px;color:#6b7280;font-size:12.5px;text-align:center}
 </style>
 <script>window.LITE_PDFJS={lib:"{% static 'vendor/pdfjs/pdf.min.js' %}",worker:"{% static 'vendor/pdfjs/pdf.worker.min.js' %}"};</script>
 <script src="{% static 'js/emp-picker.js' %}?v=1"></script>
@@ -121,6 +140,80 @@
       if(inp.files.length){b.textContent='سيُستبدل بـ '+inp.files[0].name;row.classList.remove('of-del');var dl=row.querySelector('[data-dl]');dl.textContent='حذف';var ex=f.querySelector('[data-tmp="del_file'+inp.dataset.rpin+'"]');if(ex)ex.remove()}else b.textContent='استبدال'});
     function nz(t){return String(t||'').toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim()}
     var CAP=300;
+
+    /* شجرة الهيكل في تبويب "خارج النطاق (الكل)": تختار وحدة كاملة أو أشخاصاً */
+    function buildTree(root, sel, onChange){
+      var box=root.querySelector('[data-tree-box]')||root;
+      var el=document.getElementById('of-tree-all-data'), data=[];
+      try{ data=JSON.parse(el?el.textContent:'[]')||[] }catch(e){ data=[] }
+      var byVal={}; [].slice.call(sel.options).forEach(function(o){ byVal[o.value]=o });
+      var open={}, q='';
+      box.innerHTML='';
+      var head=document.createElement('div'); head.className='of-tree-h';
+      var ttl=document.createElement('b'); ttl.textContent='شجرة الهيكل';
+      var srch=document.createElement('input'); srch.type='search'; srch.placeholder='ابحث بالاسم أو القسم...'; srch.setAttribute('aria-label','بحث في شجرة الهيكل');
+      var cnt=document.createElement('small'); cnt.className='of-tree-cnt';
+      head.appendChild(ttl); head.appendChild(srch); head.appendChild(cnt);
+      var body=document.createElement('div'); body.className='of-tree-body';
+      box.appendChild(head); box.appendChild(body);
+      function nz2(t){return String(t||'').toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim()}
+      function idsOf(node){ var ids=(node.users||[]).map(function(u){return String(u.id)});
+        (node.children||[]).forEach(function(c){ ids=ids.concat(idsOf(c)) }); return ids }
+      function selCount(ids){ var n=0; ids.forEach(function(i){ if(byVal[i]&&byVal[i].selected) n++ }); return n }
+      function setIds(ids,on){ ids.forEach(function(i){ var o=byVal[i]; if(o) o.selected=on }) }
+      function totalSel(){ return [].slice.call(sel.options).filter(function(o){return o.selected}).length }
+      function node(name,nodeData,level){
+        var ids=idsOf(nodeData), n=selCount(ids);
+        var wrap=document.createElement('div'); wrap.className='of-tn lv'+(level||0);
+        var row=document.createElement('div'); row.className='of-trow';
+        var hasKids=(nodeData.children||[]).length||(nodeData.users||[]).length;
+        var exp=document.createElement('button'); exp.type='button'; exp.className='of-texp';
+        exp.textContent=hasKids?(open[nodeData.id||name]?'▾':'▸'):'';
+        exp.setAttribute('aria-label','فتح/طي');
+        var cb=document.createElement('input'); cb.type='checkbox';
+        cb.checked=ids.length>0&&n===ids.length; cb.indeterminate=n>0&&n<ids.length;
+        cb.addEventListener('change',function(){ setIds(ids,cb.checked); draw(); onChange&&onChange() });
+        var nm=document.createElement('span'); nm.className='of-tname'; nm.textContent=name;
+        var c2=document.createElement('small'); c2.className='of-tcnt'; c2.textContent=n+'/'+ids.length;
+        exp.addEventListener('click',function(){ open[nodeData.id||name]=!open[nodeData.id||name]; draw() });
+        row.appendChild(exp); row.appendChild(cb); row.appendChild(nm); row.appendChild(c2);
+        wrap.appendChild(row);
+        var kidBox=document.createElement('div'); kidBox.className='of-tkids';
+        if(open[nodeData.id||name]){ kidBox.hidden=false } else { kidBox.hidden=true }
+        (nodeData.users||[]).forEach(function(u){
+          var l=document.createElement('label'); l.className='of-tuser'; l.dataset.q=nz2(u.name);
+          var c=document.createElement('input'); c.type='checkbox'; var o=byVal[String(u.id)];
+          c.checked=!!(o&&o.selected); if(!o){ l.classList.add('off') }
+          c.addEventListener('change',function(){ if(o) o.selected=c.checked; draw(); onChange&&onChange() });
+          var sp=document.createElement('span'); sp.textContent=u.name;
+          l.appendChild(c); l.appendChild(sp); kidBox.appendChild(l);
+        });
+        (nodeData.children||[]).forEach(function(c){ kidBox.appendChild(node(c.name,c,(level||0)+1)) });
+        wrap.appendChild(kidBox);
+        return wrap;
+      }
+      function draw(){
+        body.innerHTML='';
+        data.forEach(function(nd){ body.appendChild(node(nd.name||'بدون قسم',nd,0)) });
+        if(!data.length){ var e=document.createElement('div'); e.className='of-tree-empty'; e.textContent='لا يوجد هيكل متاح'; body.appendChild(e) }
+        cnt.textContent='تم اختيار '+totalSel();
+        if(q) filter();
+      }
+      function filter(){
+        [].forEach.call(body.querySelectorAll('.of-tuser'),function(l){
+          var hit=!q||l.dataset.q.indexOf(q)>-1; l.hidden=!hit;
+        });
+        [].forEach.call(body.querySelectorAll('.of-tn'),function(w){
+          var vis=[].slice.call(w.querySelectorAll('.of-tuser')).filter(function(l){return !l.hidden}).length;
+          var childVis=[].slice.call(w.querySelectorAll('.of-tn')).some(function(c){return !c.hidden && c!==w});
+          w.hidden=!(vis||childVis);
+          if(q&&vis){ var k=w.querySelector('.of-tkids'); if(k) k.hidden=false }
+        });
+      }
+      srch.addEventListener('input',function(){ q=nz2(srch.value); filter() });
+      draw();
+    }
+
     f.querySelectorAll('[data-dual]').forEach(function(root){
       if(root.dataset.ajax)return;
       var sel=root.querySelector('select'),opts=[].slice.call(sel.options),lab=root.dataset.label;
@@ -229,6 +322,7 @@
         mode.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;[].forEach.call(mode.querySelectorAll('button'),function(x){x.classList.toggle('on',x===b)});
           var m=b.dataset.mode;grp.hidden=m!=='groups';if(m==='groups'){setBuild(false)}else{root.hidden=m!=='all';sc.hidden=m==='all';if(m==='all')cur=render();else drawScope()}upd()});
         drawScope();upd();drawGroups();
+        if(root.dataset.tree){ A.hidden=true; S.hidden=true; btn.hidden=true; buildTree(root, sel, function(){ upd() }); }
         A.addEventListener('click',function(){setTimeout(upd,0)});S.addEventListener('click',function(){setTimeout(upd,0)});A.addEventListener('dblclick',function(){setTimeout(upd,0)});S.addEventListener('dblclick',function(){setTimeout(upd,0)});btn.addEventListener('click',function(){setTimeout(upd,0)});
       }
     });
