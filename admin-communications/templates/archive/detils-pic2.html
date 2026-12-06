@@ -100,15 +100,15 @@
             </div>
           </div></section>
 
-          <section class="panel"><div class="panel-h"><h3>{% icon 'note' %} ديباجة القرار</h3>
+          <section class="panel"><div class="panel-h"><h3>{% icon 'note' %} دباجة القرار</h3>
             
           </div><div class="panel-b" style="line-height:1.9">{{ master.order_note_1 }}</div></section>
           <section class="panel"><div class="panel-h"><h3>{% icon 'spark' %} تأثيرات القرار</h3></div><div class="panel-b">
             {% if master.efect_tarkea == 1 %}<span class="pill ok">{% icon 'check' %} الترقيات</span>{% else %}<span class="pill nodot" style="opacity:.65"> الترقيات</span>{% endif %}{% if master.efect_tqarer == 1 %}<span class="pill ok">{% icon 'check' %} التقارير</span>{% else %}<span class="pill nodot" style="opacity:.65"> التقارير</span>{% endif %}{% if master.efect_alwat == 1 %}<span class="pill ok">{% icon 'check' %} العلاوات</span>{% else %}<span class="pill nodot" style="opacity:.65"> العلاوات</span>{% endif %}{% if master.eskat_moda == 1 %}<span class="pill ok">{% icon 'check' %} اسقاط المد</span>{% else %}<span class="pill nodot" style="opacity:.65"> اسقاط المد</span>{% endif %}
           </div></section>
 
-          <section class="panel"><div class="panel-h"><h3>{% icon 'usercheck' %} المستلمون</h3>
-            {% if request.user.is_superuser %}<a class="btn sm" href="{% url 'docmanag:Reservers_add' master.pk %}">{% icon 'plus' %} تعديل المستلمين</a>{% endif %}
+          <section class="panel"><div class="panel-h"><h3>{% icon 'usercheck' %} تفاصيل الموظفين</h3>
+            {% if request.user.is_superuser %}<a class="btn sm" href="{% url 'docmanag:Reservers_add' master.pk %}">{% icon 'plus' %} تعديل</a>{% endif %}
           </div><div class="panel-b">
             {% for person in emp_detils %}
                 <span class="dt-chip tag">{{ person.reserver_name }}
@@ -119,12 +119,6 @@
               {% endfor %}
           </div></section>
 
-          {% if request.user.is_superuser %}
-          <div class="dt-actions no-print mb-3">
-            <a href="{% url 'docmanag:edit' master.id %}" class="btn primary">{% icon 'edit' %} تعديل</a>
-            <a href="/archive/" class="btn ok">{% icon 'checkc' %} تأكيد</a>
-          </div>
-          {% endif %}
         </div>
 
         <div class="dt-side">
@@ -145,7 +139,7 @@
         </div>
       </div>
 
-      <section class="panel"><div class="panel-h"><h3>{% icon 'users' %} الموظفون المطبق عليهم</h3></div><div class="panel-b">
+      <section class="panel"><div class="panel-h"><h3>{% icon 'users' %} الموظفين</h3></div><div class="panel-b">
         <div class="tbl-wrap dt-tbl-wrap">
           <table class="tbl">
             <thead><tr>
@@ -172,6 +166,10 @@
       </div></section>
 
       {% if request.user.is_superuser %}
+      <div class="dt-actions no-print mb-3">
+        <a href="{% url 'docmanag:edit' master.id %}" class="btn primary">{% icon 'edit' %} تعديل</a>
+        <a href="/archive/" class="btn ok">{% icon 'checkc' %} تأكيد</a>
+      </div>
       <form class="no-print mt-3"><div id="hidden_div" class="dt-upload"><input type="file" multiple name="uploadfoles" class="in"><button type="submit" class="btn primary">تسجيل القرار</button></div></form>
       {% endif %}
     </div></section>
