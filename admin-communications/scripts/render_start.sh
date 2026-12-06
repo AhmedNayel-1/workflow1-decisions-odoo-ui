@@ -11,6 +11,24 @@ if [ -n "$DATABASE_URL" ]; then
   python manage.py create_unmanaged_tables
 fi
 python manage.py migrate --noinput
+
+# معاينة فقط: تعيين كلمة مرور حساب المدير الأعلى (an) من متغير بيئة في لوحة الاستضافة،
+# وليس من المستودع. لو لم يكن المتغير مضبوطاً لا يتغير شيء.
+if [ -n "$PREVIEW_ADMIN_PASSWORD" ]; then
+  python manage.py shell -c "
+import os
+from django.contrib.auth import get_user_model
+U = get_user_model()
+u, _ = U.objects.get_or_create(username='an')
+u.is_staff = True
+u.is_superuser = True
+u.is_system_admin = True
+u.is_active = True
+u.set_password(os.environ['PREVIEW_ADMIN_PASSWORD'])
+u.save()
+print('preview admin password applied from environment')
+"
+fi
 if [ -n "$DATABASE_URL" ]; then
   python manage.py shell -c "from django.db import connection as c; cur=c.cursor(); [cur.execute('ALTER TABLE docmanag_qararkinds ADD COLUMN IF NOT EXISTS %s text' % n) for n in ('fields_config','subtypes_config')]"
 fi
