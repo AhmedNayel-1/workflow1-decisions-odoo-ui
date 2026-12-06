@@ -53,7 +53,7 @@
       {% if docs %}
       <table><thead><tr><th>المستند</th><th>التصنيف</th><th>التاريخ</th><th>درجة السرية</th><th>المؤرشف</th></tr></thead><tbody>
         {% for d in docs %}{% with f=d.files.all.0 %}
-        <tr class="da-row" tabindex="0" data-id="{{ d.id }}" data-title="{{ d.title }}" data-cls="{{ d.classification_label }}" data-date="{{ d.doc_date|date:'Y-m-d' }}" data-sec="{{ d.secrecy }}" data-sec-name="{{ d.get_secrecy_display }}" data-by="{{ d.created_by.get_full_name|default:d.created_by.username }}"{% if f %} data-file="{% url 'docarchive:file' f.id %}" data-kind="{{ f.kind }}" data-print="{% url 'docarchive:print' d.id %}"{% endif %}>
+        <tr class="da-row" tabindex="0" data-id="{{ d.id }}" data-title="{{ d.title }}" data-cls="{{ d.classification_label }}" data-date="{{ d.doc_date|date:'Y-m-d' }}" data-sec="{{ d.secrecy }}" data-sec-name="{{ d.get_secrecy_display }}" data-by="{{ d.created_by.get_full_name|default:d.created_by.username }}"{% if d.secrecy != 'normal' and d.created_by_id == request.user.id %} data-log="{% url 'docarchive:log' d.id %}"{% endif %}{% if f %} data-file="{% url 'docarchive:file' f.id %}" data-kind="{{ f.kind }}" data-print="{% url 'docarchive:print' d.id %}"{% endif %}>
           <td class="nm">{{ d.title }}</td><td>{{ d.classification_label }}</td><td>{{ d.doc_date|date:"Y-m-d" }}</td>
           <td><span class="da-b {% if d.secrecy == 'normal' %}da-b0{% elif d.secrecy == 'secret' %}da-b1{% else %}da-b2{% endif %}">{{ d.get_secrecy_display }}</span></td>
           <td>{{ d.created_by.get_full_name|default:d.created_by.username }}</td></tr>
@@ -66,6 +66,7 @@
       <div class="da-pv" id="da-pv">اختر مستندا من القائمة</div>
       <div id="da-meta"></div>
       <div class="da-pb" id="da-pb" hidden><a class="p" id="da-open" target="_blank" rel="noopener">فتح</a><a id="da-print" target="_blank" rel="noopener">طباعة</a></div>
+      <div style="margin-top:10px" id="da-logw" hidden><a id="da-log" href="#">سجل من فتح وطبع هذا المستند</a></div>
     </div>
   </div>
 </div>
@@ -79,8 +80,8 @@
     meta.appendChild(row('العنوان',D.title));meta.appendChild(row('التصنيف',D.cls));meta.appendChild(row('التاريخ',D.date));
     meta.appendChild(row('درجة السرية',D.secName,D.sec==='normal'?'da-b0':D.sec==='secret'?'da-b1':'da-b2'));meta.appendChild(row('المؤرشف',D.by));
     pv.innerHTML='';
-    if(!D.file){pv.textContent='لا يوجد ملف';pb.hidden=true;return}
-    pb.hidden=false;document.getElementById('da-open').href=D.file+'?a=open';document.getElementById('da-print').href=D.print;
+    document.getElementById('da-logw').hidden=true;if(!D.file){pv.textContent='لا يوجد ملف';pb.hidden=true;return}
+    var lw=document.getElementById('da-logw');lw.hidden=!D.log;if(D.log)document.getElementById('da-log').href=D.log;pb.hidden=false;document.getElementById('da-open').href=D.file+'?a=open';document.getElementById('da-print').href=D.print;
     if(D.sec!=='normal'){pv.textContent='مستند '+D.secName+': تُسجَّل المعاينة والفتح والطباعة باسمك. اضغط "فتح" للعرض.';return}
     var el;if(D.kind==='image'){el=document.createElement('img');el.src=D.file+'?a=view'}else if(D.kind==='pdf'){el=document.createElement('iframe');el.src=D.file+'?a=view'}else{pv.textContent='لا تتوفر معاينة لهذا النوع. اضغط "فتح".';return}
     pv.appendChild(el);

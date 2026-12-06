@@ -136,3 +136,11 @@ def print_page(request, pk):
     if f is None:
         raise Http404()
     return render(request, "docarchive/print.html", {"doc": doc, "f": f})
+
+
+@login_required
+def access_log(request, pk):
+    """سجل الفتح والطباعة للمستند السرى: للمؤرشف فقط."""
+    doc = get_object_or_404(ArchivedDocument, pk=pk, created_by=request.user)
+    rows = doc.access_logs.select_related("user").all()[:500]
+    return render(request, "docarchive/log.html", {"doc": doc, "rows": rows})
