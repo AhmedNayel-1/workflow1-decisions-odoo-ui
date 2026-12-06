@@ -100,6 +100,12 @@
 .of-save{margin:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.of-savebtn,.of-saveok,.of-savex{border:1px solid #714B67;background:#fff;color:#714B67;border-radius:6px;padding:5px 14px;font:inherit;cursor:pointer}.of-saveok{background:#714B67;color:#fff}.of-saveform{display:inline-flex;gap:6px}.of-saveform input{border:1px solid #c9a9c0;border-radius:6px;padding:5px 10px;font:inherit;min-width:240px}.of-savemsg{color:#6b7280;font-size:13px}
 .of-scope-h{margin-bottom:8px}.of-scope-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px;max-height:300px;overflow:auto}.of-pick{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid #e5e7eb;border-radius:6px;cursor:pointer}.of-pick span{flex:1}.of-star{font-style:normal;color:#d4a017;font-size:18px;cursor:pointer}
 
+  .of-dual[data-tree]{display:block;width:100%}
+  .of-dual[data-tree] .of-tree{width:100%}
+  .of-tree-sel{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border-top:1px solid #eef0f4;background:#fafafb}
+  .of-tree-sel b{font-size:12.5px;color:#374151}
+  .of-schip{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line,#e3e6ec);border-radius:999px;padding:3px 8px;font-size:12px}
+  .of-schip button{border:0;background:none;cursor:pointer;color:#b42318;font-size:13px;line-height:1;padding:0}
   .of-tree{border:1px solid var(--line,#e3e6ec);border-radius:10px;background:#fff;max-height:420px;overflow:auto}
   .of-tree-h{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid #eef0f4;position:sticky;top:0;background:#fff;z-index:2}
   .of-tree-h b{font-size:13.5px}
@@ -155,7 +161,22 @@
       var cnt=document.createElement('small'); cnt.className='of-tree-cnt';
       head.appendChild(ttl); head.appendChild(srch); head.appendChild(cnt);
       var body=document.createElement('div'); body.className='of-tree-body';
-      box.appendChild(head); box.appendChild(body);
+      var foot=document.createElement('div'); foot.className='of-tree-sel';
+      box.appendChild(head); box.appendChild(body); box.appendChild(foot);
+      function drawSel(){
+        foot.innerHTML='';
+        var chosen=[].slice.call(sel.options).filter(function(o){return o.selected});
+        var b2=document.createElement('b'); b2.textContent='المختارون ('+chosen.length+'):'; foot.appendChild(b2);
+        if(!chosen.length){ var e2=document.createElement('span'); e2.className='of-schip'; e2.style.color='#6b7280'; e2.textContent='لم يتم اختيار أحد'; foot.appendChild(e2); return }
+        chosen.slice(0,24).forEach(function(o){
+          var c=document.createElement('span'); c.className='of-schip';
+          var t=document.createElement('span'); t.textContent=o.text; c.appendChild(t);
+          var x=document.createElement('button'); x.type='button'; x.textContent='\u00d7'; x.title='إزالة';
+          x.addEventListener('click',function(){ o.selected=false; draw(); onChange&&onChange() });
+          c.appendChild(x); foot.appendChild(c);
+        });
+        if(chosen.length>24){ var m=document.createElement('span'); m.className='of-schip'; m.textContent='+'+(chosen.length-24)+' آخرين'; foot.appendChild(m) }
+      }
       function nz2(t){return String(t||'').toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim()}
       function idsOf(node){ var ids=(node.users||[]).map(function(u){return String(u.id)});
         (node.children||[]).forEach(function(c){ ids=ids.concat(idsOf(c)) }); return ids }
@@ -197,6 +218,7 @@
         data.forEach(function(nd){ body.appendChild(node(nd.name||'بدون قسم',nd,0)) });
         if(!data.length){ var e=document.createElement('div'); e.className='of-tree-empty'; e.textContent='لا يوجد هيكل متاح'; body.appendChild(e) }
         cnt.textContent='تم اختيار '+totalSel();
+        drawSel();
         if(q) filter();
       }
       function filter(){
