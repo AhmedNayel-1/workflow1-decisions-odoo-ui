@@ -51,6 +51,10 @@
   .dt-page .dt-drop-s{font-size:13px;color:var(--dt-muted);margin:0 0 14px;line-height:1.8}
   .dt-page .dt-file{display:none}
   .dt-page .dt-up2{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .dt-page .dt-scan-opts{display:grid;grid-template-columns:1fr;gap:8px;margin-top:12px;text-align:right}
+  .dt-page .dt-scan-opts[hidden]{display:none}
+  .dt-page .dt-scan-opts label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dt-muted);font-weight:600}
+  .dt-page .dt-scan-opts select{flex:1;min-width:0;padding:6px 8px;border:1px solid var(--dt-line);border-radius:8px;background:#fff;font:inherit;font-size:13px;color:#111}
   .dt-page .dt-scan-msg{margin-top:10px;font-size:13px;line-height:1.8;border-radius:8px;padding:8px 10px;text-align:right}
   .dt-page .dt-scan-msg.busy{background:#f2f5fa;color:#334155}
   .dt-page .dt-scan-msg.err{background:#fdecec;color:#b42318;border:1px solid #f5c2c0}
@@ -246,7 +250,7 @@
         </section>
 
         <!-- بطاقة المرفقات (يسار) -->
-        <aside class="dt-card dt-att">
+        <aside class="dt-card dt-att" data-scan-url="{{ scan_bridge_url|default:'http://127.0.0.1:8767' }}" data-scan-token="{{ scan_bridge_token|default:'' }}">
           <h3 class="dt-card-h">{% icon 'clip' %} المرفقات</h3>
 
           <form id="dtUpload" method="post" enctype="multipart/form-data">
@@ -264,6 +268,11 @@
               <div class="dt-up2">
                 <button type="button" class="dt-btn dt-btn-outline" id="dtPick">{% icon 'upload' %} رفع من الجهاز</button>
                 <button type="button" class="dt-btn dt-btn-outline" id="dtScan">{% icon 'print' %} سحب من الاسكانر</button>
+              </div>
+              <div class="dt-scan-opts" id="dtScanOpts" hidden>
+                <label>الاسكانر<select id="dtDev"></select></label>
+                <label>المصدر<select id="dtSrc"><option value="flatbed">ورقة ورقة (زجاج)</option><option value="adf">رزمة ورق (ADF)</option></select></label>
+                <label>الناتج<select id="dtFmt"><option value="pdf">ملف PDF واحد</option><option value="images">صور منفصلة</option></select></label>
               </div>
               <div class="dt-file-name" id="dtFileName"></div>
               <div class="dt-scan-msg" id="dtScanMsg" hidden></div>
@@ -355,60 +364,139 @@
     })();
   </script>
   <script>
-    /* مرفقات القرار: رفع من الجهاز + سحب من الاسكانر عبر خدمة محلية على جهاز المستخدم */
+    /* مرفقات القرار: رفع من الجهاز + سحب من الاسكانر عبر الخدمة المحلية على جهاز المستخدم */
     (function(){
-      var SCAN = 'http://127.0.0.1:8767';
+      var host = document.querySelector('.dt-att');
+      var SCAN = (host && host.getAttribute('data-scan-url')) || 'http://127.0.0.1:8767';
+      var TOKEN = (host && host.getAttribute('data-scan-token')) || '';
+      SCAN = SCAN.replace(/\/+$/, '');
+      function hdrs(extra){
+        var h = extra || {};
+        if (TOKEN) h['X-Scanner-Token'] = TOKEN;
+        return h;
+      }
       var pick = document.getElementById('dtPick'),
           scan = document.getElementById('dtScan'),
           inp  = document.getElementById('dtFile'),
           form = document.getElementById('dtUpload'),
-          msg  = document.getElementById('dtScanMsg');
+          msg  = document.getElementById('dtScanMsg'),
+          opts = document.getElementById('dtScanOpts'),
+          devS = document.getElementById('dtDev'),
+          srcS = document.getElementById('dtSrc'),
+          fmtS = document.getElementById('dtFmt');
       function say(txt, kind){
         if(!msg) return;
         msg.hidden = false;
         msg.className = 'dt-scan-msg ' + (kind || '');
         msg.textContent = txt;
       }
-      if(pick && inp){ pick.addEventListener('click', function(){ inp.click(); }); }
-      if(inp && form){
-        inp.addEventListener('change', function(){
-          if(!inp.files || !inp.files.length) return;
-          say('جارٍ رفع ' + inp.files.length + ' ملف إلى القرار…', 'busy');
-          form.submit();
-        });
+      function submitWith(files, openViewer){
+        var dt = new DataTransfer();
+        for (var i = 0; i < files.length; i++) dt.items.add(files[i]);
+        inp.files = dt.files;
+        if (openViewer && form) {
+          var u = new URL(window.location.href);
+          u.searchParams.set('scan_open', '1');
+          form.setAttribute('action', u.pathname + '?' + u.searchParams.toString());
+        }
+        form.submit();
       }
-      if(scan && inp && form){
-        scan.addEventListener('click', function(){
-          scan.disabled = true;
-          say('جارٍ الاتصال بخدمة الاسكانر على جهازك…', 'busy');
-          var done = false;
-          var ctl = window.AbortController ? new AbortController() : null;
-          var timer = setTimeout(function(){ if(!done && ctl){ try{ ctl.abort(); }catch(e){} } }, 4000);
-          function fail(){
-            if(done) return; done = true; clearTimeout(timer); scan.disabled = false;
-            say('خدمة الاسكانر غير متاحة على هذا الجهاز. شغّل برنامج المسح scanner_bridge ثم أعد المحاولة، أو استخدم رفع من الجهاز.', 'err');
-          }
-          fetch(SCAN + '/health', { mode:'cors', signal: ctl ? ctl.signal : undefined })
-            .then(function(r){ return r.json(); })
-            .then(function(h){
-              if(!h || h.ok === false) throw new Error('down');
-              var dev = (h.devices && h.devices.length) ? h.devices[0].id : '';
-              say('جارٍ سحب الصفحة من الاسكانر…', 'busy');
-              return fetch(SCAN + '/scan', { method:'POST', headers:{'Content-Type':'application/json'},
-                                             body: JSON.stringify({ device: dev, format: 'png' }) });
-            })
-            .then(function(r){ if(!r.ok) throw new Error('scan failed'); return r.blob(); })
-            .then(function(blob){
-              done = true; clearTimeout(timer);
-              var name = 'scan_' + Date.now() + (blob.type === 'application/pdf' ? '.pdf' : '.png');
-              var f = new File([blob], name, { type: blob.type || 'image/png' });
-              var dt = new DataTransfer(); dt.items.add(f); inp.files = dt.files;
-              say('تم سحب الصفحة، جارٍ حفظها في مرفقات القرار…', 'ok');
-              form.submit();
-            })
-            .catch(fail);
-        });
+      /* قائمة الاسكانرات من الخدمة المحلية */
+      function loadDevices(){
+        var ctl = window.AbortController ? new AbortController() : null;
+        var t = setTimeout(function(){ if(ctl){ try{ ctl.abort(); }catch(e){} } }, 2500);
+        fetch(SCAN + '/health', { mode:'cors', headers: hdrs(), signal: ctl ? ctl.signal : undefined })
+          .then(function(r){ return r.json(); })
+          .then(function(h){
+            clearTimeout(t);
+            if (!h || h.ok === false || !h.devices || !h.devices.length) throw new Error('down');
+            if (devS) {
+              devS.innerHTML = '';
+              h.devices.forEach(function(d){
+                var o = document.createElement('option');
+                o.value = d.id; o.textContent = d.name || d.id;
+                o.setAttribute('data-feeder', d.feeder ? '1' : '0');
+                devS.appendChild(o);
+              });
+            }
+            if (opts) opts.hidden = false;
+            syncFeeder();
+          })
+          .catch(function(){ if (opts) opts.hidden = true; });
       }
+      function syncFeeder(){
+        if (!devS || !srcS) return;
+        var o = devS.options[devS.selectedIndex];
+        var feeder = o && o.getAttribute('data-feeder') === '1';
+        var adf = srcS.querySelector('option[value="adf"]');
+        if (adf) { adf.disabled = !feeder; adf.hidden = !feeder; }
+        if (!feeder && srcS.value === 'adf') srcS.value = 'flatbed';
+      }
+      if (devS) devS.addEventListener('change', syncFeeder);
+      if (pick && inp) pick.addEventListener('click', function(){ inp.click(); });
+      if (inp && form) inp.addEventListener('change', function(){
+        if (!inp.files || !inp.files.length) return;
+        say('جارٍ رفع ' + inp.files.length + ' ملف إلى القرار…', 'busy');
+        form.submit();
+      });
+      if (scan && inp && form) scan.addEventListener('click', function(){
+        scan.disabled = true;
+        var device = devS && devS.value ? devS.value : '';
+        var source = srcS ? srcS.value : 'flatbed';
+        var format = fmtS ? fmtS.value : 'pdf';
+        say('جارٍ الاتصال بخدمة الاسكانر على جهازك…', 'busy');
+        var ctl = window.AbortController ? new AbortController() : null;
+        var timer = setTimeout(function(){ if(ctl){ try{ ctl.abort(); }catch(e){} } }, 4000);
+        var down = false;
+        function fail(){
+          if (down) return; down = true; clearTimeout(timer); scan.disabled = false;
+          say('خدمة الاسكانر غير متاحة على هذا الجهاز. شغّل برنامج المسح scanner_bridge ثم أعد المحاولة، أو استخدم رفع من الجهاز.', 'err');
+        }
+        fetch(SCAN + '/health', { mode:'cors', headers: hdrs(), signal: ctl ? ctl.signal : undefined })
+          .then(function(r){ return r.json(); })
+          .then(function(h){
+            clearTimeout(timer);
+            if (!h || h.ok === false) throw new Error('down');
+            say('جارٍ سحب الصفحات من الاسكانر…', 'busy');
+            return fetch(SCAN + '/scan', { method:'POST', headers: hdrs({'Content-Type':'application/json'}),
+                                           body: JSON.stringify({ device: device, source: source, format: format }) });
+          })
+          .then(function(r){
+            if (!r.ok) throw new Error('scan failed');
+            var ctype = r.headers.get('Content-Type') || '';
+            if (ctype.indexOf('application/json') === 0) return r.json();
+            return r.blob().then(function(bl){ return {blob: bl}; });
+          })
+          .then(function(res){
+            down = true;
+            if (res && res.pages && res.pages.length) {          /* صور منفصلة */
+              var files = res.pages.map(function(pg){
+                var bin = atob(pg.b64), arr = new Uint8Array(bin.length);
+                for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+                return new File([arr], pg.name, { type: pg.mime || 'image/png' });
+              });
+              say('تم سحب ' + files.length + ' صفحة، جارٍ حفظها…', 'ok');
+              submitWith(files, true);
+            } else if (res && res.blob) {                          /* ملف واحد */
+              var ext = (res.blob.type === 'application/pdf') ? '.pdf' : '.png';
+              var f = new File([res.blob], 'scan_' + Date.now() + ext, { type: res.blob.type || 'image/png' });
+              say('تم سحب الصفحات في ملف واحد، جارٍ حفظه…', 'ok');
+              submitWith([f], true);
+            } else {
+              throw new Error('bad response');
+            }
+          })
+          .catch(fail);
+      });
+      /* بعد الحفظ: افتح العارض على آخر مرفق */
+      try {
+        var q = new URLSearchParams(window.location.search);
+        if (q.get('scan_open') === '1') {
+          var rows = document.querySelectorAll('.dt-att [data-pv]');
+          if (rows.length) setTimeout(function(){ rows[rows.length - 1].click(); }, 400);
+        }
+      } catch (e) {}
+      loadDevices();
     })();
   </script>
   <script>

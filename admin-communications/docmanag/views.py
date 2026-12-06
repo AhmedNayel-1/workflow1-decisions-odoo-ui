@@ -1172,7 +1172,7 @@ def all_detils(request,id):
     from .editlog import logs_for
     rec_total = len(emp_detils)
     rec_done  = sum(1 for p in emp_detils if p.done)
-    return  render(request,'archive/detils-pic2.html',{'qrar_detils':qrar_detils,'emp_detils':emp_detils,'master':master,'uploadfiles':uploadfiles,'firstfile':firstfile,'edit_logs':logs_for(id),'rec_total':rec_total,'rec_done':rec_done}) 
+    return  render(request,'archive/detils-pic2.html',{'qrar_detils':qrar_detils,'emp_detils':emp_detils,'master':master,'uploadfiles':uploadfiles,'firstfile':firstfile,'edit_logs':logs_for(id),'rec_total':rec_total,'rec_done':rec_done,'scan_bridge_url':getattr(settings,'SCANNER_BRIDGE_URL','http://127.0.0.1:8767'),'scan_bridge_token':getattr(settings,'SCANNER_BRIDGE_TOKEN','')}) 
 
 
 def home(request):        

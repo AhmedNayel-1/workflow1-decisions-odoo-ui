@@ -27,6 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
 ALLOWED_ORIGINS = []
+TOKEN = ""
 
 
 # ------------------------------- drivers -------------------------------
@@ -40,30 +41,32 @@ class BaseDriver(object):
     def devices(self):
         return []
 
-    def scan(self, device_id=None, fmt="png"):
+    def scan_pages(self, device_id=None, source="flatbed"):
         raise DriverError("not implemented")
 
 
 class MockDriver(BaseDriver):
-    """محرك تجريبي: ينتج صفحة صورة بلا اسكانر، لاختبار الصفحة والرفع."""
+    """محرك تجريبي: ينتج صفحات صورة بلا اسكانر، لاختبار الصفحة والرفع."""
     name = "mock"
 
     def devices(self):
-        return [{"id": "mock-1", "name": "Scanner (mock)"}]
+        return [{"id": "mock-adf", "name": "HP LaserJet MFP (mock, ADF)", "feeder": True},
+                {"id": "mock-flat", "name": "HP ScanJet (mock, flatbed)", "feeder": False}]
 
-    def scan(self, device_id=None, fmt="png"):
+    def _page(self, n):
         from PIL import Image, ImageDraw
         img = Image.new("RGB", (1240, 1754), "white")
         d = ImageDraw.Draw(img)
-        for i in range(28):
-            d.rectangle([90, 120 + i * 55, 90 + (900 if i % 3 else 620), 120 + i * 55 + 14], fill="#d8dde5")
-        d.rectangle([90, 1600, 700, 1640], fill="#c3cad4")
+        d.text((90, 90), "MOCK SCAN - PAGE %d" % n, fill="#333333")
+        for i in range(26):
+            d.rectangle([90, 150 + i * 55, 90 + (900 if i % 3 else 620), 150 + i * 55 + 14], fill="#d8dde5")
         buf = io.BytesIO()
-        if fmt == "pdf":
-            img.save(buf, format="PDF")
-        else:
-            img.save(buf, format="PNG")
-        return buf.getvalue(), ("application/pdf" if fmt == "pdf" else "image/png")
+        img.save(buf, format="PNG")
+        return buf.getvalue()
+
+    def scan_pages(self, device_id=None, source="flatbed"):
+        pages = 3 if (source == "adf") else 1
+        return [self._page(i + 1) for i in range(pages)]
 
 
 class WiaDriver(BaseDriver):
@@ -81,16 +84,23 @@ class WiaDriver(BaseDriver):
         out = []
         dm = self._dm()
         for info in dm.DeviceInfos:
+            name = "Scanner"
+            feeder = False
             try:
                 props = {p.Name: p.Value for p in info.Properties}
-                out.append({"id": str(info.DeviceID),
-                            "name": str(props.get("Name") or props.get("Description") or "Scanner")})
+                name = str(props.get("Name") or props.get("Description") or "Scanner")
             except Exception:
-                out.append({"id": str(info.DeviceID), "name": "Scanner"})
+                pass
+            try:  # 3086 = Document Handling Capabilities, bit 1 = feeder
+                for p in info.Properties:
+                    if str(p.Name) == "3086":
+                        feeder = bool(int(p.Value) & 1)
+            except Exception:
+                pass
+            out.append({"id": str(info.DeviceID), "name": name, "feeder": feeder})
         return out
 
-    def scan(self, device_id=None, fmt="png"):
-        import win32com.client
+    def scan_pages(self, device_id=None, source="flatbed"):
         dm = self._dm()
         target = None
         for info in dm.DeviceInfos:
@@ -101,32 +111,35 @@ class WiaDriver(BaseDriver):
             raise DriverError("لم يتم العثور على الاسكانر المطلوب")
         dev = target.Connect()
         wia_format = "{B96B3CAF-0728-11D3-9D7B-0000F81EF32E}"  # PNG
-        item = dev.Items[1] if dev.Items.Count >= 1 else None
-        if item is None:
+        if dev.Items.Count < 1:
             raise DriverError("الاسكانر لا يعرض عنصر مسح")
-        try:  # دقة معقولة إن كانت مدعومة
+        item = dev.Items[1]
+        try:  # 3087 = Document Handling Select: 1 = feeder (ADF), 2 = flatbed
             for p in item.Properties:
-                if p.Name == "6147":  # Horizontal resolution
-                    p.Value = 300
-                if p.Name == "6148":  # Vertical resolution
+                if str(p.Name) == "3087":
+                    p.Value = 1 if source == "adf" else 2
+        except Exception:
+            pass
+        try:  # دقة 300 إن كانت مدعومة
+            for p in item.Properties:
+                if str(p.Name) in ("6147", "6148"):
                     p.Value = 300
         except Exception:
             pass
-        image = item.Transfer(wia_format)
-        tmp = os.path.join(tempfile.gettempdir(), "scan_%d.png" % int(time.time() * 1000))
-        image.SaveFile(tmp)
-        data = open(tmp, "rb").read()
-        try:
-            os.remove(tmp)
-        except OSError:
-            pass
-        if fmt == "pdf":
-            from PIL import Image
-            img = Image.open(io.BytesIO(data)).convert("RGB")
-            buf = io.BytesIO()
-            img.save(buf, format="PDF")
-            return buf.getvalue(), "application/pdf"
-        return data, "image/png"
+        pages = []
+        while True:
+            image = item.Transfer(wia_format)
+            tmp = os.path.join(tempfile.gettempdir(), "scan_%d_%d.png" % (int(time.time() * 1000), len(pages)))
+            image.SaveFile(tmp)
+            pages.append(open(tmp, "rb").read())
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+            if source != "adf" or len(pages) >= 50:
+                break
+            # في ADF نكرر حتى تفرغ الرزمة
+        return pages
 
 
 class EsclDriver(BaseDriver):
@@ -141,7 +154,7 @@ class EsclDriver(BaseDriver):
             return []
         return [{"id": self.base, "name": "Network scanner (eSCL)"}]
 
-    def scan(self, device_id=None, fmt="png"):
+    def scan_pages(self, device_id=None, source="flatbed"):
         import requests
         url = (device_id or self.base) + "/ScanJobs"
         r = requests.post(url, data=b'<?xml version="1.0"?><scan:ScanSettings xmlns:scan="http://schemas.hp.com/imaging/escl/2011/05/03"/>',
@@ -149,7 +162,7 @@ class EsclDriver(BaseDriver):
         if r.status_code not in (200, 201):
             raise DriverError("eSCL رفض طلب المسح: %s" % r.status_code)
         page = requests.get(r.headers.get("Location", "") + "/NextDocument", timeout=60)
-        return page.content, (page.headers.get("Content-Type") or "image/png")
+        return [page.content]
 
 
 def make_driver(kind, escl_url=None):
@@ -203,6 +216,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlparse(self.path).path
+        if not self._token_ok():
+            return self._json(401, {"ok": False, "error": "token required"})
         if path in ("/status", "/status/"):
             payload = {"ok": True, "driver": DRIVER.name, "busy": STATE["busy"],
                        "last_scan_at": STATE["last_at"], "last_scan_bytes": STATE["last_bytes"],
@@ -226,8 +241,15 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, {"ok": False, "driver": DRIVER.name, "devices": [], "error": str(e)})
         return self._json(404, {"ok": False, "error": "not found"})
 
+    def _token_ok(self):
+        if not TOKEN:
+            return True
+        return (self.headers.get("X-Scanner-Token") or "") == TOKEN
+
     def do_POST(self):
         path = urlparse(self.path).path
+        if not self._token_ok():
+            return self._json(401, {"ok": False, "error": "token required"})
         if path != "/scan":
             return self._json(404, {"ok": False, "error": "not found"})
         try:
@@ -236,18 +258,43 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             payload = {}
         device = payload.get("device") or None
-        fmt = (payload.get("format") or "png").lower()
+        source = (payload.get("source") or "flatbed").lower()
+        fmt = (payload.get("format") or "pdf").lower()
         STATE["busy"] = True
         try:
-            data, ctype = DRIVER.scan(device, fmt)
+            pages = DRIVER.scan_pages(device, source)
         except Exception as e:
             traceback.print_exc()
             STATE["busy"] = False
             return self._json(500, {"ok": False, "error": str(e)})
+        if not pages:
+            STATE["busy"] = False
+            return self._json(500, {"ok": False, "error": "لم يتم سحب أي صفحة"})
         STATE["busy"] = False
         STATE["last_at"] = time.strftime("%Y-%m-%dT%H:%M:%S")
-        STATE["last_bytes"] = len(data)
+        STATE["last_bytes"] = sum(len(x) for x in pages)
         STATE["last_device"] = device
+
+        if fmt in ("pdf", "single-pdf"):
+            from PIL import Image
+            imgs = [Image.open(io.BytesIO(b)).convert("RGB") for b in pages]
+            buf = io.BytesIO()
+            imgs[0].save(buf, format="PDF", save_all=True, append_images=imgs[1:])
+            data, ctype = buf.getvalue(), "application/pdf"
+        else:  # صور منفصلة: JSON فيه الصفحات
+            import base64
+            stamp = time.strftime("%Y%m%d_%H%M%S")
+            payload_out = {"ok": True, "pages": [
+                {"name": "scan_%s_p%d.png" % (stamp, i + 1), "mime": "image/png",
+                 "b64": base64.b64encode(b).decode("ascii")} for i, b in enumerate(pages)]}
+            body = json.dumps(payload_out).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self._cors()
+            self.end_headers()
+            self.wfile.write(body)
+            return
         self.send_response(200)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
@@ -257,7 +304,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    global DRIVER
+    global DRIVER, TOKEN
     ap = argparse.ArgumentParser(description="خدمة مسح محلية للقرارات")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8767)
@@ -265,6 +312,8 @@ def main():
     ap.add_argument("--escl-url", default=os.environ.get("SCANNER_ESCL_URL", ""))
     ap.add_argument("--allow-origin", action="append", default=[],
                     help="أصل مسموح للمتصفح (يتكرر). افتراضياً: أصل التطبيق المحلي والمعاينة.")
+    ap.add_argument("--token", default=os.environ.get("SCANNER_TOKEN", ""),
+                    help="رمز مشترك مطلوب في الترويسة X-Scanner-Token (إلزامي لو الخدمة ليست على 127.0.0.1)")
     ap.add_argument("--list", action="store_true", help="اعرض الاسكانرات ثم اخرج")
     a = ap.parse_args()
 
@@ -272,6 +321,9 @@ def main():
                 "https://admin-communications-merge-preview.onrender.com"]
     ALLOWED_ORIGINS.extend(a.allow_origin or defaults)
 
+    TOKEN = a.token or ""
+    if a.host not in ("127.0.0.1", "localhost", "::1") and not TOKEN:
+        sys.exit("مرفوض: الخدمة على %s بلا --token. لو الاسكانر على جهاز آخر لازم رمز مشترك." % a.host)
     DRIVER = make_driver(a.driver, a.escl_url)
     if a.list:
         for d in DRIVER.devices():

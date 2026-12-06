@@ -206,6 +206,12 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 # ملفات مرفوعة (مرفقات أرشيف القرارات وغيرها)
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+# خدمة المسح المحلية (scanner_bridge): عنوانها كما يراه متصفح المستخدم.
+# الافتراضي: نفس جهاز المستخدم. لو الاسكانر على جهاز السيرفر، ضع عنوانه هنا
+# واضبط SCANNER_BRIDGE_TOKEN في الخدمة وفي البيئة.
+SCANNER_BRIDGE_URL = os.environ.get("SCANNER_BRIDGE_URL", "http://127.0.0.1:8767")
+SCANNER_BRIDGE_TOKEN = os.environ.get("SCANNER_BRIDGE_TOKEN", "")
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Render preview deploy: CSRF origins from env (comma separated), default Render domain
