@@ -10,7 +10,6 @@ urlpatterns = [
     
     path('test', home, name='test'),
     path('detils/<int:id>', all_detils, name="get_qrar_detils"),
-    path('edit_order_note/<int:id>/', edit_order_note, name='edit_order_note'),
     path('event/', event, name="order-event"),
     path('order/<int:id>', EventCreateView_new, name='order_entry'),
     path('numbering-settings/', numbering_settings, name='numbering_settings'),

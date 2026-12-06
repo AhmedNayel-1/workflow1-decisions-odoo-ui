@@ -1436,29 +1436,6 @@ from .models import Employee
 
 
 
-@archive_admin_required
-def edit_order_note(request, id):
-    if request.method == 'POST':
-        order_note = request.POST.get('order_note')
-        
-        # البحث عن الطلبية المحددة بناءً على المعرف
-        order = get_object_or_404(OrdersPost, id=id)
-        
-        # تعديل حقل order_note_1
-        from .editlog import record_edit
-        old_note = order.order_note_1 or ''
-        received = set(EmpReservers.objects.filter(id=id, done=1).values_list('user_re_id', flat=True))
-        order.order_note_1 = order_note
-        order.save()
-        sync_order(id)
-        if old_note != (order_note or ''):
-            record_edit(id, request.user, [{"label": "ملاحظات القرار", "kind": "val", "old": old_note or "—", "new": order_note or "—"}], received)
-        
-        # إعادة توجيه المستخدم بعد الحفظ
-        return redirect('docmanag:get_qrar_detils', id)  # أو اسم ال URL الخاص بالعرض الذي تريد العودة إليه
-    
-    return JsonResponse({'error': 'Invalid request method'}, status=400)
-
 # views.py
 from django.shortcuts import render, get_object_or_404
 from .models import EmpFullData
