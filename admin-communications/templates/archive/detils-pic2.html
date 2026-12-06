@@ -111,7 +111,7 @@
             {% if request.user.is_superuser %}<a class="btn sm" href="{% url 'docmanag:Reservers_add' master.pk %}">{% icon 'plus' %} تعديل</a>{% endif %}
           </div><div class="panel-b">
             {% for person in emp_detils %}
-                <span class="dt-chip tag">{{ person.reserver_name }}
+                <span class="dt-chip tag">{{ person.reserver_name|default:'—' }}
                   {% if request.user.is_superuser %}<a class="dt-x" title="حذف المستلم" href="{% url 'docmanag:delet_resever' person.id_id person.user_re_id %}" onclick="return confirm('هل تريد حذف هذا المستلم؟')">{% icon 'x' %}</a>{% endif %}
                 </span>
               {% empty %}
@@ -149,13 +149,13 @@
             {%for person in qrar_detils%}
             <tr>
               <td>{{ forloop.counter }}</td>
-              <td>{{ person.emptid }}</td>
-              <td>{{ person.code_order }}</td>
-              <td>{{ person.emp_name }}</td>
-              <td>{{ person.job_name }}</td>
-              <td>{{ person.num_drga_text }}</td>
-              <td>{{ person.num_mgal_text }}</td>
-              <td>{{ person.department_text }}</td>
+              <td>{{ person.emptid|default:'—' }}</td>
+              <td>{{ person.code_order|default:'—' }}</td>
+              <td>{{ person.emp_name|default:'—' }}</td>
+              <td>{{ person.job_name|default:'—' }}</td>
+              <td>{{ person.num_drga_text|default:'—' }}</td>
+              <td>{{ person.num_mgal_text|default:'—' }}</td>
+              <td>{{ person.department_text|default:'—' }}</td>
               <td>{{ person.last_drga|date:"Y/m/d"}}</td>
               <td>{{ person.date1|date:"Y/m/d"}}</td>
             </tr>
