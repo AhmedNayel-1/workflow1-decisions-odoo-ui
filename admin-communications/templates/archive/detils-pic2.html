@@ -50,10 +50,11 @@
   .dt-page .dt-drop-t{font-weight:700;margin:10px 0 4px;font-size:15px}
   .dt-page .dt-drop-s{font-size:13px;color:var(--dt-muted);margin:0 0 14px;line-height:1.8}
   .dt-page .dt-file{display:none}
-  .dt-page .dt-big{position:relative;margin-top:14px;border:1px solid var(--dt-line);border-radius:10px;overflow:hidden;background:#fafafb}
-  .dt-page .dt-big-body{display:flex;align-items:center;justify-content:center;min-height:240px;max-height:50vh;overflow:hidden}
-  .dt-page .dt-big-body img{max-width:100%;max-height:50vh;display:block}
-  .dt-page .dt-big-pdf{width:100%;height:50vh;border:0;background:#fff;display:block}
+  .dt-page .dt-big{display:none!important}
+  .dt-page .dt-big-old{position:relative;margin:12px auto 0;width:fit-content;max-width:100%;border:1px solid var(--dt-line);border-radius:10px;overflow:hidden;background:#fafafb}
+  .dt-page .dt-big-body{display:flex;align-items:center;justify-content:center;min-height:0;max-height:260px;overflow:hidden}
+  .dt-page .dt-big-body img{max-width:100%;max-height:260px;width:auto;height:auto;display:block}
+  .dt-page .dt-big-pdf{width:min(100%,420px);height:240px;border:0;background:#fff;display:block}
   .dt-page .dt-big-none{padding:34px 14px;color:var(--dt-muted);font-size:14px;text-align:center}
   .dt-page .dt-big-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;border-top:1px solid #eceef2;background:#fff}
   .dt-page .dt-big-name{font-size:13px;font-weight:600;color:#111;max-width:44%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -338,6 +339,11 @@
                     data-t-url="{% url 'docmanag:archive_file' i.id %}"
                     data-t-name="{{ i.files.name|doc_name }}"
                     data-t-kind="{{ k }}"
+                    data-pv data-pv-name="{{ i.files.name|doc_name }}"
+                    data-pv-url="{% url 'docmanag:archive_file' i.id %}"
+                    data-pv-dl="{% url 'docmanag:archive_file' i.id %}"
+                    data-pv-page="{% url 'docmanag:archive_file' i.id %}"
+                    data-pv-kind="{{ k }}"
                     title="{{ i.files.name|doc_name }}">
               {% if k == 'image' %}<img src="{% url 'docmanag:archive_file' i.id %}" alt="{{ i.files.name|doc_name }}" loading="lazy">
               {% elif k == 'pdf' %}<iframe src="{% url 'docmanag:archive_file' i.id %}#page=1&view=FitH&toolbar=0&navpanes=0" scrolling="no" title="PDF"></iframe>
@@ -346,7 +352,6 @@
             {% endwith %}{% endfor %}
           </div>
           {% else %}
-          <div class="dt-big dt-big-empty"><div class="dt-big-none">لا توجد مرفقات لعرضها</div></div>
           {% endif %}
         </aside>
 

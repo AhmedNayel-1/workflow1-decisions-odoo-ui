@@ -1,7 +1,6 @@
-/* قسم المرفقات الموحّد: يعمل تلقائيا على كل .pf-wrap في الصفحة */
+/* قسم المرفقات الموحّد: صف أزرار + شريط مصغّرات، والنقر على مصغّرة يفتح نافذة المعاينة */
 (function () {
   'use strict';
-  var MAXH = '46vh';
 
   function kindOf(f) {
     var t = (f.type || '').toLowerCase(), n = (f.name || '').toLowerCase();
@@ -32,46 +31,16 @@
         scan = wrap.querySelector('[data-pf-scan]'),
         msg = wrap.querySelector('[data-pf-msg]'),
         ths = wrap.querySelector('[data-pf-thumbs]'),
-        big = wrap.querySelector('[data-pf-big]'),
-        body = wrap.querySelector('[data-pf-body]'),
-        nm = wrap.querySelector('[data-pf-name]'),
-        dl = wrap.querySelector('[data-pf-dl]'),
-        pr = wrap.querySelector('[data-pf-print]'),
         hint = wrap.querySelector('[data-pf-hint]');
     var SCAN = (wrap.getAttribute('data-scan-url') || 'http://127.0.0.1:8767').replace(/\/+$/, '');
     var APP = wrap.getAttribute('data-scan-dl') || '/archive/scanner-app/';
-    var urls = [], cur = 0;
+    var urls = [];
 
     function say(t, k) { if (!msg) return; msg.hidden = false; msg.className = 'pf-msg ' + (k || ''); msg.textContent = t; }
     function clearSay() { if (msg) { msg.hidden = true; msg.textContent = ''; msg.className = 'pf-msg'; } }
     function files() { return [].slice.call(fi.files || []); }
 
-    function show(i) {
-      var f = files()[i];
-      if (!f || !big || !body) { if (big) big.hidden = true; return; }
-      cur = i;
-      var k = kindOf(f);
-      var u = urls[i] || (urls[i] = URL.createObjectURL(f));
-      big.hidden = false;
-      big.setAttribute('data-pv-name', f.name); big.setAttribute('data-pv-url', u);
-      big.setAttribute('data-pv-dl', u); big.setAttribute('data-pv-page', u);
-      big.setAttribute('data-pv-kind', k === 'image' ? 'image' : (k === 'pdf' ? 'pdf' : 'other'));
-      if (nm) { nm.textContent = ''; var b1 = document.createElement('bdi'); b1.textContent = f.name; var b2 = document.createElement('bdi'); b2.textContent = '  ·  ' + bytes(f.size); nm.appendChild(b1); nm.appendChild(b2); }
-      if (dl) { dl.href = u; dl.setAttribute('download', f.name); }
-      body.innerHTML = '';
-      if (k === 'image') {
-        var im = document.createElement('img'); im.src = u; im.alt = f.name; body.appendChild(im);
-      } else if (k === 'pdf') {
-        var fr = document.createElement('iframe'); fr.src = u + '#page=1&view=FitH'; fr.title = f.name; body.appendChild(fr);
-      } else {
-        var d = document.createElement('div');
-        d.style.cssText = 'padding:26px 12px;color:#6b7280;font-size:13px;text-align:center';
-        d.textContent = 'لا تتوفر معاينة مباشرة لهذا النوع — يمكنك تنزيله أو طباعته.';
-        body.appendChild(d);
-      }
-      [].forEach.call(ths ? ths.children : [], function (el, j) { el.classList.toggle('on', j === i); });
-    }
-
+    /* شريط المصغّرات: كل مصغّرة تحمل بيانات المعاينة، والنقر عليها يفتح نافذة المعاينة العامة */
     function draw() {
       urls.forEach(function (u) { URL.revokeObjectURL(u); }); urls = [];
       var list = files();
@@ -79,13 +48,19 @@
         ths.innerHTML = '';
         ths.hidden = !list.length;
         list.forEach(function (f, i) {
+          var u = URL.createObjectURL(f); urls.push(u);
+          var k = kindOf(f);
           var b = document.createElement('button');
           b.type = 'button'; b.className = 'pf-t'; b.title = f.name + ' — ' + bytes(f.size);
-          var k = kindOf(f);
+          b.setAttribute('data-pv', '');
+          b.setAttribute('data-pv-name', f.name);
+          b.setAttribute('data-pv-url', u);
+          b.setAttribute('data-pv-dl', u);
+          b.setAttribute('data-pv-page', u);
+          b.setAttribute('data-pv-kind', k === 'image' ? 'image' : (k === 'pdf' ? 'pdf' : 'other'));
           if (k === 'image') {
             var im = document.createElement('img');
-            im.src = URL.createObjectURL(f); im.alt = f.name; im.onload = function () { URL.revokeObjectURL(im.src); };
-            b.appendChild(im);
+            im.src = u; im.alt = f.name; b.appendChild(im);
           } else {
             var s = document.createElement('span');
             s.className = k === 'pdf' ? 'pdf' : (k === 'word' ? 'word' : (k === 'excel' ? 'excel' : (k === 'ppt' ? 'ppt' : (k === 'zip' ? 'zip' : ''))));
@@ -102,12 +77,11 @@
             fi.dispatchEvent(new Event('change', { bubbles: true }));
           });
           b.appendChild(x);
-          b.addEventListener('click', function (e) { e.preventDefault(); show(i); });
           ths.appendChild(b);
         });
+        [].forEach.call(ths.children, function (el, i) { el.classList.toggle('on', i === 0); });
       }
       if (hint) hint.textContent = list.length ? ('تم اختيار ' + list.length + (list.length === 1 ? ' ملف' : ' ملفات') + ' — تُحفظ مع الحفظ فقط') : 'لم يتم اختيار ملفات';
-      if (list.length) { if (cur >= list.length) cur = 0; show(cur); } else if (big) { big.hidden = true; }
     }
 
     function setFiles(list) {
@@ -119,6 +93,7 @@
     }
 
     if (pick) pick.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); fi.click(); });
+    fi.addEventListener('change', function () { clearSay(); draw(); });
 
     /* ملف مطلوب: نمنع الحفظ برسالة داخل القسم بدل required على حقل مخفي */
     if (wrap.getAttribute('data-pf-required')) {
@@ -131,24 +106,8 @@
         }
       });
     }
-    fi.addEventListener('change', function () { clearSay(); draw(); });
 
-    if (pr) pr.addEventListener('click', function () {
-      var src = (big && big.getAttribute('data-pv-url')) || '';
-      if (!src) return;
-      var k = (big.getAttribute('data-pv-kind') || '').toLowerCase();
-      var w = window.open('', '_blank');
-      if (!w) return;
-      if (k === 'image') {
-        w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><style>@page{margin:10mm}html,body{margin:0}img{max-width:100%;max-height:100vh;display:block;margin:0 auto}</style></head><body><img src="' + src + '" onload="window.focus();window.print();window.close();"></body></html>');
-        w.document.close();
-      } else {
-        w.location.href = src;
-        var t = 0, iv = setInterval(function () { t++; try { w.focus(); w.print(); clearInterval(iv); } catch (err) { if (t > 6) clearInterval(iv); } }, 700);
-      }
-    });
-
-    /* السحب والإفلات على البطاقة كلها */
+    /* السحب والإفلات على القسم */
     var drop = wrap.closest('[data-pf-drop]') || wrap;
     ['dragenter', 'dragover'].forEach(function (t) {
       drop.addEventListener(t, function (e) { e.preventDefault(); wrap.classList.add('pf-drag'); });
@@ -207,7 +166,7 @@
     var lab = fi.closest('label');
     var host = lab || fi;
     var wrap = document.createElement('div');
-    wrap.className = 'pf-wrap'; wrap.setAttribute('data-pf', '');
+    wrap.className = 'pf-wrap pf-full'; wrap.setAttribute('data-pf', '');
     wrap.setAttribute('data-scan-url', fi.getAttribute('data-scan-url') || '');
     wrap.setAttribute('data-scan-dl', fi.getAttribute('data-scan-dl') || '');
     if (fi.required || fi.getAttribute('data-pf-req')) { fi.removeAttribute('required'); wrap.setAttribute('data-pf-required', '1'); }
@@ -227,18 +186,6 @@
     wrap.appendChild(row);
     var msg = document.createElement('div'); msg.className = 'pf-msg'; msg.setAttribute('data-pf-msg', ''); msg.hidden = true; wrap.appendChild(msg);
     var th = document.createElement('div'); th.className = 'pf-th'; th.setAttribute('data-pf-thumbs', ''); th.hidden = true; wrap.appendChild(th);
-    var big = document.createElement('div'); big.className = 'pf-big'; big.setAttribute('data-pf-big', ''); big.hidden = true;
-    big.setAttribute('data-pv', ''); big.setAttribute('data-pv-name', ''); big.setAttribute('data-pv-url', '');
-    big.setAttribute('data-pv-dl', ''); big.setAttribute('data-pv-page', ''); big.setAttribute('data-pv-kind', '');
-    var body = document.createElement('div'); body.className = 'pf-big-body'; body.setAttribute('data-pf-body', ''); big.appendChild(body);
-    var acts = document.createElement('div'); acts.className = 'pf-big-actions';
-    var nm = document.createElement('span'); nm.className = 'pf-name'; nm.setAttribute('data-pf-name', ''); acts.appendChild(nm);
-    var btns = document.createElement('span'); btns.className = 'pf-btns';
-    var pv = document.createElement('button'); pv.type = 'button'; pv.className = 'pf-btn sm'; pv.setAttribute('data-pv-btn', ''); pv.textContent = 'معاينة'; btns.appendChild(pv);
-    var dl = document.createElement('a'); dl.className = 'pf-btn sm'; dl.setAttribute('data-pf-dl', ''); dl.href = '#'; dl.setAttribute('download', ''); dl.textContent = 'تنزيل'; btns.appendChild(dl);
-    var pr = document.createElement('button'); pr.type = 'button'; pr.className = 'pf-btn sm'; pr.setAttribute('data-pf-print', ''); pr.textContent = 'طباعة'; btns.appendChild(pr);
-    acts.appendChild(btns); big.appendChild(acts); wrap.appendChild(big);
-    wrap.classList.add('pf-full');
     if (lab) { [].forEach.call(lab.querySelectorAll('small'), function (x) { x.hidden = true; }); }
     if (lab && !lab.querySelector('input,select,textarea')) { lab.style.display = 'none'; }
     host.parentNode.insertBefore(wrap, host.nextSibling);
@@ -249,6 +196,24 @@
     [].forEach.call(document.querySelectorAll('input[type=file][data-pf-auto]'), upgrade);
     [].forEach.call(document.querySelectorAll('.pf-wrap[data-pf]'), init);
   }
+
+  /* طباعة المرفق المعروض في نافذة المعاينة */
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('#pv-print');
+    if (!btn) return;
+    e.preventDefault();
+    var body = document.getElementById('pv-body');
+    if (!body) return;
+    var im = body.querySelector('img'), fr = body.querySelector('iframe');
+    if (im) {
+      var w = window.open('', '_blank');
+      if (!w) return;
+      w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><style>@page{margin:10mm}html,body{margin:0}img{max-width:100%;max-height:100vh;display:block;margin:0 auto}</style></head><body><img src="' + im.src + '" onload="window.focus();window.print();window.close();"></body></html>');
+      w.document.close();
+    } else if (fr) {
+      try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (err) {}
+    }
+  });
 
   /* تنبيه قبل مغادرة الصفحة وفيه مرفقات لم تُحفظ */
   window.addEventListener('beforeunload', function (e) {
