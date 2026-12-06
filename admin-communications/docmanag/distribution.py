@@ -1,13 +1,59 @@
 """نطاق توزيع المنفذين في الأرشيف: نفس قواعد التوجيه للأسفل في الاتصالات الإدارية."""
 
 
+def _acting_unit_ids(user):
+    """وحدات المستخدم الفعلية: من سجل الموظف، أو من إسنادات أدواره إن لم يكن له سجل موظف."""
+    from accounts.models import UserRoleAssignment
+    ids = set()
+    own = getattr(user, "current_unit", None)
+    if own is not None:
+        ids.add(own.id)
+    ids |= set(UserRoleAssignment.objects.filter(user=user, is_active=True, org_unit__isnull=False)
+               .values_list("org_unit_id", flat=True))
+    return ids
+
+
+def _acting_unit(user):
+    """الوحدة التي يُحسب عليها نطاق المستخدم: وحدة الموظف، وإلا وحدة إسناد الدور."""
+    own = getattr(user, "current_unit", None)
+    if own is not None:
+        return own
+    from organization.models import OrgUnit
+    ids = _acting_unit_ids(user)
+    if not ids:
+        return None
+    return OrgUnit.objects.filter(id__in=ids).order_by("id").first()
+
+
+def _unit_and_descendants(unit_ids):
+    from organization.models import OrgUnit
+    out = set()
+    for u in OrgUnit.objects.filter(id__in=list(unit_ids)):
+        out |= set(u.get_descendant_ids()) | {u.id}
+    return out
+
+
+def _users_of_units(unit_ids):
+    """المستخدمون النشطون المرتبطون بوحدات: بسجل الموظف أو بإسناد دور على الوحدة."""
+    from django.contrib.auth import get_user_model
+    from accounts.models import UserRoleAssignment
+    if not unit_ids:
+        return set()
+    User = get_user_model()
+    ids = set(User.objects.filter(is_active=True, employee__current_unit_id__in=list(unit_ids))
+              .values_list("id", flat=True))
+    ids |= set(UserRoleAssignment.objects.filter(is_active=True, org_unit_id__in=list(unit_ids))
+               .values_list("user_id", flat=True))
+    return ids
+
+
 def executor_scope_ids(user):
     """معرّفات المستخدمين الذين يحق لهذا المستخدم توزيع القرار عليهم (ضمن نطاقه)."""
     try:
         from accounts.services import PermissionService
         from core.models import ConfidentialityLevel
         from subjects.models import Subject
-        own = getattr(user, "current_unit", None)
+        own = _acting_unit(user)
         sector = own.sector if own is not None else None
         if sector is None:
             from organization.models import Sector
@@ -25,18 +71,15 @@ def executor_scope_ids(user):
 
 
 def _unit_wide_scope(user):
-    """المدير العام والمشرف وسكرتارية أي جهة: كل موظفي جهتهم ووحداتها الفرعية (كل الأقسام بموظفيها)."""
-    from django.contrib.auth import get_user_model
+    """المدير العام والمشرف وسكرتارية أي جهة: كل مستخدمي جهتهم ووحداتها الفرعية (كل الأقسام بموظفيها)."""
     from accounts.models import UserRoleAssignment
-    own = getattr(user, "current_unit", None)
-    if own is None:
+    units = _acting_unit_ids(user)
+    if not units:
         return set()
     if not UserRoleAssignment.objects.filter(user=user, is_active=True,
                                              role__code__in=["GENERAL_MANAGER", "SECRETARIAT", "SUPERVISOR"]).exists():
         return set()
-    unit_ids = own.get_descendant_ids() | {own.id}
-    return set(get_user_model().objects.filter(is_active=True, employee__current_unit_id__in=unit_ids)
-               .exclude(id=user.id).values_list("id", flat=True))
+    return _users_of_units(_unit_and_descendants(units)) - {user.id}
 
 
 def scope_tree(users):
@@ -46,6 +89,9 @@ def scope_tree(users):
     for u in users:
         emp = getattr(u, "employee", None)
         uid = emp.current_unit_id if emp else None
+        if uid is None:
+            uid = (u.role_assignments.filter(is_active=True, org_unit__isnull=False)
+                   .values_list("org_unit_id", flat=True).first())
         by_unit.setdefault(uid, []).append(u)
     units = {}
     frontier = [k for k in by_unit if k]
@@ -63,15 +109,15 @@ def scope_tree(users):
     def node(uid):
         o = units[uid]
         return {"id": o.id, "name": o.name,
-                "users": [{"id": str(x.pk), "name": x.first_name or x.username}
-                          for x in sorted(by_unit.get(uid, []), key=lambda x: x.first_name or x.username)],
+                "users": [{"id": str(x.pk), "name": x.get_full_name() or x.username}
+                          for x in sorted(by_unit.get(uid, []), key=lambda x: x.get_full_name() or x.username)],
                 "children": [node(c) for c in sorted(kids.get(uid, []), key=lambda i: units[i].name)]}
     roots = [node(i) for i in sorted(kids.get(None, []), key=lambda i: units[i].name)]
     while len(roots) == 1 and not roots[0]["users"] and roots[0]["children"]:
         roots = roots[0]["children"]
     loose = by_unit.get(None, [])
     if loose:
-        roots.append({"name": "بدون قسم", "users": [{"id": str(x.pk), "name": x.first_name or x.username} for x in loose], "children": []})
+        roots.append({"name": "بدون قسم", "users": [{"id": str(x.pk), "name": x.get_full_name() or x.username} for x in loose], "children": []})
     return roots
 
 

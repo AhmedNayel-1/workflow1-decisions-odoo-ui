@@ -55,7 +55,7 @@
         <div class="of-grp" data-for="resevers" hidden><div class="of-grp-top"><b>مجموعاتي</b><span class="of-grp-list"></span><span class="of-grp-empty">لا توجد مجموعات بعد. اضغط "إنشاء مجموعة جديدة".</span></div><div class="of-save"><button type="button" class="of-savebtn">+ إنشاء مجموعة جديدة</button><span class="of-saveform" hidden><input type="text" maxlength="80" placeholder="اسم المجموعة (مثل: فريق المتابعة)"><button type="button" class="of-saveok">حفظ المجموعة</button><button type="button" class="of-savex">إلغاء</button></span><span class="of-savemsg"></span></div><div class="of-grp-hint" hidden>اختر الموظفين والأقسام من الشجرة، أو من "المتاحون" لمن هم خارج نطاقك، ثم اكتب الاسم واضغط "حفظ المجموعة".</div></div>
         <div class="of-scope" data-for="resevers"></div>
         <div class="of-dual" data-dual="resevers" data-label="مستخدم" hidden>
-          <select name="resevers" multiple hidden>{% for person in users_list %}<option value="{{ person.pk }}" data-scope="{% if person.in_scope %}1{% endif %}"{% if person.pk in pf.res_ids %} selected{% endif %}>{{ person.first_name }}</option>{% endfor %}</select>
+          <select name="resevers" multiple hidden>{% for person in users_list %}<option value="{{ person.pk }}" data-scope="{% if person.in_scope %}1{% endif %}"{% if person.pk in pf.res_ids %} selected{% endif %}>{{ person.get_full_name|default:person.username }}</option>{% endfor %}</select>
         </div>
         <label class="of-chk" style="margin-top:12px"><input type="checkbox" name="resevers_all_settlements" value="1" id="resevers_all_settlements"><span>توزيع القرار على كل مستخدمي قسم التسويات</span></label>
       </section>
