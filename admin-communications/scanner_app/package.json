@@ -1,0 +1,15 @@
+{
+  "name": "scanner-companion",
+  "version": "0.1.0",
+  "private": true,
+  "description": "رفيق المسح المحلي: تطبيق Electron صغير يعمل في الخلفية ويخدم صفحة القرارات",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-packager . ScannerCompanion --platform=win32 --arch=x64 --out=dist --overwrite"
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-packager": "^17.1.2"
+  }
+}
