@@ -41,7 +41,7 @@
   .dt-page .dt-btn-outline:hover{background:#f3eef2;color:var(--dt-brand)}
   .dt-page .dt-btn-sm{padding:5px 10px;font-size:13px}
   /* البطاقة الرئيسية يميناً (٢fr) وبطاقة المرفقات يساراً (١fr) */
-  .dt-page .dt-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+  .dt-page .dt-grid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:start}
   .dt-page .dt-card{background:#fff;border:1px solid var(--dt-line);border-radius:12px;padding:18px 20px;min-width:0}
   .dt-page .dt-card-h{font-size:17px;font-weight:700;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid #f0f1f4}
   .dt-page .dt-drop{border:2px dashed #c7ccd6;border-radius:10px;padding:26px 16px;text-align:center;background:#fafafb}
@@ -79,9 +79,11 @@
   .dt-page .dt-tbl-wrap{overflow-x:auto}
   .dt-page .dt-xhint{display:none;align-items:center;gap:6px;font-size:12px;color:#6b7280;padding:6px 2px 0}
   .dt-page .dt-xhint.on{display:flex}
-  .dt-page table.dt-tbl{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:auto}
-  .dt-page .dt-tbl th{background:#f9fafb;color:var(--dt-muted);text-align:right;padding:8px 6px;border-bottom:1px solid var(--dt-line);white-space:nowrap;font-weight:600;font-size:12.5px}
-  .dt-page .dt-tbl td{padding:8px 6px;border-bottom:1px solid #f1f2f5;white-space:normal;line-height:1.5}
+  .dt-page table.dt-tbl{width:100%;border-collapse:collapse;font-size:11.5px;table-layout:auto}
+  .dt-page .dt-tbl th{background:#f9fafb;color:var(--dt-muted);text-align:right;padding:6px 4px;border-bottom:1px solid var(--dt-line);
+           white-space:normal;overflow-wrap:anywhere;font-weight:600;font-size:11px;line-height:1.35}
+  .dt-page .dt-tbl td{padding:6px 4px;border-bottom:1px solid #f1f2f5;white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+  .dt-page .dt-tbl td.num, .dt-page .dt-tbl th.num{white-space:nowrap}
   .dt-page .dt-tbl tbody tr:hover td{background:#fcfcfd}
   .dt-page .dt-receipts{margin-top:20px;border-top:1px solid #eceef2;padding-top:14px}
   .dt-page .dt-receipts-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap}
@@ -101,6 +103,7 @@
   .dt-page .dt-log-new{color:#067647}
   @media(max-width:900px){
     .dt-page .dt-grid{grid-template-columns:minmax(0,1fr)}
+    .dt-page table.dt-tbl{min-width:660px}
     .dt-page .dt-card{padding:16px}
     .dt-page .dt-title h1{font-size:23px}
     .dt-page .dt-data{grid-template-columns:1fr}
@@ -424,6 +427,8 @@
           })
           .catch(function(){ if (opts) opts.hidden = true; });
       }
+      var srcTouched = false;
+      if (srcS) srcS.addEventListener('change', function(){ srcTouched = true; });
       function syncFeeder(){
         if (!devS || !srcS) return;
         var o = devS.options[devS.selectedIndex];
@@ -431,6 +436,7 @@
         var adf = srcS.querySelector('option[value="adf"]');
         if (adf) { adf.disabled = !feeder; adf.hidden = !feeder; }
         if (!feeder && srcS.value === 'adf') srcS.value = 'flatbed';
+        if (feeder && !srcTouched) srcS.value = 'adf';
       }
       if (devS) devS.addEventListener('change', syncFeeder);
       if (pick && inp) pick.addEventListener('click', function(){ inp.click(); });
