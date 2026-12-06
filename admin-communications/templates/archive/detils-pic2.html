@@ -64,6 +64,11 @@
   .dt-page .dt-thumb img{width:100%;height:100%;object-fit:cover;display:block}
   .dt-page .dt-thumb iframe{width:216px;height:288px;border:0;transform:scale(0.361);transform-origin:top left;pointer-events:none}
   .dt-page .dt-thumb-ext{display:flex;align-items:center;justify-content:center;height:100%;font-size:12px;color:var(--dt-muted);font-weight:700}
+  .dt-page .dt-att{position:relative;transition:background .15s,border-color .15s}
+  .dt-page .dt-att.dt-dragging{border-color:#1a73e8;background:#f5f9ff;box-shadow:inset 0 0 0 2px rgba(26,115,232,.22)}
+  .dt-page .dt-att.dt-dragging::after{content:'أفلت الملفات هنا لإضافتها إلى القرار';position:absolute;inset:0;display:flex;align-items:center;
+           justify-content:center;font-size:14px;font-weight:700;color:#1a73e8;background:rgba(245,249,255,.82);border-radius:12px;pointer-events:none}
+  .dt-page .dt-up2{margin-top:0}
   .dt-page .dt-up2{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
   .dt-page .dt-scan-opts{display:grid;grid-template-columns:1fr;gap:8px;margin-top:12px;text-align:right}
   .dt-page .dt-scan-opts[hidden]{display:none}
@@ -94,10 +99,23 @@
   .dt-page .dt-tbl-wrap{overflow-x:auto}
   .dt-page .dt-xhint{display:none;align-items:center;gap:6px;font-size:12px;color:#6b7280;padding:6px 2px 0}
   .dt-page .dt-xhint.on{display:flex}
-  .dt-page table.dt-tbl{width:100%;max-width:100%;border-collapse:collapse;font-size:11.5px;table-layout:auto;min-width:760px}
+  .dt-page table.dt-tbl{width:100%;max-width:100%;border-collapse:collapse;font-size:11px;table-layout:fixed;min-width:0}
+  .dt-page #dt-pane-emp .dt-tbl th, .dt-page #dt-pane-emp .dt-tbl td{padding:5px 3px;font-size:10.5px;line-height:1.4;
+           white-space:normal;overflow-wrap:anywhere;word-break:normal;vertical-align:middle}
+  .dt-page #dt-pane-emp .dt-tbl th{font-size:10px;line-height:1.25}
+  .dt-page #dt-pane-emp .dt-tbl th:nth-child(1), .dt-page #dt-pane-emp .dt-tbl td:nth-child(1){width:9%}
+  .dt-page #dt-pane-emp .dt-tbl th:nth-child(2), .dt-page #dt-pane-emp .dt-tbl td:nth-child(2){width:9%}
+  .dt-page #dt-pane-emp .dt-tbl th:nth-child(3), .dt-page #dt-pane-emp .dt-tbl td:nth-child(3){width:22%}
+  .dt-page #dt-pane-emp .dt-tbl th:nth-child(4), .dt-page #dt-pane-emp .dt-tbl td:nth-child(4){width:12%}
+  .dt-page #dt-pane-emp .dt-tbl th:nth-child(5), .dt-page #dt-pane-emp .dt-tbl td:nth-child(5){width:6%}
+  .dt-page #dt-pane-emp .dt-tbl th:nth-child(6), .dt-page #dt-pane-emp .dt-tbl td:nth-child(6){width:10%}
+  .dt-page #dt-pane-emp .dt-tbl th:nth-child(7), .dt-page #dt-pane-emp .dt-tbl td:nth-child(7){width:9%}
+  .dt-page #dt-pane-emp .dt-tbl th:nth-child(8), .dt-page #dt-pane-emp .dt-tbl td:nth-child(8){width:11%}
+  .dt-page #dt-pane-emp .dt-tbl th:nth-child(9), .dt-page #dt-pane-emp .dt-tbl td:nth-child(9){width:12%}
+  .dt-page #dt-pane-emp .dt-tbl td:nth-child(8), .dt-page #dt-pane-emp .dt-tbl td:nth-child(9){white-space:nowrap}
   .dt-page .dt-receipts table.dt-tbl{min-width:0;table-layout:auto}
   .dt-page .dt-receipts .dt-tbl th, .dt-page .dt-receipts .dt-tbl td{padding:7px 6px;vertical-align:middle}
-  .dt-page .dt-receipts .dt-tbl th:first-child, .dt-page .dt-receipts .dt-tbl td:first-child{width:auto;text-align:right}
+  .dt-page .dt-receipts .dt-tbl th:first-child, .dt-page .dt-receipts .dt-tbl td:first-child{width:40%;text-align:right}
   .dt-page .dt-receipts .dt-tbl th:last-child, .dt-page .dt-receipts .dt-tbl td:last-child{width:1%;white-space:nowrap;padding:7px 4px}
   .dt-page .dt-tbl th{background:#f9fafb;color:var(--dt-muted);text-align:right;padding:6px 4px;border-bottom:1px solid var(--dt-line);
            white-space:normal;overflow-wrap:anywhere;font-weight:600;font-size:11px;line-height:1.35}
@@ -122,7 +140,7 @@
   .dt-page .dt-log-new{color:#067647}
   @media(max-width:900px){
     .dt-page .dt-grid{grid-template-columns:minmax(0,1fr)}
-    .dt-page table.dt-tbl{min-width:660px}
+    .dt-page #dt-pane-emp table.dt-tbl{min-width:620px}
     .dt-page .dt-card{padding:16px}
     .dt-page .dt-title h1{font-size:23px}
     .dt-page .dt-data{grid-template-columns:1fr}
@@ -186,13 +204,12 @@
             <div class="dt-tbl-wrap" id="dtEmpWrap">
               <table class="dt-tbl">
                 <thead><tr>
-                  <th>م</th><th>رقم العامل</th><th>رقم القرار</th><th>الاسم</th><th>الوظيفه</th><th>الدرجه</th><th>المجموعه الوظيفيه</th><th>جهه العمل</th><th>تاريخ الدرجه</th><th>تاريخ المؤقت</th>
+                  <th>رقم العامل</th><th>رقم القرار</th><th>الاسم</th><th>الوظيفه</th><th>الدرجه</th><th>المجموعه الوظيفيه</th><th>جهه العمل</th><th>تاريخ الدرجه</th><th>تاريخ المؤقت</th>
                 </tr></thead>
                 <tbody>
                 {% for person in qrar_detils %}
                   <tr>
-                    <td>{{ forloop.counter }}</td>
-                    <td>{{ person.emptid|default:'—' }}</td>
+                                        <td>{{ person.emptid|default:'—' }}</td>
                     <td>{{ person.code_order|default:'—' }}</td>
                     <td>{{ person.emp_name|default:'—' }}</td>
                     <td>{{ person.job_name|default:'—' }}</td>
@@ -203,7 +220,7 @@
                     <td>{{ person.date1|date:"Y/m/d"|default:'—' }}</td>
                   </tr>
                 {% empty %}
-                  <tr><td colspan="10" class="dt-empty">لا يوجد موظفون مسجلون على هذا القرار</td></tr>
+                  <tr><td colspan="9" class="dt-empty">لا يوجد موظفون مسجلون على هذا القرار</td></tr>
                 {% endfor %}
                 </tbody>
               </table>
@@ -277,27 +294,17 @@
 
           <form id="dtUpload" method="post" enctype="multipart/form-data">
             {% csrf_token %}
-            <div class="dt-drop">
-              <div class="dt-drop-ico">{% icon 'clip' %}</div>
-              {% if not uploadfiles %}
-                <p class="dt-drop-t">لا توجد مرفقات</p>
-                <p class="dt-drop-s">لم تُرفع مرفقات لهذا القرار بعد. يمكنك سحب وإفلات الملفات هنا أو الضغط على الزر أدناه.</p>
-              {% else %}
-                <p class="dt-drop-t">{{ uploadfiles|length }} مرفق</p>
-                <p class="dt-drop-s">أضف ملفات جديدة إلى القرار من الزر أدناه.</p>
-              {% endif %}
+            <div class="dt-up2">
+              <button type="button" class="dt-btn dt-btn-outline" id="dtPick">{% icon 'upload' %} رفع من الجهاز</button>
+              <button type="button" class="dt-btn dt-btn-outline" id="dtScan">{% icon 'print' %} سحب من الاسكانر</button>
               <input type="file" id="dtFile" name="uploadfoles" multiple class="dt-file" accept="image/*,application/pdf">
-              <div class="dt-up2">
-                <button type="button" class="dt-btn dt-btn-outline" id="dtPick">{% icon 'upload' %} رفع من الجهاز</button>
-                <button type="button" class="dt-btn dt-btn-outline" id="dtScan">{% icon 'print' %} سحب من الاسكانر</button>
-              </div>
-              <div class="dt-file-name" id="dtFileName"></div>
-              <div class="dt-scan-msg" id="dtScanMsg" hidden></div>
-              <div class="dt-scan-opts" id="dtScanOpts" hidden>
-                <label>الاسكانر<select id="dtDev"></select></label>
-                <label>المصدر<select id="dtSrc"><option value="flatbed">ورقة ورقة (زجاج)</option><option value="adf">رزمة ورق (ADF)</option></select></label>
-                <label>الناتج<select id="dtFmt"><option value="pdf">ملف PDF واحد</option><option value="images">صور منفصلة</option></select></label>
-              </div>
+            </div>
+            <div class="dt-file-name" id="dtFileName"></div>
+            <div class="dt-scan-msg" id="dtScanMsg" hidden></div>
+            <div class="dt-scan-opts" id="dtScanOpts" hidden>
+              <label>الاسكانر<select id="dtDev"></select></label>
+              <label>المصدر<select id="dtSrc"><option value="flatbed">ورقة ورقة (زجاج)</option><option value="adf">رزمة ورق (ADF)</option></select></label>
+              <label>الناتج<select id="dtFmt"><option value="pdf">ملف PDF واحد</option><option value="images">صور منفصلة</option></select></label>
             </div>
           </form>
 
@@ -382,6 +389,31 @@
   </script>
   <script>
     (function(){
+      /* السحب والإفلات على كارت المرفقات كله */
+      (function(){
+        var card=document.querySelector('.dt-att'), fin=document.getElementById('dtFile'), frm=document.getElementById('dtUpload');
+        if(!card||!fin||!frm) return;
+        var depth=0;
+        ['dragenter','dragover','dragleave','drop'].forEach(function(t){
+          card.addEventListener(t, function(e){
+            e.preventDefault(); e.stopPropagation();
+            if(t==='dragenter'){ depth++; card.classList.add('dt-dragging'); }
+            else if(t==='dragover'){ card.classList.add('dt-dragging'); }
+            else if(t==='dragleave'){ depth--; if(depth<=0){ depth=0; card.classList.remove('dt-dragging'); } }
+            else {
+              depth=0; card.classList.remove('dt-dragging');
+              var files=e.dataTransfer&&e.dataTransfer.files;
+              if(files&&files.length){
+                var dt=new DataTransfer();
+                for(var i=0;i<files.length;i++) dt.items.add(files[i]);
+                fin.files=dt.files; frm.submit();
+              }
+            }
+          });
+        });
+        window.addEventListener('dragover', function(e){e.preventDefault();});
+        window.addEventListener('drop', function(e){e.preventDefault();});
+      })();
       /* شريط المصغرات: يبدّل المعاينة الكبيرة ويبقي زر المعاينة والتنزيل يعملان */
       (function(){
         var big=document.getElementById('dtBig'), body=document.getElementById('dtBigBody'),
