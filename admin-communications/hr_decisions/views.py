@@ -6,6 +6,12 @@ from django.contrib import messages
 from django.db import transaction, models
 from docmanag.models import OrderDetails, Department
 from .models import HRExecution
+from django.db import connections as _dj_connections
+
+
+def _reports_connection():
+    """اتصال قاعدة بيانات التقارير (SQL Server)؛ يرجع للاتصال الافتراضي لو لم تُهيأ."""
+    return _dj_connections["reports"] if "reports" in _dj_connections.databases else _dj_connections["default"]
 
 @login_required
 def execute(request, detail_id):
@@ -855,13 +861,13 @@ def hr_dashboard(request):
 
 from django.shortcuts import render
 from django.contrib.auth.decorators import login_required
-from django.db import connection
+connection = _reports_connection()
 from datetime import datetime
 
 #=================تجربه جوجل  -google- =======================
 from django.shortcuts import render
 from django.contrib.auth.decorators import login_required
-from django.db import connection
+connection = _reports_connection()
 
 # === 1. تعريف خرائط الأكواد (Mapping) والترتيب المطلوب ===
 
@@ -1087,7 +1093,7 @@ from docmanag.models import OrderDetails
 from django.shortcuts import render
 from django.http import HttpResponse
 from django.template.loader import render_to_string
-from django.db import connection
+connection = _reports_connection()
 import datetime as _dt
 
 # محاولة استيراد WeasyPrint للـ PDF
@@ -1213,7 +1219,7 @@ def hr_order_report_view(request, order_id=None):
 
 # from django.shortcuts import render
 # from django.http import HttpResponse
-# from django.db import connection
+# connection = _reports_connection()
 # import datetime
 
 # def format_date_value(val):
@@ -1376,7 +1382,7 @@ import datetime as _dt
 import json
 
 from django.core.cache import cache
-from django.db import connection
+connection = _reports_connection()
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from .models import ReportSetting
@@ -1942,7 +1948,7 @@ def top_management_performance_editable(request):
 
 
 from django.http import JsonResponse
-from django.db import connection
+connection = _reports_connection()
 from django.shortcuts import render
 import json
 
@@ -2099,7 +2105,7 @@ def parallel_score_entry_view(request):
 ##=================================كشوفات الرصد============================== 
 
 from django.contrib.auth.decorators import login_required
-from django.db import connection
+connection = _reports_connection()
 from django.shortcuts import render
  
 # يعتمد على الدوال الموجودة عندك في نفس الملف:
@@ -2107,6 +2113,7 @@ from django.shortcuts import render
  
  
 @login_required
+@demo_sqlserver_safe
 def parallel_score_report_view(request):
     """كشف رصد التقارير للطباعة: تجميع (الجهة ← المجال ← الدرجة)
     بنفس فلاتر شاشة الإدخال + فلتر التقدير."""

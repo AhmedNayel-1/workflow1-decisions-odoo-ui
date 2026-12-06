@@ -159,6 +159,30 @@ else:
         }
     }
 
+# قاعدة بيانات التقارير الدورية (SQL Server الخاص بالشركة).
+# بيانات الدخول تُقرأ من البيئة فقط ولا تُحفظ في المستودع.
+REPORTS_DB_ENGINE = os.environ.get("REPORTS_DB_ENGINE", "").strip().lower()
+
+if REPORTS_DB_ENGINE == "mssql":
+    DATABASES["reports"] = {
+        "ENGINE": "mssql",
+        "NAME": os.environ.get("REPORTS_DB_NAME", ""),
+        "USER": os.environ.get("REPORTS_DB_USER", ""),
+        "PASSWORD": os.environ.get("REPORTS_DB_PASSWORD", ""),
+        "HOST": os.environ.get("REPORTS_DB_HOST", ""),
+        "PORT": os.environ.get("REPORTS_DB_PORT", "1433"),
+        "OPTIONS": {
+            "driver": os.environ.get("REPORTS_DB_ODBC_DRIVER", "ODBC Driver 17 for SQL Server"),
+            "extra_params": os.environ.get("REPORTS_DB_EXTRA_PARAMS", "TrustServerCertificate=yes;"),
+        },
+    }
+else:
+    # غير مهيأة على هذا الجهاز: يبقى الاسم موجوداً حتى لا تتعطل الصفحات، وتظهر شاشة "قاعدة البيانات غير متاحة".
+    DATABASES["reports"] = {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": str(BASE_DIR / "reports_not_configured.sqlite3"),
+    }
+
 AUTH_USER_MODEL = "accounts.User"
 LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "core:apps"
