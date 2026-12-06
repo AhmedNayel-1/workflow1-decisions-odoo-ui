@@ -1,0 +1,92 @@
+{% extends "archive/layouts/base.html" %}
+{% load ui_extras static %}
+{% block title %}أرشيف المستندات{% endblock %}
+{% block heading %}أرشيف المستندات{% endblock %}
+{% block body_class %} sidebar-mini sidebar-collapse {% endblock body_class %}
+{% block content %}
+<style>
+.da{max-width:1300px;margin:0 auto;padding:6px 4px;direction:rtl}
+.da h1{font-size:24px;margin:0 0 4px}.da .sub{color:#6b7280;margin-bottom:12px}
+.da-cols{display:flex;gap:16px;align-items:flex-start}.da-card{background:#fff;border:1px solid #d8dadd;border-radius:8px;padding:16px}
+.da-list{flex:2.1;min-width:0}.da-prev{flex:1;min-width:330px;position:sticky;top:8px}
+.da-search{display:flex;gap:10px}.da-search input[type=search]{flex:1;height:44px;border:1px solid #c9ccd0;border-radius:6px;padding:0 14px;font:inherit}
+.da-btn{height:44px;padding:0 26px;border-radius:6px;background:#714B67;color:#fff;border:0;font:inherit;font-weight:700;cursor:pointer}
+.da-newbtn{display:inline-flex;align-items:center;height:36px;padding:0 16px;border-radius:6px;background:#714B67;color:#fff;font-weight:700;text-decoration:none}
+.da-flt{display:flex;gap:10px;margin-top:10px}.da-flt>div{flex:1;min-width:0}
+.da-flt label{display:block;font-weight:700;font-size:13px;color:#495057;margin-bottom:3px}
+.da-flt select,.da-flt input{width:100%;height:38px;border:1px solid #c9ccd0;border-radius:6px;padding:0 8px;font:inherit;background:#fff}
+.da table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14.5px}
+.da th{background:#f4f1f3;color:#4b3a46;text-align:right;padding:9px 10px;border-bottom:2px solid #d8dadd}
+.da td{padding:9px 10px;border-bottom:1px solid #e5e7eb;text-align:right}
+.da tr.da-row{cursor:pointer}.da tr.da-row:hover td{background:#faf6f9}.da tr.sel td{background:#f6eef3}
+.da .nm{font-weight:700}
+.da-b{display:inline-block;border-radius:12px;padding:1px 11px;font-size:12.5px;font-weight:700}
+.da-b0{background:#e8f5ec;color:#1e7a3c}.da-b1{background:#fff3d6;color:#8a5a00}.da-b2{background:#fde4e4;color:#b42318}
+.da-cnt{margin-top:10px;color:#6b7280;font-size:13.5px}
+.da-prev h3{margin:0 0 10px;font-size:18px;border-right:4px solid #714B67;padding-right:10px}
+.da-pv{height:300px;border:1px solid #d8dadd;border-radius:6px;background:#f4f1f3;display:flex;align-items:center;justify-content:center;color:#714B67;font-weight:700;overflow:hidden;text-align:center;padding:8px}
+.da-pv iframe,.da-pv img{width:100%;height:100%;border:0;object-fit:contain;background:#fff}
+.da-mr{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #eef0f2;font-size:14.5px}
+.da-mr span:first-child{color:#6b7280}.da-mr span:last-child{font-weight:700;text-align:left}
+.da-pb{display:flex;gap:10px;margin-top:14px}
+.da-pb a{flex:1;height:44px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:700;border:1px solid #c9ccd0;background:#fff;color:#212529;text-decoration:none}
+.da-pb a.p{background:#714B67;color:#fff;border-color:#714B67}
+.da-ok{background:#e8f5ec;color:#1e7a3c;border-radius:6px;padding:8px 12px;margin-bottom:10px;font-weight:700}
+.da-empty{padding:30px;text-align:center;color:#6b7280}
+@media(max-width:900px){.da-cols{flex-direction:column}.da-prev{position:static;min-width:0;width:100%}.da-flt{flex-wrap:wrap}.da-flt>div{flex-basis:45%}}
+</style>
+<div class="da">
+  <div style="display:flex;align-items:center;gap:12px"><h1 style="flex:1">أرشيف المستندات</h1><a class="da-newbtn" href="{% url 'docarchive:new' %}">+ أرشفة مستند</a></div>
+  <div class="sub">تظهر هنا المستندات المسموح لك برؤيتها فقط.</div>
+  {% if saved %}<div class="da-ok">تم حفظ المستند في الأرشيف.</div>{% endif %}
+  <div class="da-cols">
+    <div class="da-card da-list">
+      <form method="get">
+        <div class="da-search"><input type="search" name="q" value="{{ q }}" placeholder="ابحث بعنوان المستند أو اسم المؤرشف..."><button class="da-btn" type="submit">بحث</button></div>
+        <div class="da-flt">
+          <div><label>التصنيف</label><select name="cls"><option value="">كل التصنيفات</option>{% for v, n in classifications %}<option value="{{ v }}"{% if cls == v %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+          <div><label>التاريخ من</label><input type="date" name="from" value="{{ dfrom }}"></div>
+          <div><label>التاريخ إلى</label><input type="date" name="to" value="{{ dto }}"></div>
+          <div><label>القسم</label><select name="unit"><option value="">كل الأقسام</option>{% for u in units %}<option value="{{ u.id }}"{% if unit == u.id|stringformat:"s" %} selected{% endif %}>{{ u.name }}</option>{% endfor %}</select></div>
+        </div>
+      </form>
+      {% if docs %}
+      <table><thead><tr><th>المستند</th><th>التصنيف</th><th>التاريخ</th><th>درجة السرية</th><th>المؤرشف</th></tr></thead><tbody>
+        {% for d in docs %}{% with f=d.files.all.0 %}
+        <tr class="da-row" tabindex="0" data-id="{{ d.id }}" data-title="{{ d.title }}" data-cls="{{ d.classification_label }}" data-date="{{ d.doc_date|date:'Y-m-d' }}" data-sec="{{ d.secrecy }}" data-sec-name="{{ d.get_secrecy_display }}" data-by="{{ d.created_by.get_full_name|default:d.created_by.username }}"{% if f %} data-file="{% url 'docarchive:file' f.id %}" data-kind="{{ f.kind }}" data-print="{% url 'docarchive:print' d.id %}"{% endif %}>
+          <td class="nm">{{ d.title }}</td><td>{{ d.classification_label }}</td><td>{{ d.doc_date|date:"Y-m-d" }}</td>
+          <td><span class="da-b {% if d.secrecy == 'normal' %}da-b0{% elif d.secrecy == 'secret' %}da-b1{% else %}da-b2{% endif %}">{{ d.get_secrecy_display }}</span></td>
+          <td>{{ d.created_by.get_full_name|default:d.created_by.username }}</td></tr>
+        {% endwith %}{% endfor %}
+      </tbody></table>
+      <div class="da-cnt">عدد النتائج: {{ docs|length }} مستندات</div>
+      {% else %}<div class="da-empty">لا توجد مستندات مطابقة.</div>{% endif %}
+    </div>
+    <div class="da-card da-prev" id="da-prev"><h3>معاينة المستند</h3>
+      <div class="da-pv" id="da-pv">اختر مستندا من القائمة</div>
+      <div id="da-meta"></div>
+      <div class="da-pb" id="da-pb" hidden><a class="p" id="da-open" target="_blank" rel="noopener">فتح</a><a id="da-print" target="_blank" rel="noopener">طباعة</a></div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var rows=[].slice.call(document.querySelectorAll('.da-row')),pv=document.getElementById('da-pv'),meta=document.getElementById('da-meta'),pb=document.getElementById('da-pb');
+  function row(l,v,cls){var d=document.createElement('div');d.className='da-mr';var a=document.createElement('span');a.textContent=l;var b=document.createElement('span');if(cls){var s=document.createElement('span');s.className='da-b '+cls;s.textContent=v;b.appendChild(s)}else b.textContent=v;d.appendChild(a);d.appendChild(b);return d}
+  function pick(tr){
+    rows.forEach(function(r){r.classList.toggle('sel',r===tr)});
+    var D=tr.dataset;meta.innerHTML='';
+    meta.appendChild(row('العنوان',D.title));meta.appendChild(row('التصنيف',D.cls));meta.appendChild(row('التاريخ',D.date));
+    meta.appendChild(row('درجة السرية',D.secName,D.sec==='normal'?'da-b0':D.sec==='secret'?'da-b1':'da-b2'));meta.appendChild(row('المؤرشف',D.by));
+    pv.innerHTML='';
+    if(!D.file){pv.textContent='لا يوجد ملف';pb.hidden=true;return}
+    pb.hidden=false;document.getElementById('da-open').href=D.file+'?a=open';document.getElementById('da-print').href=D.print;
+    if(D.sec!=='normal'){pv.textContent='مستند '+D.secName+': تُسجَّل المعاينة والفتح والطباعة باسمك. اضغط "فتح" للعرض.';return}
+    var el;if(D.kind==='image'){el=document.createElement('img');el.src=D.file+'?a=view'}else if(D.kind==='pdf'){el=document.createElement('iframe');el.src=D.file+'?a=view'}else{pv.textContent='لا تتوفر معاينة لهذا النوع. اضغط "فتح".';return}
+    pv.appendChild(el);
+  }
+  rows.forEach(function(tr){tr.addEventListener('click',function(){pick(tr)});tr.addEventListener('keydown',function(e){if(e.key==='Enter')pick(tr)})});
+  if(rows.length)pick(rows[0]);
+})();
+</script>
+{% endblock content %}

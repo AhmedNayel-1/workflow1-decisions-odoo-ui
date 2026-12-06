@@ -36,6 +36,14 @@ APPS = (
         "default": False,
     },
     {
+        "key": "doc_archive",
+        "name": "أرشيف المستندات",
+        "url_name": "docarchive:browse",
+        "icon": "app_docarchive",
+        "prefixes": ("/docarchive/",),
+        "default": True,
+    },
+    {
         "key": "administration",
         "name": "الإدارة",
         "url_name": "core:admin_home",

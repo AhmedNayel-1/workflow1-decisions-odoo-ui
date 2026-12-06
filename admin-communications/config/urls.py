@@ -23,6 +23,7 @@ urlpatterns = [
     path("reports/", include("reports.urls")),
     path("chat/", include("chat.urls")),
     path("followup/", include("followup.urls")),
+    path("docarchive/", include("docarchive.urls")),
     # أرشيف القرارات داخل نفس المنظومة
     path("archive/", include("docmanag.urls")),
     path("archive/", include("managers.urls")),

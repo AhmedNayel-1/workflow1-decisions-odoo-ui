@@ -72,6 +72,7 @@ INSTALLED_APPS = [
     "reports",
     "chat",
     "followup",
+    "docarchive",
     # أرشيف القرارات (مدمج داخل نفس المنظومة: دخول ومستخدمون وقاعدة بيانات واحدة)
     "docmanag",
     "managers",

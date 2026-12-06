@@ -1,0 +1,52 @@
+{% extends "archive/layouts/base.html" %}
+{% load ui_extras static %}
+{% block title %}أرشفة مستند{% endblock %}
+{% block heading %}أرشفة مستند{% endblock %}
+{% block body_class %} sidebar-mini sidebar-collapse {% endblock body_class %}
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="nf" id="order-form" dir="rtl">{% csrf_token %}
+  <div class="nf-cp">
+    <div class="nf-crumb"><a href="{% url 'docarchive:browse' %}">أرشيف المستندات</a> <span>/</span> <b>أرشفة مستند جديد</b></div>
+    <div class="nf-actions"><button class="btn primary" type="submit">حفظ في الأرشيف</button><a class="btn" href="{% url 'docarchive:browse' %}">تجاهل</a></div>
+  </div>
+  <div class="nf-sheet">
+    <div class="nf-statusbar"><small class="nf-hint" style="margin-inline-start:0">الحقول المعلّمة بنجمة مطلوبة.</small>{% for e in errors %}<div class="of-err">{{ e }}</div>{% endfor %}</div>
+    <div class="nf-body">
+      <section class="nf-sec"><h3 class="nf-sec-h">1. بيانات المستند</h3>
+        <style>.nf-row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 18px}.nf-row3 .nf-f{grid-template-columns:minmax(0,1fr);gap:2px;align-items:start}.nf-row3 .nf-f input,.nf-row3 .nf-f select{max-width:100%}@media(max-width:760px){.nf-row3{grid-template-columns:minmax(0,1fr)}}.da-title{margin-bottom:6px}.da-sec-note{color:#6b7280;font-size:13px;margin:2px 0 8px}</style>
+        <label class="nf-f da-title"><span>عنوان المستند *</span><input type="text" name="title" required maxlength="250" placeholder="مثال: قرار ترقية السيد محمد سامي - 2026" value="{{ pf.title }}"></label>
+        <div class="nf-row3">
+          <label class="nf-f"><span>التصنيف *</span><select name="classification" required>{% for v, n in classifications %}<option value="{{ v }}"{% if pf.classification == v %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
+          <label class="nf-f"><span>تاريخ المستند *</span><input type="date" name="doc_date" required value="{{ pf.doc_date }}"></label>
+          <label class="nf-f"><span>درجة السرية</span><select name="secrecy" id="da-secrecy">{% for v, n in secrecy_levels %}<option value="{{ v }}"{% if pf.secrecy == v %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
+        </div>
+        <div class="da-sec-note" id="da-sec-note"></div>
+      </section>
+
+      <section class="nf-sec"><h3 class="nf-sec-h">2. الملف</h3>
+        {% include "partials/attach_upload.html" with au_name="docfile" au_id="of-files" au_multiple=1 au_required=1 au_accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx" %}
+      </section>
+
+      <section class="nf-sec"><h3 class="nf-sec-h">3. من يشوف المستند</h3>
+        <div class="da-sec-note">اختار حسب الملف. الافتراضي يظهر لك ولمن فوقك فقط.</div>
+        {{ executor_favs|json_script:"of-favs-data" }}{{ scope_tree|json_script:"of-tree-data" }}{{ tree_all|json_script:"of-tree-all-data" }}{{ executor_groups|json_script:"of-groups-data" }}
+        <div class="of-mode" data-for="resevers"><button type="button" data-mode="scope" class="on">ضمن نطاقي</button><button type="button" data-mode="all">خارج النطاق (الكل)</button><button type="button" data-mode="groups">مجموعاتي</button><span class="of-mode-note"></span></div>
+        <div class="of-fav" data-for="resevers"><div class="of-fav-row"><b>★ المفضلة</b><span class="of-fav-list"></span></div></div>
+        <div class="of-grp" data-for="resevers" hidden><div class="of-grp-top"><b>مجموعاتي</b><span class="of-grp-list"></span><span class="of-grp-empty">لا توجد مجموعات بعد. اضغط "إنشاء مجموعة جديدة".</span></div><div class="of-save"><button type="button" class="of-savebtn">+ إنشاء مجموعة جديدة</button><span class="of-saveform" hidden><input type="text" maxlength="80" placeholder="اسم المجموعة (مثل: فريق المتابعة)"><button type="button" class="of-saveok">حفظ المجموعة</button><button type="button" class="of-savex">إلغاء</button></span><span class="of-savemsg"></span></div><div class="of-grp-hint" hidden>اختر الموظفين والأقسام من الشجرة، أو من "المتاحون" لمن هم خارج نطاقك، ثم اكتب الاسم واضغط "حفظ المجموعة".</div></div>
+        <div class="of-scope" data-for="resevers"></div>
+        <div class="of-dual of-dual-tree" data-dual="resevers" data-tree="1" data-label="مستخدم" hidden>
+          <select name="resevers" multiple hidden>{% for person in users_list %}<option value="{{ person.pk }}" data-scope="{% if person.in_scope %}1{% endif %}"{% if person.pk in pf.res_ids %} selected{% endif %}>{{ person.get_full_name|default:person.username }}</option>{% endfor %}</select>
+          <div class="of-tree" data-tree-box></div>
+        </div>
+
+      </section>
+    </div>
+  </div>
+</form>
+{% include "docarchive/_picker_assets.html" %}
+<script>(function(){var s=document.getElementById('da-secrecy'),n=document.getElementById('da-sec-note');
+var T={normal:'عادى: يراه من تختارهم فقط، بدون قيود إضافية على الفتح والطباعة.',
+secret:'سرى: يراه من تختارهم فقط، وكل فتح أو طباعة يُسجَّل باسم الشخص، ولا يظهر في البحث لغير المختارين.',
+top:'سرى للغاية: يراه أنت ومن تختارهم بالاسم فقط، ولا يظهر في البحث نهائيا.'};
+function u(){n.textContent=T[s.value]||''}s.addEventListener('change',u);u()})();</script>
+{% endblock content %}
