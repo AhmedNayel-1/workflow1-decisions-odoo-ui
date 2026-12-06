@@ -41,7 +41,7 @@
   .dt-page .dt-btn-outline:hover{background:#f3eef2;color:var(--dt-brand)}
   .dt-page .dt-btn-sm{padding:5px 10px;font-size:13px}
   /* البطاقة الرئيسية يميناً (٢fr) وبطاقة المرفقات يساراً (١fr) */
-  .dt-page .dt-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:start}
+  .dt-page .dt-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
   .dt-page .dt-card{background:#fff;border:1px solid var(--dt-line);border-radius:12px;padding:18px 20px;min-width:0}
   .dt-page .dt-card-h{font-size:17px;font-weight:700;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid #f0f1f4}
   .dt-page .dt-drop{border:2px dashed #c7ccd6;border-radius:10px;padding:26px 16px;text-align:center;background:#fafafb}
@@ -124,6 +124,7 @@
 
         <!-- البطاقة الرئيسية (يمين) -->
         <section class="dt-card dt-main-card">
+          <h3 class="dt-card-h">{% icon 'note' %} بيانات القرار</h3>
 
           <div class="dt-head">
             <div class="dt-title">
@@ -241,7 +242,7 @@
 
         <!-- بطاقة المرفقات (يسار) -->
         <aside class="dt-card dt-att">
-          <h3 class="dt-card-h">{% icon 'clip' %} مرفقات القرار</h3>
+          <h3 class="dt-card-h">{% icon 'clip' %} المرفقات</h3>
 
           <form id="dtUpload" method="post" enctype="multipart/form-data">
             {% csrf_token %}
@@ -342,6 +343,48 @@
         if(!inp.files.length){out.textContent='';return}
         out.textContent='الملفات المختارة: '+Array.prototype.map.call(inp.files,function(f){return f.name}).join('، ');
       });}
+    })();
+  </script>
+  <script>
+    /* عارض المرفقات: زر طباعة يطبع المستند وحده (صورة أو PDF) بلا إطار التطبيق */
+    (function(){
+      var cur = { url: '', kind: '', name: '' };
+      function addBtn(){
+        var act = document.querySelector('#pv .pv-modal-actions');
+        if (!act || document.getElementById('dtPvPrint')) return;
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'btn sm'; b.id = 'dtPvPrint';
+        b.textContent = 'طباعة';
+        b.addEventListener('click', function(){ window.printAttachment(); });
+        var dl = document.getElementById('pv-dl');
+        if (dl && dl.parentNode === act) { act.insertBefore(b, dl); } else { act.insertBefore(b, act.firstChild); }
+      }
+      document.addEventListener('click', function(e){
+        var row = e.target.closest('[data-pv]');
+        if (row) {
+          cur.url  = row.getAttribute('data-pv-url') || row.getAttribute('data-pv-dl') || '';
+          cur.kind = (row.getAttribute('data-pv-kind') || '').toLowerCase();
+          cur.name = row.getAttribute('data-pv-name') || '';
+        }
+        setTimeout(addBtn, 80);
+      }, true);
+      window.printAttachment = function(){
+        if (!cur.url) return;
+        var w = window.open('', '_blank');
+        if (!w) return;
+        if (/image|img/.test(cur.kind)) {
+          w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>' + (cur.name || 'طباعة المرفق') + '</title><style>@page{margin:10mm}html,body{margin:0;padding:0}img{max-width:100%;max-height:100vh;display:block;margin:0 auto}</style></head><body><img src="' + cur.url + '" onload="window.focus();window.print();window.close();"></body></html>');
+          w.document.close();
+        } else {
+          w.location.href = cur.url;
+          var tries = 0;
+          var t = setInterval(function(){
+            tries++;
+            try { w.focus(); w.print(); clearInterval(t); }
+            catch (err) { if (tries > 6) clearInterval(t); }
+          }, 700);
+        }
+      };
     })();
   </script>
   <script>
