@@ -46,7 +46,7 @@
         <div class="nf-book">
           <div class="nf-tabs" role="tablist"><button type="button" class="on" role="tab" data-nf-tab="desc">الوصف</button><button type="button" role="tab" data-nf-tab="files">المرفقات <small>(اختياري)</small></button>{% if template_versions %}<button type="button" role="tab" data-nf-tab="more">خيارات إضافية <small>(اختيارية)</small></button>{% endif %}</div>
           <div class="nf-pane" data-nf-pane="desc"><label class="nf-f nf-wide"><span>الوصف</span><textarea name="description" rows="3"></textarea></label></div>
-          <div class="nf-pane" data-nf-pane="files" hidden><label class="nf-f nf-wide"><span><i data-dir="IN">الملف</i><i data-dir="OUT" hidden>صورة الورقة المعتمدة (سكان)</i></span><input type="file" name="initial_attachment" multiple data-subject-files data-lite-thumbs data-thumbs-x></label><small class="nf-hint" data-subject-file-count>لم يتم اختيار ملفات</small></div>
+          <div class="nf-pane" data-nf-pane="files" hidden><label class="nf-f nf-wide"><span><i data-dir="IN">الملف</i><i data-dir="OUT" hidden>صورة الورقة المعتمدة (سكان)</i></span><input data-pf-auto type="file" name="initial_attachment" multiple data-subject-files></label><small class="nf-hint" data-subject-file-count>لم يتم اختيار ملفات</small></div>
           {% if template_versions %}<div class="nf-pane" data-nf-pane="more" hidden><label class="nf-f nf-wide"><span>قالب مسار العمل</span><select name="workflow_template_version_id"><option value="">— بدون قالب —</option>{% for tv in template_versions %}<option value="{{ tv.id }}">{{ tv.template.name }} (v{{ tv.version_number }})</option>{% endfor %}</select></label></div>{% endif %}
         </div>
       </section>

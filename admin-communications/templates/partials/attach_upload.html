@@ -1,0 +1,27 @@
+{% load ui_extras %}{% comment %}
+  قسم المرفقات الموحّد (نسخة واحدة لكل شاشة فيها رفع ملف).
+  الاستخدام:
+  {% include "partials/attach_upload.html" with au_name="attachment_file" au_id="pf-doc" au_multiple=1 au_required=1 au_accept=".pdf,.png" au_extra="data-document-file" %}
+  au_required يمنع الحفظ بدون ملف عبر رسالة داخل القسم (وليس required على حقل مخفي).
+{% endcomment %}
+<div class="pf-wrap" data-pf{% if au_required %} data-pf-required="1"{% endif %} data-scan-url="{{ scan_bridge_url|default:'http://127.0.0.1:8767' }}" data-scan-dl="{% url 'docmanag:scanner_app' %}">
+  <div class="pf-row">
+    <button type="button" class="pf-btn" data-pf-pick>{% icon 'upload' 'sm' %}رفع من الجهاز</button>
+    <button type="button" class="pf-btn" data-pf-scan>{% icon 'print' 'sm' %}سحب من الاسكانر</button>
+    <input type="file" name="{{ au_name }}" id="{{ au_id }}" class="pf-file"{% if au_multiple %} multiple{% endif %}{% if au_accept %} accept="{{ au_accept }}"{% endif %} {{ au_extra }}>
+  </div>
+  <div class="pf-msg" data-pf-msg hidden></div>
+  <div class="pf-th" data-pf-thumbs hidden></div>
+  <div class="pf-big" data-pf-big hidden data-pv data-pv-name="" data-pv-url="" data-pv-dl="" data-pv-page="" data-pv-kind="">
+    <div class="pf-big-body" data-pf-body></div>
+    <div class="pf-big-actions">
+      <span class="pf-name" data-pf-name></span>
+      <span class="pf-btns">
+        <button type="button" class="pf-btn sm" data-pv-btn>معاينة</button>
+        <a class="pf-btn sm" data-pf-dl href="#" download>تنزيل</a>
+        <button type="button" class="pf-btn sm" data-pf-print>طباعة</button>
+      </span>
+    </div>
+  </div>
+  {% if au_hint %}<small class="pf-hint" data-pf-hint>لم يتم اختيار ملفات</small>{% endif %}
+</div>

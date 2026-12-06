@@ -27,25 +27,7 @@
         <div class="nf-book">
           <div class="nf-tabs" role="tablist"><button type="button" class="on" role="tab" data-of-tab="files">المرفقات <small>(اختياري)</small></button><button type="button" role="tab" data-of-tab="note">ملاحظات القرار</button></div>
           <div class="nf-pane" data-of-pane="note" hidden><label class="nf-f nf-wide"><span>ملاحظات القرار</span><textarea name="order_note_1" rows="3" data-x="1" placeholder="لو تركتها فارغة وأرفقت صورة، يُستخرج النص منها تلقائيا">{{ pf.note }}</textarea></label></div>
-          <div class="nf-pane" data-of-pane="files"><div class="pf-wrap" data-scan-url="{{ scan_bridge_url|default:'http://127.0.0.1:8767' }}" data-scan-dl="{% url 'docmanag:scanner_app' %}">
-            <div class="pf-row">
-              <button type="button" class="pf-btn" id="pfPick">رفع من الجهاز</button>
-              <button type="button" class="pf-btn" id="pfScan">سحب من الاسكانر</button>
-              <input type="file" name="uploadfoles" multiple id="of-files" data-lite-thumbs class="pf-file">
-            </div>
-            <div class="pf-msg" id="pfMsg" hidden></div>
-            <div class="pf-big" id="pfBig" hidden data-pv data-pv-name="" data-pv-url="" data-pv-dl="" data-pv-page="" data-pv-kind="">
-              <div class="pf-big-body" id="pfBigBody"></div>
-              <div class="pf-big-actions">
-                <span class="pf-name" id="pfBigName"></span>
-                <span class="pf-btns">
-                  <button type="button" class="pf-btn sm" data-pv-btn>معاينة</button>
-                  <a class="pf-btn sm" id="pfBigDl" href="#" download>تنزيل</a>
-                  <button type="button" class="pf-btn sm" id="pfBigPrint">طباعة</button>
-                </span>
-              </div>
-            </div>
-          </div>{% if pf.files %}<div class="doc-cards"><b class="doc-cards-h">المرفقات الحالية</b>{% for f in pf.files %}{% with nm=f.files.name|doc_name k=f.files.name|doc_kind %}<div class="attachment-file-row doc-card note" role="button" tabindex="0" aria-label="معاينة {{ nm }}" data-pv data-pv-name="{{ nm }}" data-pv-url="{% url 'docmanag:archive_file' f.id %}" data-pv-dl="{% url 'docmanag:archive_file' f.id %}" data-pv-page="{% url 'docmanag:archive_file' f.id %}" data-pv-kind="{{ k }}"><div class="doc-th">{% if k == "image" %}<img class="th th-lg" src="{% url 'docmanag:archive_file' f.id %}" alt="{{ nm }}" loading="lazy" data-kind="{{ f.files.name|th_kind }}" data-ext="{{ f.files.name|th_ext }}" onerror="var s=document.createElement('span');s.className='th th-lg th-k th-'+this.dataset.kind;s.textContent=this.dataset.ext;this.replaceWith(s)">{% elif k == "pdf" %}<span class="th th-lg th-k th-pdf" data-pdf="{% url 'docmanag:archive_file' f.id %}">PDF</span>{% else %}<span class="th th-lg th-k th-{{ f.files.name|th_kind }}">{{ f.files.name|th_ext }}</span>{% endif %}</div><span class="trunc doc-nm" title="{{ nm }}">{{ nm }}</span><span class="row gap-s doc-act"><span class="btn sm" data-pv-btn title="معاينة">{% icon 'eye' 'sm' %}</span><a class="btn sm" href="{% url 'docmanag:archive_file' f.id %}" download aria-label="تنزيل {{ nm }}" title="تنزيل">{% icon 'download' 'sm' %}</a><button type="button" class="btn sm" data-rp="{{ f.id }}">استبدال</button><button type="button" class="btn sm" data-dl="{{ f.id }}">حذف</button><input type="file" name="replace_{{ f.id }}" data-rpin="{{ f.id }}" hidden></span></div>{% endwith %}{% endfor %}</div>{% endif %}{% if pf.hidden_files %}<div class="doc-list"><b>مرفقات محذوفة (يمكن استعادتها)</b>{% for f in pf.hidden_files %}<div class="note row between wrap"><span class="trunc">{{ f.files.name|doc_name }}</span><button type="button" class="btn sm" data-rs="{{ f.id }}">استعادة</button></div>{% endfor %}</div>{% endif %}<div class="doc-list" id="of-chosen"></div><small class="nf-hint" id="of-file-count">لم يتم اختيار ملفات</small></div>
+          <div class="nf-pane" data-of-pane="files">{% include "partials/attach_upload.html" with au_name="uploadfoles" au_id="of-files" au_multiple=1 au_extra="data-subject-files" %}</div>{% if pf.files %}<div class="doc-cards"><b class="doc-cards-h">المرفقات الحالية</b>{% for f in pf.files %}{% with nm=f.files.name|doc_name k=f.files.name|doc_kind %}<div class="attachment-file-row doc-card note" role="button" tabindex="0" aria-label="معاينة {{ nm }}" data-pv data-pv-name="{{ nm }}" data-pv-url="{% url 'docmanag:archive_file' f.id %}" data-pv-dl="{% url 'docmanag:archive_file' f.id %}" data-pv-page="{% url 'docmanag:archive_file' f.id %}" data-pv-kind="{{ k }}"><div class="doc-th">{% if k == "image" %}<img class="th th-lg" src="{% url 'docmanag:archive_file' f.id %}" alt="{{ nm }}" loading="lazy" data-kind="{{ f.files.name|th_kind }}" data-ext="{{ f.files.name|th_ext }}" onerror="var s=document.createElement('span');s.className='th th-lg th-k th-'+this.dataset.kind;s.textContent=this.dataset.ext;this.replaceWith(s)">{% elif k == "pdf" %}<span class="th th-lg th-k th-pdf" data-pdf="{% url 'docmanag:archive_file' f.id %}">PDF</span>{% else %}<span class="th th-lg th-k th-{{ f.files.name|th_kind }}">{{ f.files.name|th_ext }}</span>{% endif %}</div><span class="trunc doc-nm" title="{{ nm }}">{{ nm }}</span><span class="row gap-s doc-act"><span class="btn sm" data-pv-btn title="معاينة">{% icon 'eye' 'sm' %}</span><a class="btn sm" href="{% url 'docmanag:archive_file' f.id %}" download aria-label="تنزيل {{ nm }}" title="تنزيل">{% icon 'download' 'sm' %}</a><button type="button" class="btn sm" data-rp="{{ f.id }}">استبدال</button><button type="button" class="btn sm" data-dl="{{ f.id }}">حذف</button><input type="file" name="replace_{{ f.id }}" data-rpin="{{ f.id }}" hidden></span></div>{% endwith %}{% endfor %}</div>{% endif %}{% if pf.hidden_files %}<div class="doc-list"><b>مرفقات محذوفة (يمكن استعادتها)</b>{% for f in pf.hidden_files %}<div class="note row between wrap"><span class="trunc">{{ f.files.name|doc_name }}</span><button type="button" class="btn sm" data-rs="{{ f.id }}">استعادة</button></div>{% endfor %}</div>{% endif %}<div class="doc-list" id="of-chosen"></div><small class="nf-hint" id="of-file-count">لم يتم اختيار ملفات</small></div>
         </div>
       </section>
 
@@ -118,7 +100,6 @@
 .of-scope-h{margin-bottom:8px}.of-scope-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px;max-height:300px;overflow:auto}.of-pick{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid #e5e7eb;border-radius:6px;cursor:pointer}.of-pick span{flex:1}.of-star{font-style:normal;color:#d4a017;font-size:18px;cursor:pointer}
 </style>
 <script>window.LITE_PDFJS={lib:"{% static 'vendor/pdfjs/pdf.min.js' %}",worker:"{% static 'vendor/pdfjs/pdf.worker.min.js' %}"};</script>
-<script src="{% static 'js/lite-thumbs.js' %}?v=1"></script>
 <script src="{% static 'js/emp-picker.js' %}?v=1"></script>
 <script>
 (function(){
@@ -126,7 +107,7 @@
     document.body.classList.add('odoo-ui');
     var f=document.getElementById('order-form');
     f.querySelectorAll('[data-of-tab]').forEach(function(t){t.addEventListener('click',function(){f.querySelectorAll('[data-of-tab]').forEach(function(x){x.classList.toggle('on',x===t)});f.querySelectorAll('[data-of-pane]').forEach(function(p){p.hidden=p.dataset.ofPane!==t.dataset.ofTab})})});
-    var fi=document.getElementById('of-files'),fc=document.getElementById('of-file-count');
+    var fi=document.getElementById('of-files'),fc=null;
     f.addEventListener('click',function(e){
       var d=e.target.closest('[data-dl]'),r=e.target.closest('[data-rp]'),s=e.target.closest('[data-rs]');
       function hid(n,v){var h=document.createElement('input');h.type='hidden';h.name=n;h.value=v;h.dataset.tmp=n+v;f.appendChild(h);return h}
@@ -138,17 +119,6 @@
     });
     f.addEventListener('change',function(e){var inp=e.target.closest('[data-rpin]');if(!inp)return;var row=inp.closest('[data-pv]'),b=row.querySelector('[data-rp]');
       if(inp.files.length){b.textContent='سيُستبدل بـ '+inp.files[0].name;row.classList.remove('of-del');var dl=row.querySelector('[data-dl]');dl.textContent='حذف';var ex=f.querySelector('[data-tmp="del_file'+inp.dataset.rpin+'"]');if(ex)ex.remove()}else b.textContent='استبدال'});
-    (function(){var lst=null;function addX(){lst=fi.parentNode.querySelector('.th-list')||(fi.closest('label')||document).querySelector('.th-list');if(!lst)return;
-      [].forEach.call(lst.querySelectorAll('.th-item'),function(it){if(it.querySelector('.th-x'))return;it.style.position='relative';
-        var x=document.createElement('button');x.type='button';x.className='th-x';x.setAttribute('aria-label','إزالة الملف');x.title='إزالة الملف';x.textContent='×';
-        x.style.cssText='position:absolute;top:6px;left:6px;width:26px;height:26px;border-radius:50%;border:0;background:#c0392b;color:#fff;font-size:18px;line-height:24px;cursor:pointer;padding:0;z-index:2';
-        x.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();var idx=[].indexOf.call(lst.querySelectorAll('.th-item'),it),dt=new DataTransfer();
-          [].forEach.call(fi.files,function(f,i){if(i!==idx)dt.items.add(f)});fi.files=dt.files;fi.dispatchEvent(new Event('change',{bubbles:true}))});
-        it.appendChild(x)})}
-      new MutationObserver(addX).observe(fi.closest('.nf-pane')||document.body,{childList:true,subtree:true});addX()})();
-    var chosen=document.getElementById('of-chosen'),urls=[];
-    fi.addEventListener('change',function(){fc.textContent=fi.files.length?('تم اختيار '+fi.files.length+' ملف'):'لم يتم اختيار ملفات';
-      urls.forEach(function(u){URL.revokeObjectURL(u)});urls=[];chosen.innerHTML='';});
     function nz(t){return String(t||'').toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim()}
     var CAP=300;
     f.querySelectorAll('[data-dual]').forEach(function(root){
@@ -307,124 +277,4 @@
   inp.addEventListener('blur',function(){setTimeout(close,0)});
   var f=sel.form;if(f)f.addEventListener('reset',function(){setTimeout(function(){inp.value=label()},0)});
 })();
-</script>
-
-<style>
-  .pf-wrap{display:block}
-  .pf-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
-  .pf-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border:1px solid var(--line,#e3e6ec);background:#fff;border-radius:8px;
-          font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;color:inherit;text-decoration:none}
-  .pf-btn:hover{background:#f7f7f9}
-  .pf-btn.sm{padding:4px 9px;font-size:12.5px}
-  .pf-file{display:none}
-  .pf-msg{margin:6px 0 8px;font-size:12.5px;line-height:1.8;border-radius:8px;padding:7px 10px}
-  .pf-msg.busy{background:#f2f5fa;color:#334155}
-  .pf-msg.err{background:#fdecec;color:#b42318;border:1px solid #f5c2c0}
-  .pf-msg.ok{background:#e9f7ef;color:#067647;border:1px solid #bfe6cf}
-  .pf-msg a{color:inherit;font-weight:700;text-decoration:underline}
-  .pf-big{margin-top:8px;border:1px solid var(--line,#e3e6ec);border-radius:10px;overflow:hidden;background:#fafafb}
-  .pf-big-body{display:flex;align-items:center;justify-content:center;min-height:200px;max-height:46vh;overflow:hidden}
-  .pf-big-body img{max-width:100%;max-height:46vh;display:block}
-  .pf-big-body iframe{width:100%;height:46vh;border:0;background:#fff}
-  .pf-big-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:7px 10px;border-top:1px solid #eceef2;background:#fff}
-  .pf-name{font-size:12.5px;font-weight:600;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .pf-btns{display:flex;gap:6px;flex-wrap:wrap}
-</style>
-<script>
-document.addEventListener('DOMContentLoaded', function(){
-  var wrap=document.querySelector('.pf-wrap'); if(!wrap) return;
-  var fi=document.getElementById('of-files'), pick=document.getElementById('pfPick'), scan=document.getElementById('pfScan'),
-      msg=document.getElementById('pfMsg'), big=document.getElementById('pfBig'), body=document.getElementById('pfBigBody'),
-      nm=document.getElementById('pfBigName'), dl=document.getElementById('pfBigDl'), pr=document.getElementById('pfBigPrint');
-  var SCAN=(wrap.getAttribute('data-scan-url')||'http://127.0.0.1:8767').replace(/\/+$/,'');
-  var DL=wrap.getAttribute('data-scan-dl')||'';
-  var urls=[], dirty=false;
-
-  function say(t,k){ if(!msg) return; msg.hidden=false; msg.className='pf-msg '+(k||''); msg.textContent=t; }
-  function kindOf(f){ var t=(f.type||'').toLowerCase(), n=(f.name||'').toLowerCase();
-    if(t.indexOf('pdf')>=0||/\.pdf$/.test(n)) return 'pdf';
-    if(t.indexOf('image')>=0||/\.(png|jpe?g|gif|webp|bmp)$/.test(n)) return 'image';
-    return 'other'; }
-  function show(f, url){
-    if(!big||!body) return;
-    var k=kindOf(f);
-    big.hidden=false;
-    big.setAttribute('data-pv-name',f.name||'مرفق'); big.setAttribute('data-pv-url',url);
-    big.setAttribute('data-pv-dl',url); big.setAttribute('data-pv-page',url); big.setAttribute('data-pv-kind',k);
-    if(nm) nm.textContent=f.name||'';
-    if(dl){ dl.href=url; dl.setAttribute('download',f.name||''); }
-    body.innerHTML='';
-    if(k==='image'){ var im=document.createElement('img'); im.src=url; im.alt=f.name||''; body.appendChild(im); }
-    else if(k==='pdf'){ var fr=document.createElement('iframe'); fr.src=url+'#page=1&view=FitH'; fr.title=f.name||''; body.appendChild(fr); }
-    else { var d=document.createElement('div'); d.style.cssText='padding:28px 12px;color:#6b7280;font-size:13px'; d.textContent='لا تتوفر معاينة مباشرة لهذا النوع'; body.appendChild(d); }
-  }
-  function refresh(){
-    urls.forEach(function(u){URL.revokeObjectURL(u)}); urls=[];
-    var files=fi.files||[];
-    if(!files.length){ if(big) big.hidden=true; return; }
-    for(var i=0;i<files.length;i++) urls.push(URL.createObjectURL(files[i]));
-    show(files[0], urls[0]);
-    dirty=true;
-  }
-  function setFiles(list){
-    var dt=new DataTransfer();
-    for(var i=0;i<list.length;i++) dt.items.add(list[i]);
-    fi.files=dt.files;
-    fi.dispatchEvent(new Event('change',{bubbles:true}));
-    refresh();
-  }
-  if(pick&&fi) pick.addEventListener('click', function(){ fi.click(); });
-  if(fi) fi.addEventListener('change', refresh);
-  /* اختيار مصغرة من الشريط يبدّل المعاينة الكبيرة */
-  document.addEventListener('click', function(e){
-    var it=e.target.closest('.th-list .th-item'); if(!it) return;
-    var list=[].slice.call(document.querySelectorAll('.th-list .th-item'));
-    var idx=list.indexOf(it);
-    if(idx>=0 && fi.files[idx]) show(fi.files[idx], urls[idx]||(urls[idx]=URL.createObjectURL(fi.files[idx])));
-  });
-  if(pr) pr.addEventListener('click', function(){
-    var src=(big&&big.getAttribute('data-pv-url'))||''; if(!src) return;
-    var k=(big.getAttribute('data-pv-kind')||'').toLowerCase();
-    var w=window.open('','_blank'); if(!w) return;
-    if(k==='image'){ w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><style>@page{margin:10mm}html,body{margin:0}img{max-width:100%;max-height:100vh;display:block;margin:0 auto}</style></head><body><img src="'+src+'" onload="window.focus();window.print();window.close();"></body></html>'); w.document.close(); }
-    else { w.location.href=src; var t=0,iv=setInterval(function(){ t++; try{ w.focus(); w.print(); clearInterval(iv);}catch(err){ if(t>6) clearInterval(iv);} },700); }
-  });
-  /* تنبيه قبل مغادرة الصفحة وفيه مرفقات لم تُحفظ */
-  window.addEventListener('beforeunload', function(e){
-    var n=(fi.files||[]).length;
-    if(n>0){ e.preventDefault(); e.returnValue='لديك '+n+' مرفق لم يُحفظ مع القرار بعد.'; return e.returnValue; }
-  });
-  /* السحب والإفلات على القسم */
-  var pane=fi.closest('.nf-pane')||wrap;
-  ['dragenter','dragover'].forEach(function(t){ pane.addEventListener(t,function(e){e.preventDefault(); pane.style.outline='2px dashed #1a73e8';}); });
-  ['dragleave','drop'].forEach(function(t){ pane.addEventListener(t,function(e){e.preventDefault(); pane.style.outline='';}); });
-  pane.addEventListener('drop', function(e){
-    var f=e.dataTransfer&&e.dataTransfer.files; if(!f||!f.length) return;
-    var all=[].slice.call(fi.files||[]).concat([].slice.call(f));
-    setFiles(all);
-  });
-  /* الاسكانر: نفس عقد صفحة التفاصيل */
-  if(scan) scan.addEventListener('click', function(){
-    scan.disabled=true; say('جارٍ الاتصال بخدمة الاسكانر على جهازك…','busy');
-    var ctl=window.AbortController?new AbortController():null;
-    var timer=setTimeout(function(){ if(ctl){try{ctl.abort();}catch(e){}} },4000);
-    var down=false;
-    function fail(){ if(down)return; down=true; clearTimeout(timer); scan.disabled=false;
-      if(!msg) return; msg.hidden=false; msg.className='pf-msg err';
-      msg.innerHTML='خدمة الاسكانر غير متاحة على هذا الجهاز. '+(DL?'<a href="'+DL+'" download>تحميل برنامج الاسكانر</a> وشغّله مرة واحدة، ':'')+'أو استخدم رفع من الجهاز.'; }
-    fetch(SCAN+'/health',{mode:'cors',signal:ctl?ctl.signal:undefined})
-      .then(function(r){return r.json()})
-      .then(function(h){ clearTimeout(timer); if(!h||h.ok===false) throw new Error('down');
-        say('جارٍ سحب الصفحات من الاسكانر…','busy');
-        var dev=(h.devices&&h.devices.length)?h.devices[0].id:'';
-        return fetch(SCAN+'/scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device:dev,source:'flatbed',format:'pdf'})}); })
-      .then(function(r){ if(!r.ok) throw new Error('scan'); return r.blob(); })
-      .then(function(bl){ down=true;
-        var name='scan_'+Date.now()+(bl.type==='application/pdf'?'.pdf':'.png');
-        var f=new File([bl],name,{type:bl.type||'image/png'});
-        var all=[].slice.call(fi.files||[]).concat([f]);
-        setFiles(all); say('تم سحب الصفحة، وهي محفوظة كمرفق معلّق حتى تضغط حفظ.','ok'); })
-      .catch(fail);
-  });
-});
 </script>

@@ -86,7 +86,7 @@
           <details class="dd mt">
             <summary>{% icon 'upload' 'sm' %} إصدار نسخة جديدة {% icon 'chevd' 'sm' %}</summary>
             <form class="dd-b form" method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="action" value="new_version">
-              <label class="fld"><span>الملف</span><input class="in" type="file" name="attachment_file" multiple required></label>
+              <label class="fld"><span>الملف</span><input data-pf-auto type="file" name="attachment_file" multiple></label>
               <label class="fld"><span>سبب التعديل</span><input class="in" name="change_reason" required></label>
               <label class="chk full"><input type="checkbox" name="is_approved"> اعتماد النسخة مباشرة</label>
               <div class="full"><button class="btn primary" type="submit">إصدار</button></div>
@@ -96,7 +96,7 @@
             <summary>{% icon 'clip' 'sm' %} إضافة مرفق للنسخة الحالية {% icon 'chevd' 'sm' %}</summary>
             <form class="dd-b form" method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="action" value="add_attachment">
               {% if current_version %}<input type="hidden" name="version_id" value="{{ current_version.id }}">{% endif %}
-              <label class="fld"><span>الملف</span><input class="in" type="file" name="attachment_file" multiple required></label>
+              <label class="fld"><span>الملف</span><input data-pf-auto type="file" name="attachment_file" multiple></label>
               <label class="fld"><span>الوصف</span><input class="in" name="attachment_description"></label>
               <div class="full"><button class="btn primary" type="submit">إضافة</button></div>
             </form>

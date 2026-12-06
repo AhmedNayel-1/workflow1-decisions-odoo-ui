@@ -131,7 +131,7 @@
                                     <form  action="{% url 'docmanag:up_file' %}" method='POST'>
                                       {% csrf_token %}
                                     <div class="col-12" id="hidden_div">
-                                      <input type="file" multiple name="uploadfiles" >
+                                      <input data-pf-auto type="file" multiple name="uploadfiles" >
                                       <input type="text"  name="emp" value="{{ result.id }}">
                                     </div>
                                     <div>
