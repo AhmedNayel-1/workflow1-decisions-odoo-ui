@@ -73,6 +73,7 @@ INSTALLED_APPS = [
     "chat",
     "followup",
     "docarchive",
+    "adminlog",
     # أرشيف القرارات (مدمج داخل نفس المنظومة: دخول ومستخدمون وقاعدة بيانات واحدة)
     "docmanag",
     "managers",

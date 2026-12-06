@@ -1,0 +1,51 @@
+{% extends "archive/layouts/base.html" %}
+{% block title %}السجل الإداري{% endblock %}
+{% block heading %}السجل الإداري{% endblock %}
+{% block body_class %} sidebar-mini sidebar-collapse {% endblock body_class %}
+{% block content %}
+{% include "adminlog/_css.html" %}
+<div class="al">
+  <div style="display:flex;align-items:center;gap:12px"><h1 style="flex:1">السجل الإداري</h1><a class="al-btn sm" href="{% url 'adminlog:new' %}">+ موضوع جديد</a></div>
+  <div class="sub">تظهر هنا الموضوعات المسموح لك برؤيتها فقط.</div>
+  {% if saved %}<div class="al-ok">تم حفظ الموضوع.</div>{% endif %}
+  <div class="al-cols">
+    <div class="al-card al-list">
+      <form method="get">
+        <div class="al-search"><input type="search" name="q" value="{{ q }}" placeholder="ابحث بعنوان الموضوع أو اسم المسؤول..."><button class="al-btn" type="submit">بحث</button></div>
+        <div class="al-flt">
+          <div><label class="l">التصنيف</label><select name="cls"><option value="">كل التصنيفات</option>{% for c in classes %}<option value="{{ c.id }}"{% if cls == c.id|stringformat:"s" %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+          <div><label class="l">الحالة</label><select name="state"><option value="">كل الحالات</option>{% for c in states %}<option value="{{ c.id }}"{% if st == c.id|stringformat:"s" %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+          <div><label class="l">التاريخ من</label><input type="date" name="from" value="{{ dfrom }}"></div>
+          <div><label class="l">التاريخ إلى</label><input type="date" name="to" value="{{ dto }}"></div>
+        </div>
+      </form>
+      {% if subjects %}
+      <table><thead><tr><th>الموضوع</th><th>التصنيف</th><th>تاريخ آخر إجراء</th><th>الحالة الحالية</th><th>المسؤول</th><th></th></tr></thead><tbody>
+        {% for s in subjects %}
+        <tr class="al-row" tabindex="0" data-title="{{ s.title }}" data-cls="{{ s.classification.name }}" data-state="{{ s.current_state.name }}" data-tone="{{ s.current_state.tone }}" data-owner="{{ s.owner.get_full_name|default:s.owner.username }}" data-url="{% url 'adminlog:detail' s.id %}"{% if s.latest %} data-lt="{{ s.latest.action_type.name }}" data-ls="{{ s.latest.state.name }}" data-ltone="{{ s.latest.state.tone }}" data-ldate="{{ s.latest.action_date|date:'Y-m-d' }}" data-lnote="{{ s.latest.note }}" data-lfiles="{% for f in s.latest.files.all %}{{ f.original_filename }}{% if not forloop.last %}|{% endif %}{% endfor %}"{% endif %}>
+          <td class="nm">{{ s.title }}</td><td><span class="tag">{{ s.classification.name }}</span></td><td>{{ s.last_action_date|date:"Y-m-d" }}</td>
+          <td>{% if s.current_state %}<span class="b b-{{ s.current_state.tone }}">{{ s.current_state.name }}</span>{% endif %}</td>
+          <td>{{ s.owner.get_full_name|default:s.owner.username }}</td><td><a class="al-btn sec sm" href="{% url 'adminlog:detail' s.id %}">فتح</a></td></tr>
+        {% endfor %}
+      </tbody></table>
+      {% else %}<div class="al-empty">لا توجد موضوعات مطابقة.</div>{% endif %}
+    </div>
+    <div class="al-card al-prev"><h3>معاينة الموضوع</h3><div id="al-meta"><div class="al-empty">اختر موضوعا من القائمة</div></div>
+      <a class="al-btn" id="al-open" style="margin-top:14px;width:100%" hidden>فتح الموضوع</a></div>
+  </div>
+</div>
+<script>
+(function(){
+  var rows=[].slice.call(document.querySelectorAll('.al-row')),meta=document.getElementById('al-meta'),op=document.getElementById('al-open');
+  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+  function mr(l,v,tone){var d=el('div','al-mr');d.appendChild(el('span',null,l));var s=el('span');if(tone){s.appendChild(el('span','b b-'+tone,v))}else s.textContent=v;d.appendChild(s);return d}
+  function pick(tr){rows.forEach(function(r){r.classList.toggle('sel',r===tr)});var D=tr.dataset;meta.innerHTML='';
+    meta.appendChild(mr('الموضوع',D.title));meta.appendChild(mr('التصنيف',D.cls));meta.appendChild(mr('الحالة الحالية',D.state,D.tone));meta.appendChild(mr('المسؤول',D.owner));
+    if(D.lt){var b=el('div','al-last');b.appendChild(el('div',null,'آخر إجراء: '+D.ldate));var t=el('div');t.style.margin='6px 0';t.appendChild(el('span','tag',D.lt));t.appendChild(document.createTextNode(' '));t.appendChild(el('span','b b-'+D.ltone,D.ls));b.appendChild(t);b.appendChild(el('div',null,D.lnote));
+      (D.lfiles?D.lfiles.split('|'):[]).forEach(function(f){b.appendChild(el('span','al-fchip',f))});meta.appendChild(b)}
+    op.hidden=false;op.href=D.url}
+  rows.forEach(function(tr){tr.addEventListener('click',function(e){if(e.target.closest('a'))return;pick(tr)});tr.addEventListener('keydown',function(e){if(e.key==='Enter')pick(tr)})});
+  if(rows.length)pick(rows[0]);
+})();
+</script>
+{% endblock content %}

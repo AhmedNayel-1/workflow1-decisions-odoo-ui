@@ -1,0 +1,34 @@
+{% extends "archive/layouts/base.html" %}
+{% block title %}{{ s.title }}{% endblock %}
+{% block heading %}السجل الإداري{% endblock %}
+{% block body_class %} sidebar-mini sidebar-collapse {% endblock body_class %}
+{% block content %}
+{% include "adminlog/_css.html" %}
+<div class="al">
+  <div class="al-card al-head" style="margin-bottom:14px">
+    <div><h1 style="margin:0 0 6px">{{ s.title }}</h1><div style="color:#6b7280">التصنيف: {{ s.classification.name }} · المسؤول: {{ s.owner.get_full_name|default:s.owner.username }} · بدأ في {{ s.start_date|date:"Y-m-d" }}</div></div>
+    <div style="text-align:center"><div style="color:#6b7280;font-size:13px;margin-bottom:4px">الحالة الحالية</div>{% if s.current_state %}<span class="b b-{{ s.current_state.tone }}" style="font-size:18px;padding:6px 26px">{{ s.current_state.name }}</span>{% endif %}</div>
+  </div>
+  {% for e in errors %}<div class="al-err">{{ e }}</div>{% endfor %}
+  <div class="al-cols">
+    <div class="al-card al-list"><div class="al-h">الإجراءات</div>
+      <div class="al-tl">{% for a in actions %}
+        <div class="al-act{% if forloop.first %} cur{% endif %}">
+          <div class="al-head"><div><span class="tag">{{ a.action_type.name }}</span> <span class="b b-{{ a.state.tone }}">{{ a.state.name }}</span></div><a class="al-btn sec sm" href="{% url 'adminlog:action_edit' a.id %}">تعديل</a></div>
+          <div style="margin:8px 0">{{ a.note|linebreaksbr }}</div>
+          <div>{% for f in a.files.all %}<a class="al-fchip" href="{% url 'adminlog:file' f.id %}" target="_blank" rel="noopener">{{ f.original_filename }}</a>{% endfor %}</div>
+          <div style="color:#6b7280;font-size:13px;margin-top:6px">{{ a.created_by.get_full_name|default:a.created_by.username }} · {{ a.action_date|date:"Y-m-d" }}{% if a.edited_by %} · عُدّل بواسطة {{ a.edited_by.get_full_name|default:a.edited_by.username }}{% endif %}</div>
+        </div>{% endfor %}
+      </div></div>
+    <div class="al-card al-prev"><div class="al-h">إضافة إجراء</div>
+      <button class="al-btn" type="button" id="al-addbtn" style="width:100%">+ إضافة إجراء</button>
+      <div style="background:#f1e9ef;border-radius:6px;padding:10px;margin-top:10px;font-size:14px">كل إجراء تضيفه يغيّر حالة الموضوع. الحالة الحالية هي حالة آخر إجراء.</div>
+      <form method="post" enctype="multipart/form-data" action="{% url 'adminlog:action_add' s.id %}" id="al-addform" hidden style="margin-top:12px;border:2px dashed #c9b5c3;border-radius:8px;padding:12px">{% csrf_token %}
+        {% include "adminlog/_action_fields.html" with a=None au_id="al-files-add" %}
+        <div style="display:flex;gap:10px;margin-top:12px"><button class="al-btn" type="submit">حفظ الإجراء</button><button class="al-btn sec" type="button" id="al-cancel">إلغاء</button></div>
+      </form></div>
+  </div>
+  <p style="margin-top:12px"><a href="{% url 'adminlog:browse' %}">رجوع للسجل</a></p>
+</div>
+<script>(function(){var b=document.getElementById('al-addbtn'),f=document.getElementById('al-addform');b.addEventListener('click',function(){f.hidden=!f.hidden});document.getElementById('al-cancel').addEventListener('click',function(){f.hidden=true});if(location.search.indexOf('e=')>-1)f.hidden=false})();</script>
+{% endblock content %}

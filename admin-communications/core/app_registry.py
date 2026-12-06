@@ -44,6 +44,14 @@ APPS = (
         "default": True,
     },
     {
+        "key": "admin_log",
+        "name": "السجل الإداري",
+        "url_name": "adminlog:browse",
+        "icon": "app_adminlog",
+        "prefixes": ("/adminlog/",),
+        "default": True,
+    },
+    {
         "key": "administration",
         "name": "الإدارة",
         "url_name": "core:admin_home",

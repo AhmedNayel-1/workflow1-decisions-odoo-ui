@@ -1,0 +1,16 @@
+{% extends "archive/layouts/base.html" %}
+{% block title %}تعديل إجراء{% endblock %}
+{% block heading %}تعديل إجراء{% endblock %}
+{% block body_class %} sidebar-mini sidebar-collapse {% endblock body_class %}
+{% block content %}
+{% include "adminlog/_css.html" %}
+<form method="post" enctype="multipart/form-data" class="al" style="max-width:640px">{% csrf_token %}
+  <h1>تعديل إجراء</h1><div class="sub">{{ s.title }}</div>
+  {% for e in errors %}<div class="al-err">{{ e }}</div>{% endfor %}
+  <div class="al-card">
+    {% include "adminlog/_action_fields.html" with au_id="al-files-edit" %}
+    {% if a.files.all %}<div style="margin-top:10px">المرفقات الحالية: {% for f in a.files.all %}<a class="al-fchip" href="{% url 'adminlog:file' f.id %}" target="_blank" rel="noopener">{{ f.original_filename }}</a>{% endfor %}</div>{% endif %}
+  </div>
+  <div style="display:flex;gap:10px;margin-top:14px"><button class="al-btn" type="submit">حفظ التعديل</button><a class="al-btn sec" href="{% url 'adminlog:detail' s.id %}">إلغاء</a></div>
+</form>
+{% endblock content %}

@@ -1,0 +1,96 @@
+"""السجل الإداري: جداول جديدة فقط (adminlog_*). التصنيفات والحالات بيانات قابلة للتعديل وليست ثابتة في الكود."""
+from django.conf import settings
+from django.db import models
+
+
+class Lookup(models.Model):
+    name = models.CharField("الاسم", max_length=80, unique=True)
+    sort = models.PositiveSmallIntegerField("الترتيب", default=10)
+    is_active = models.BooleanField("مفعّل", default=True)
+
+    class Meta:
+        abstract = True
+        ordering = ["sort", "id"]
+
+    def __str__(self):
+        return self.name
+
+
+class SubjectClass(Lookup):
+    class Meta(Lookup.Meta):
+        verbose_name = "تصنيف موضوع"
+        verbose_name_plural = "تصنيفات المواضيع"
+
+
+class ActionType(Lookup):
+    class Meta(Lookup.Meta):
+        verbose_name = "تصنيف إجراء"
+        verbose_name_plural = "تصنيفات الإجراءات"
+
+
+class State(Lookup):
+    TONES = (("blue", "أزرق"), ("amber", "أصفر"), ("red", "أحمر"), ("green", "أخضر"), ("gray", "رمادي"))
+    tone = models.CharField("اللون", max_length=10, choices=TONES, default="gray")
+
+    class Meta(Lookup.Meta):
+        verbose_name = "حالة"
+        verbose_name_plural = "الحالات"
+
+
+class LogSubject(models.Model):
+    title = models.CharField("عنوان الموضوع", max_length=250)
+    classification = models.ForeignKey(SubjectClass, on_delete=models.PROTECT, related_name="+")
+    start_date = models.DateField("تاريخ البدء")
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    org_unit = models.ForeignKey("organization.OrgUnit", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    sector = models.ForeignKey("organization.Sector", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+    # الحالة الحالية = حالة آخر إجراء دائما (تُعاد حسابها عند كل إضافة أو تعديل)
+    current_state = models.ForeignKey(State, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    last_action_date = models.DateField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-last_action_date", "-id"]
+
+    def latest_action(self):
+        return self.actions.order_by("-action_date", "-id").first()
+
+    def refresh_current(self):
+        a = self.latest_action()
+        self.current_state_id = a.state_id if a else None
+        self.last_action_date = a.action_date if a else None
+        self.save(update_fields=["current_state", "last_action_date"])
+
+
+class LogAction(models.Model):
+    subject = models.ForeignKey(LogSubject, on_delete=models.CASCADE, related_name="actions")
+    action_type = models.ForeignKey(ActionType, on_delete=models.PROTECT, related_name="+")
+    state = models.ForeignKey(State, on_delete=models.PROTECT, related_name="+")
+    note = models.TextField("الملاحظات", blank=True)
+    action_date = models.DateField("تاريخ الإجراء")
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+    edited_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    edited_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-action_date", "-id"]
+
+
+class LogFile(models.Model):
+    action = models.ForeignKey(LogAction, on_delete=models.CASCADE, related_name="files")
+    original_filename = models.CharField(max_length=255)
+    stored_relative_path = models.CharField(max_length=500)
+    mime_type = models.CharField(max_length=120, blank=True)
+    file_size = models.PositiveBigIntegerField(default=0)
+    sha256_hash = models.CharField(max_length=64)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
+
+    @property
+    def kind(self):
+        ext = self.original_filename.lower().rsplit(".", 1)[-1] if "." in self.original_filename else ""
+        return "pdf" if ext == "pdf" else ("image" if ext in ("png", "jpg", "jpeg", "gif", "webp", "bmp") else "other")

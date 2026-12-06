@@ -1,0 +1,23 @@
+{% extends "archive/layouts/base.html" %}
+{% block title %}موضوع جديد{% endblock %}
+{% block heading %}موضوع جديد{% endblock %}
+{% block body_class %} sidebar-mini sidebar-collapse {% endblock body_class %}
+{% block content %}
+{% include "adminlog/_css.html" %}
+<form method="post" enctype="multipart/form-data" class="al" id="al-form">{% csrf_token %}
+  <h1>موضوع جديد</h1><div class="sub">اكتب البيانات الأساسية ثم اضغط حفظ.</div>
+  {% for e in errors %}<div class="al-err">{{ e }}</div>{% endfor %}
+  <div class="al-cols">
+    <div class="al-card" style="flex:1.7">
+      <div class="al-h">بيانات الموضوع</div>
+      <label class="l">عنوان الموضوع *</label><input type="text" name="title" required maxlength="250" value="{{ pf.title }}" placeholder="مثال: طلب علاوة تشجيعية للسيد محمد سامي">
+      <div style="display:flex;gap:14px;margin-top:12px"><div style="flex:1"><label class="l">التصنيف *</label><select name="classification" required>{% for c in classes %}<option value="{{ c.id }}"{% if pf.cls == c.id|stringformat:"s" %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+      <div style="flex:1"><label class="l">التاريخ *</label><input type="date" name="start_date" required value="{{ pf.start }}"></div></div>
+      <label class="l" style="margin-top:12px">نص الملاحظة</label><textarea name="note" placeholder="اكتب الملاحظة الأولى هنا...">{{ pf.note }}</textarea>
+    </div>
+    <div class="al-card" style="flex:1"><div class="al-h">المرفقات</div>
+      {% include "partials/attach_upload.html" with au_name="docfile" au_id="al-files" au_multiple=1 au_accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx" %}</div>
+  </div>
+  <div style="display:flex;gap:10px;margin-top:14px"><button class="al-btn" type="submit">حفظ</button><a class="al-btn sec" href="{% url 'adminlog:browse' %}">إلغاء</a></div>
+</form>
+{% endblock content %}

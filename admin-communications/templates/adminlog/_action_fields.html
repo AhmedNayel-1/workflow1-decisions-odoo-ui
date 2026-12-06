@@ -1,0 +1,6 @@
+<label class="l">التصنيف *</label><select name="action_type" required>{% for c in types %}<option value="{{ c.id }}"{% if a and a.action_type_id == c.id %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
+<label class="l" style="margin-top:10px">الحالة *</label><select name="state" required>{% for c in states %}<option value="{{ c.id }}"{% if a and a.state_id == c.id or not a and latest and latest.state_id == c.id %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
+<label class="l" style="margin-top:10px">تاريخ الإجراء *</label><input type="date" name="action_date" required value="{% if a %}{{ a.action_date|date:'Y-m-d' }}{% else %}{{ today }}{% endif %}">
+<label class="l" style="margin-top:10px">الملاحظات</label><textarea name="note" placeholder="اكتب الملاحظة هنا...">{% if a %}{{ a.note }}{% endif %}</textarea>
+<label class="l" style="margin-top:10px">المستندات</label>
+{% include "partials/attach_upload.html" with au_name="docfile" au_id=au_id au_multiple=1 au_accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx" %}
