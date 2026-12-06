@@ -16,11 +16,20 @@ SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "").strip()
 if SECRET_KEY in _PLACEHOLDER_KEYS:
     # خارج وضع التطوير لا يُسمح بمفتاح افتراضي معروف (إغلاق آمن). الاختبارات الآلية مستثناة.
     if not DEBUG and "test" not in sys.argv:
-        from django.core.exceptions import ImproperlyConfigured
-        raise ImproperlyConfigured(
-            "DJANGO_SECRET_KEY غير مضبوط أو قيمته افتراضية. اضبط مفتاحاً سرياً فريداً في .env "
-            "(أو شغّل وضع التطوير بـ DJANGO_DEBUG=True)."
+        # رسالة عربية واضحة بدل تتبّع بايثون: أول ما يواجهه المسؤول هو هذا الملف.
+        print(
+            "\n" + "=" * 72 + "\n"
+            "لم تبدأ المنظومة: ملف الإعدادات غير موجود أو المفتاح السري غير مضبوط.\n"
+            "المطلوب ملف باسم .env في هذا المسار:\n"
+            "  %s\n"
+            "ضع فيه سطرا مثل:\n"
+            "  DJANGO_SECRET_KEY=<مفتاح سري طويل وعشوائي>\n"
+            "ويمكنك نسخ النموذج .env.example باسم .env ثم تعديل القيم،\n"
+            "أو التشغيل للتجربة فقط بمتغير DJANGO_DEBUG=True.\n" % (BASE_DIR / ".env")
+            + "=" * 72 + "\n",
+            file=sys.stderr,
         )
+        raise SystemExit(1)
     SECRET_KEY = _DEV_SECRET_KEY
 # المبدّل لا يعمل أبداً خارج DEBUG، حتى لو ضُبط المتغير صراحة (تحقق متعدد الطبقات).
 ENABLE_DEV_ACCOUNT_SWITCHER = DEBUG and os.environ.get("ENABLE_DEV_ACCOUNT_SWITCHER", "True").lower() in ("1", "true", "yes")

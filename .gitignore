@@ -1,11 +1,39 @@
-__pycache__/
-*.py[cod]
+# ===== أسرار وإعدادات محلية: لا تُرفع إلى المستودع =====
 .env
+.env.*
+*.env
+local_settings.py
+settings_local.py
+**/local_settings.py
+**/settings_local.py
+# النماذج فقط هي المسموح برفعها
+!.env.example
+!**/.env.example
+!*.env.example
+
+# ===== بيانات ونسخ احتياطية وقواعد محلية =====
 *.sqlite3
 *.sqlite3-journal
-/staticfiles/
+*.bak
+*.mdf
+*.ldf
+*.dump
+*.sql.gz
+backup_*/
+backups/
 /media/
-/logs/
+media/
+storage_vault/
+**/storage_vault/
+
+# ===== بايثون وأدوات =====
+__pycache__/
+*.py[cod]
+*$py.class
+/staticfiles/
+/staticfiles_build/
 venv/
 .venv/
+env/
+/logs/
 *.log
