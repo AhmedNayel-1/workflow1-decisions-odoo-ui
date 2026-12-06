@@ -7,8 +7,10 @@
 import importlib.util
 import os
 import re
+import secrets
 import shutil
 import socket
+import string
 import subprocess
 import sys
 from pathlib import Path
@@ -299,8 +301,86 @@ def check_environment_preflight(project_dir: Path):
     return 0
 
 
-def ensure_superuser(project_dir: Path):
-    """ضمان إنشاء/تحديث حساب Superuser التجريبي (an / 123) دون أي رموز عربية في سطر الأوامر."""
+MIN_PASSWORD_LENGTH = 12
+BLOCKED_PASSWORDS = {"123", "1234", "12345", "123456", "123456789012", "password", "pass@12345"}
+
+
+def generate_password(length: int = 20) -> str:
+    """توليد كلمة مرور عشوائية قوية بأحرف كبيرة وصغيرة وأرقام ورموز."""
+    alphabet = string.ascii_letters + string.digits + "!@#$%*+-_=?"
+    while True:
+        candidate = "".join(secrets.choice(alphabet) for _ in range(length))
+        if (
+            any(c.islower() for c in candidate)
+            and any(c.isupper() for c in candidate)
+            and any(c.isdigit() for c in candidate)
+            and any(not c.isalnum() for c in candidate)
+        ):
+            return candidate
+
+
+def validate_password(password: str):
+    """إرجاع رسالة رفض واضحة، أو None إذا كانت كلمة المرور مقبولة."""
+    if password is None or password == "":
+        return "كلمة المرور فارغة."
+    if not password.strip():
+        return "كلمة المرور مسافات فقط."
+    if password.strip().lower() in BLOCKED_PASSWORDS:
+        return "كلمة المرور هذه ممنوعة لأنها شائعة وسهلة التخمين (مثل 123). اختر غيرها."
+    if len(password) < MIN_PASSWORD_LENGTH:
+        return f"كلمة المرور قصيرة ({len(password)} حرفاً). الحد الأدنى {MIN_PASSWORD_LENGTH} حرفاً."
+    return None
+
+
+def prompt_new_password():
+    """قراءة كلمة مرور من لوحة المفاتيح دون إظهارها على الشاشة، مع تأكيد وثلاث محاولات."""
+    import getpass
+
+    for attempt in range(1, 4):
+        try:
+            password = getpass.getpass("أدخل كلمة مرور المدير الأعلى (لن تظهر على الشاشة): ")
+        except (EOFError, KeyboardInterrupt):
+            print("\n[خطأ] أُلغيت قراءة كلمة المرور.", file=sys.stderr)
+            return None
+        reason = validate_password(password)
+        if reason:
+            print(f"    [مرفوض] {reason}", file=sys.stderr)
+            continue
+        try:
+            again = getpass.getpass("أعد كتابة كلمة المرور للتأكيد: ")
+        except (EOFError, KeyboardInterrupt):
+            print("\n[خطأ] أُلغيت قراءة كلمة المرور.", file=sys.stderr)
+            return None
+        if password != again:
+            print("    [مرفوض] الكلمتان غير متطابقتين.", file=sys.stderr)
+            continue
+        return password
+    return None
+
+
+def ensure_superuser(project_dir: Path, non_interactive: bool = False):
+    """إنشاء/تحديث حساب المدير الأعلى (an) بكلمة مرور يكتبها المسؤول دون ظهورها على الشاشة.
+
+    لا توجد كلمة مرور ثابتة في المستودع. في الوضع غير التفاعلي تُولَّد كلمة مرور عشوائية
+    وتُطبع مرة واحدة في الطرفية المحلية كي يحفظها المسؤول ثم يغيّرها بعد أول دخول.
+    """
+    interactive = (not non_interactive) and sys.stdin is not None and sys.stdin.isatty()
+    if interactive:
+        print("سيُطلب منك الآن كتابة كلمة مرور المدير الأعلى. لن تظهر الحروف على الشاشة.")
+        password = prompt_new_password()
+        if password is None:
+            print("[خطأ] لم تُدخل كلمة مرور مقبولة، لذلك لم يتم إنشاء الحساب أو تغيير كلمته.", file=sys.stderr)
+            return 4
+    else:
+        password = generate_password()
+        print()
+        print("=" * 78)
+        print("  كلمة المرور المؤقتة للمدير الأعلى (تُعرض مرة واحدة فقط في هذه الطرفية):")
+        print("    " + password)
+        print("  احفظها الآن، ثم غيّرها بعد أول دخول.")
+        print("=" * 78)
+        print()
+
     sys.path.insert(0, str(project_dir))
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
     import django  # noqa: WPS433
@@ -326,9 +406,12 @@ def ensure_superuser(project_dir: Path):
     user_obj.is_superuser = True
     user_obj.is_system_admin = True
     user_obj.is_active = True
-    user_obj.set_password("123")
+    user_obj.set_password(password)
     user_obj.save()
-    print("[OK] حساب Superuser (an / 123) جاهز ومفعّل.")
+    if interactive:
+        print("[OK] حساب المدير الأعلى (an) جاهز ومفعّل، وكلمة المرور هي التي كتبتها للتو ولا تُطبع على الشاشة.")
+    else:
+        print("[OK] حساب المدير الأعلى (an) جاهز ومفعّل، وكلمة المرور هي المطبوعة أعلاه في هذه الطرفية.")
     return 0
 
 
@@ -394,7 +477,8 @@ def main(argv=None):
 
     if cmd == "ensure-superuser":
         proj = Path(args[1]).resolve()
-        return ensure_superuser(proj)
+        non_interactive = any(a in ("--non-interactive", "-y", "--yes") for a in args[2:])
+        return ensure_superuser(proj, non_interactive=non_interactive)
 
     if cmd == "check-port":
         host = args[1] if len(args) > 1 else "127.0.0.1"

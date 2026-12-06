@@ -85,10 +85,12 @@ if errorlevel 1 (
     exit /b 1
 )
 
-echo [7/7] Creating Superuser ^(username: an / password: 123^)...
-python -c "import os, django; os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings'); django.setup(); from django.contrib.auth import get_user_model; U = get_user_model(); u, _ = U.objects.get_or_create(username='an', defaults={'first_name': 'System Superuser', 'is_staff': True, 'is_superuser': True, 'is_system_admin': True, 'is_active': True}); u.is_staff = True; u.is_superuser = True; u.is_system_admin = True; u.is_active = True; u.set_password('123'); u.save(); print('Superuser an ready!')"
+echo [7/7] Creating the superuser account ^(username: an^)...
+echo     You will be asked to type a password. It is not shown while you type it,
+echo     it must be at least 12 characters, and "123" is refused.
+python scripts\install_helper.py ensure-superuser .
 if errorlevel 1 (
-    echo [ERROR] Failed to create superuser an.
+    echo [ERROR] Failed to create the superuser account.
     pause
     exit /b 1
 )
@@ -96,7 +98,7 @@ if errorlevel 1 (
 echo.
 echo ============================================================================
 echo   Installation completed successfully!
-echo   Superuser: an / Password: 123
+echo   Superuser: an  ^(the password you typed during this installation)
 echo   Run run_server.bat anytime to start the server.
 echo   Note: runserver is for development/testing only, not production.
 echo ============================================================================

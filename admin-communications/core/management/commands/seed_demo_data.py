@@ -34,6 +34,23 @@ from workflow.models import Referral, WorkflowStepDefinition, WorkflowTemplate, 
 from workflow.services import WorkflowEngineService
 
 
+def _generate_password(length: int = 18) -> str:
+    """كلمة مرور عشوائية للحسابات التجريبية: تُطبع مرة واحدة عند الزرع ولا تُحفظ في المستودع."""
+    import secrets
+    import string
+
+    alphabet = string.ascii_letters + string.digits + "!@#$%*+-_=?"
+    while True:
+        candidate = "".join(secrets.choice(alphabet) for _ in range(length))
+        if (
+            any(c.islower() for c in candidate)
+            and any(c.isupper() for c in candidate)
+            and any(c.isdigit() for c in candidate)
+            and any(not c.isalnum() for c in candidate)
+        ):
+            return candidate
+
+
 class Command(BaseCommand):
     help = "تهيئة البيانات المرجعية والتجريبية وحسابات الاختبار والسيناريوهات الخمسة"
 
@@ -43,6 +60,10 @@ class Command(BaseCommand):
         for _c, _n in [("EXT-MOH", "وزارة الصحة"), ("EXT-MOF", "وزارة المالية"), ("EXT-CAPMAS", "الجهاز المركزي للتعبئة العامة والإحصاء"), ("EXT-ACA", "الجهاز المركزي للمحاسبات")]:
             ExternalEntity.objects.get_or_create(code=_c, defaults={"name": _n})
         self.stdout.write("جاري تهيئة البيانات المرجعية...")
+        # كلمة مرور عشوائية للحسابات التجريبية التي تُنشأ في هذه الجولة.
+        # تُطبع مرة واحدة في الطرفية عند الزرع فقط، ولا تُكتب في أي ملف ولا في المستودع.
+        demo_password = _generate_password()
+        created_accounts = []
 
         # 1. درجات السرية
         conf_normal, _ = ConfidentialityLevel.objects.get_or_create(
@@ -305,8 +326,9 @@ class Command(BaseCommand):
                 },
             )
             if created:
-                u.set_password("Pass@12345")
+                u.set_password(demo_password)
                 u.save()
+                created_accounts.append(username)
             UserRoleAssignment.objects.get_or_create(user=u, role=role, sector=sector, org_unit=unit)
             return u
 
@@ -582,8 +604,8 @@ class Command(BaseCommand):
                     author=settlements_emp,
                 )
 
-        # 11. ضمان وجود حساب Superuser (an / 123)
-        su, _ = User.objects.get_or_create(
+        # 11. ضمان وجود حساب المدير الأعلى (an) دون كلمة مرور ثابتة في المستودع
+        su, su_created = User.objects.get_or_create(
             username="an",
             defaults={
                 "first_name": "م. أحمد (Superuser)",
@@ -600,7 +622,10 @@ class Command(BaseCommand):
         su.is_superuser = True
         su.is_staff = True
         su.is_active = True
-        su.set_password("123")
+        if su_created:
+            # لا نغيّر كلمة مرور حساب قائم: المثبت يطلب كلمة المرور من المسؤول بعد هذه الخطوة.
+            su.set_password(demo_password)
+            created_accounts.append("an")
         su.save()
 
         # 12. تهيئة المحادثات الفورية الافتراضية وتنبيهات ذكية نموذجية
@@ -666,4 +691,12 @@ class Command(BaseCommand):
         import importlib
         from django.apps import apps as _apps
         importlib.import_module("accounts.migrations.0005_grant_followup_default").grant(_apps, None)
+        if created_accounts:
+            self.stdout.write(
+                self.style.WARNING(
+                    "حسابات تجريبية جديدة بكلمة مرور عشوائية (تُعرض مرة واحدة الآن فقط، غيّرها بعد أول دخول):\n"
+                    "  كلمة المرور: " + demo_password + "\n"
+                    "  الحسابات: " + "، ".join(created_accounts)
+                )
+            )
         self.stdout.write(self.style.SUCCESS("تمت تهيئة جميع البيانات المرجعية والسيناريوهات الخمسة وحساب an بنجاح!"))

@@ -5,7 +5,10 @@ Creates tables for the unmanaged (SQL Server view) models so the demo
 pages work on SQLite, then regenerates a large set of clearly fake
 employees, decisions, and users on every start. Runs only on SQLite.
 """
+import os
 import random
+import secrets
+import string
 from datetime import timedelta
 
 from django.apps import apps
@@ -14,7 +17,33 @@ from django.core.management.base import BaseCommand
 from django.db import connection
 from django.utils import timezone
 
-DEMO_PASSWORD = "Demo@Test2026"
+
+def _random_password(length: int = 18) -> str:
+    """كلمة مرور عشوائية لحسابات الأرشيف التجريبية، تُطبع مرة واحدة عند الزرع فقط."""
+    alphabet = string.ascii_letters + string.digits + "!@#$%*+-_=?"
+    while True:
+        candidate = "".join(secrets.choice(alphabet) for _ in range(length))
+        if (
+            any(c.islower() for c in candidate)
+            and any(c.isupper() for c in candidate)
+            and any(c.isdigit() for c in candidate)
+            and any(not c.isalnum() for c in candidate)
+        ):
+            return candidate
+
+
+def demo_password() -> str:
+    """كلمة مرور حسابات الأرشيف التجريبية.
+
+    لا توجد كلمة مرور ثابتة في المستودع: تُقرأ من المتغير DEMO_PASSWORD إن كان قوياً،
+    وإلا تُولَّد عشوائياً وتُطبع مرة واحدة في الطرفية عند الزرع.
+    """
+    candidate = os.environ.get("DEMO_PASSWORD", "").strip()
+    if len(candidate) >= 12 and candidate.lower() not in {"123", "demo@test2026", "pass@12345"}:
+        return candidate
+    return _random_password()
+
+
 USERS = [
     ("tester",   "مختبر", "تجريبي",   True),
     ("ahmed.sec", "أحمد", "سكرتارية", True),
@@ -95,6 +124,7 @@ class Command(BaseCommand):
         # المستخدمون التجريبيون للأرشيف: موظفون وهميون في «قسم التسويات»
         # (الهيكل التنظيمي الموحد)، بحساب واحد وlegacy_archive_id وهمي.
         unit = OrgUnit.objects.filter(code="UNIT_SETTLEMENTS").first()
+        password = demo_password()
         users = {}
         for i, (un, fn, ln, staff) in enumerate(USERS, start=1):
             emp = None
@@ -114,9 +144,13 @@ class Command(BaseCommand):
                         start_date=timezone.localdate(), is_current=True,
                     )
             users[un] = User.objects.create_user(
-                username=un, password=DEMO_PASSWORD, first_name=fn, last_name=ln,
+                username=un, password=password, first_name=fn, last_name=ln,
                 is_staff=staff, is_superuser=(un == "tester"),
                 employee=emp, legacy_archive_id=i)
+        self.stdout.write(
+            "حسابات الأرشيف التجريبية أُنشئت بكلمة مرور واحدة (تُعرض مرة واحدة الآن فقط): %s"
+            % password
+        )
         # توزيع المسؤولية: لكل (مجال × درجة) مستخدم مسؤول، بنفس منطق الأرشيف
         # (البحث في التنفيذ القديم يكون بالمجال والدرجة معاً).
         resp_cycle = [users["khaled.hr"], users["sara.hr"], users["omar.hr"]]
