@@ -512,7 +512,7 @@ def _report_xlsx(rows):
     wb = Workbook()
     ws = wb.active
     ws.sheet_view.rightToLeft = True
-    ws.append(["الرقم", "الاتجاه", "الرقم الورقي", "مقدم الطلب", "الموضوع", "الحالة", "القطاع / الوحدة", "عند مين", "تاريخ الإغلاق", "نتيجة الإغلاق", "مبرر الإغلاق"])
+    ws.append(["الرقم", "الاتجاه", "الرقم الورقي", "مقدم الطلب", "الموضوع", "الحالة", "القطاع / الوحدة", "المسؤول الحالي", "تاريخ الإغلاق", "نتيجة الإغلاق", "مبرر الإغلاق"])
     for r in rows:
         ws.append([r["s"].internal_number, {"IN": "وارد", "OUT": "صادر"}.get(r["s"].direction, "داخلي"), r["s"].paper_number, r["s"].applicant_name, r["s"].title, r["status"], r["unit"], r["who"],
                    timezone.localtime(r["closed_at"]).strftime("%Y-%m-%d") if r["closed_at"] else "",
@@ -542,7 +542,7 @@ def subject_pdf(request, subject_id):
         ("الاتجاه", d), (("الصادر إلى" if subject.direction == "OUT" else "الوارد من"), party),
         (subject.paper_number_label, subject.paper_number), ("مقدم الطلب / المعني", subject.applicant_name),
         ("نوع المعاملة", subject.transaction_type.name), ("الأولوية / السرية", f"{subject.priority.name} / {subject.confidentiality.name}"),
-        ("عند مين الآن", holder_label(subject)), ("الاستحقاق", str(subject.due_date or "-")),
+        ("المسؤول الحالي", holder_label(subject)), ("الاستحقاق", str(subject.due_date or "-")),
         ("القطاع / الوحدة", f"{subject.sector.name} - {subject.org_unit.name}"),
         ("تاريخ التسجيل", timezone.localtime(subject.created_at).strftime("%Y-%m-%d %H:%M")),
     ]
