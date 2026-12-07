@@ -5,7 +5,7 @@
     <label class="nf-f"><span>الموعد النهائي <small>(اختياري)</small></span><input type="date" name="due_date" min="{{ today }}"></label>
   </div>
   <div class="rf-pick">
-    <div class="rf-pick-h"><b>إلى من؟</b><input type="search" class="rf-q" placeholder="ابحث بالاسم…" data-rf-q aria-label="بحث في المستلمين"><small data-referral-selected-count>لم يتم اختيار أحد</small></div>
+    <div class="rf-pick-h"><b>المستلمون</b><input type="search" class="rf-q" placeholder="ابحث بالاسم…" data-rf-q aria-label="بحث في المستلمين"><small data-referral-selected-count>لم يتم اختيار أحد</small></div>
     <div class="rf-list" data-rf-list>
       {% for u in pick_tree.loose %}<label class="rf-opt" data-rf-t="{{ u.get_full_name|default:u.username }}"><input type="checkbox" name="target_user_ids" value="{{ u.id }}"> <span>{{ u.get_full_name|default:u.username }}</span></label>{% endfor %}
       {% include "workflow/_pick_node.html" with nodes=pick_tree.nodes %}
