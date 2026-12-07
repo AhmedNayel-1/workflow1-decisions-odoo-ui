@@ -27,8 +27,8 @@
         {% include "partials/attach_upload.html" with au_name="docfile" au_id="of-files" au_multiple=1 au_required=1 au_accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx" %}
       </section>
 
-      <section class="nf-sec"><h3 class="nf-sec-h">3. من يشوف المستند</h3>
-        <div class="da-sec-note">اختار حسب الملف. الافتراضي يظهر لك ولمن فوقك فقط.</div>
+      <section class="nf-sec"><h3 class="nf-sec-h">3. الاطلاع على المستند</h3>
+        <div class="da-sec-note">حدد من يُسمح له بالاطلاع وفق تصنيف المستند. الافتراضي: أنت والمستويات الأعلى صلاحية.</div>
         {{ executor_favs|json_script:"of-favs-data" }}{{ scope_tree|json_script:"of-tree-data" }}{{ tree_all|json_script:"of-tree-all-data" }}{{ executor_groups|json_script:"of-groups-data" }}
         <div class="of-mode" data-for="resevers"><button type="button" data-mode="scope" class="on">ضمن نطاقي</button><button type="button" data-mode="all">خارج النطاق (الكل)</button><button type="button" data-mode="groups">مجموعاتي</button><span class="of-mode-note"></span></div>
         <div class="of-fav" data-for="resevers"><div class="of-fav-row"><b>★ المفضلة</b><span class="of-fav-list"></span></div></div>
