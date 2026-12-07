@@ -74,7 +74,7 @@ class DocArchiveTests(TestCase):
     def test_new_form_renders_with_default_chain_preticked(self):
         self.client.login(username="me", password="pw")
         html = self.client.get(reverse("docarchive:new")).content.decode()
-        self.assertIn("اختار حسب الملف", html)
+        self.assertIn("حدد من يُسمح له بالاطلاع وفق تصنيف المستند. الافتراضي: أنت والمستويات الأعلى صلاحية.", html)
         for n in ("boss", "mgr"):
             self.assertRegex(html, r'<option value="%d"[^>]*selected' % User.objects.get(username=n).id)
         self.assertNotRegex(html, r'<option value="%d"[^>]*selected' % self.out.id)
