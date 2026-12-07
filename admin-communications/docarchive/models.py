@@ -25,7 +25,7 @@ class ArchivedDocument(models.Model):
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", verbose_name="المؤرشف")
     org_unit = models.ForeignKey("organization.OrgUnit", null=True, blank=True, on_delete=models.SET_NULL,
                                  related_name="+", verbose_name="قسم المؤرشف")
-    viewers = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name="+", verbose_name="من يشوف المستند")
+    viewers = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name="+", verbose_name="الاطلاع على المستند")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
