@@ -11,18 +11,20 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
-from .forms_util import read_action_form, save_files
+from .forms_util import active_users, read_action_form, save_files
 from .models import ActionType, LogAction, LogFile, LogSubject, State, SubjectClass
 from .visibility import visible_subjects
+from notifications.models import Notification
+from notifications.services import NotificationService
 
 
 def _lookups():
     return {"classes": SubjectClass.objects.filter(is_active=True), "types": ActionType.objects.filter(is_active=True),
-            "states": State.objects.filter(is_active=True)}
+            "states": State.objects.filter(is_active=True), "users": active_users()}
 
 
 def _subject(request, pk):
-    return get_object_or_404(visible_subjects(request.user).select_related("classification", "current_state", "owner"), pk=pk)
+    return get_object_or_404(visible_subjects(request.user).select_related("classification", "current_state", "owner", "current_holder"), pk=pk)
 
 
 @login_required
@@ -40,7 +42,7 @@ def browse(request):
             qs = qs.filter(**{lookup: date.fromisoformat(request.GET.get(key, ""))})
         except ValueError:
             pass
-    subjects = list(qs.select_related("classification", "current_state", "owner")[:300])
+    subjects = list(qs.select_related("classification", "current_state", "owner", "current_holder")[:300])
     latest = {}
     for a in LogAction.objects.filter(subject__in=subjects).select_related("action_type", "state").prefetch_related("files").order_by("action_date", "id"):
         latest[a.subject_id] = a
@@ -94,24 +96,49 @@ def new(request):
 @login_required
 def detail(request, pk):
     s = _subject(request, pk)
-    actions = list(s.actions.select_related("action_type", "state", "created_by", "edited_by").prefetch_related("files"))
+    actions = list(s.actions.select_related("action_type", "state", "created_by", "edited_by", "assigned_to").prefetch_related("files"))
     latest = s.latest_action()
     return render(request, "adminlog/detail.html", {"s": s, "actions": actions, "latest": latest, "today": date.today().isoformat(),
                                                     "errors": request.GET.getlist("e"), **_lookups()})
+
+
+def _notify_assignment(s, action, previous_assignee_id):
+    """تنبيه داخلي للمسؤول عن الإجراء التالي. يُرسل فقط عند تغير المسؤول على آخر إجراء للموضوع."""
+    if action.assigned_to_id is None or action.assigned_to_id == previous_assignee_id:
+        return
+    latest = s.latest_action()
+    if latest is None or latest.pk != action.pk:
+        return
+    due = action.due_date.strftime("%Y-%m-%d") if action.due_date else "غير محدد"
+    # لا يُكشف عنوان الموضوع إلا لمن يسمح له نطاق الرؤية برؤيته (نفس قاعدة عزل التنبيهات)
+    if visible_subjects(action.assigned_to).filter(pk=s.pk).exists():
+        message = "أُسندت متابعة الإجراء التالي في الموضوع «%s». تاريخ الاستحقاق: %s." % (s.title, due)
+    else:
+        message = "أُسندت متابعة إجراء لاحق في أحد موضوعات السجل الإداري. تاريخ الاستحقاق: %s." % due
+    NotificationService.notify(
+        recipient=action.assigned_to,
+        title="تكليف بإجراء لاحق في السجل الإداري",
+        message=message,
+        category=Notification.Category.TASK,
+        link_url=reverse("adminlog:detail", args=[s.pk]),
+    )
 
 
 def _apply(request, s, action):
     vals, errors = read_action_form(request.POST, request.FILES)
     if errors:
         return errors
+    previous_assignee_id = action.assigned_to_id if action is not None else None
     if action is None:
         action = LogAction(subject=s, created_by=request.user)
     else:
         action.edited_by, action.edited_at = request.user, timezone.now()
     action.action_type, action.state, action.action_date, action.note = vals["action_type"], vals["state"], vals["action_date"], vals["note"]
+    action.assigned_to, action.due_date = vals["assigned_to"], vals["due_date"]
     action.save()
     save_files(action, vals["files"])
     s.refresh_current()
+    _notify_assignment(s, action, previous_assignee_id)
     return []
 
 
