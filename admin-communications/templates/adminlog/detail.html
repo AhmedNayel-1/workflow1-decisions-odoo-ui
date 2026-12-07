@@ -6,7 +6,8 @@
 {% include "adminlog/_css.html" %}
 <div class="al">
   <div class="al-card al-head" style="margin-bottom:14px">
-    <div><h1 style="margin:0 0 6px">{{ s.title }}</h1><div style="color:#6b7280">التصنيف: {{ s.classification.name }} · المسؤول: {{ s.owner.get_full_name|default:s.owner.username }} · بدأ في {{ s.start_date|date:"Y-m-d" }}</div></div>
+    <div><h1 style="margin:0 0 6px">{{ s.title }}</h1><div style="color:#6b7280">التصنيف: {{ s.classification.name }} · المسؤول: {{ s.owner.get_full_name|default:s.owner.username }} · بدأ في {{ s.start_date|date:"Y-m-d" }}</div>
+      <div style="color:#4b3a46;margin-top:4px">المسؤول الحالي: {% if s.current_holder %}{{ s.current_holder.get_full_name|default:s.current_holder.username }}{% else %}بدون إسناد{% endif %}{% if s.due_date %} · تاريخ الاستحقاق: {{ s.due_date|date:"Y-m-d" }}{% if s.is_overdue %} <span class="b b-red">متأخر</span>{% endif %}{% endif %}</div></div>
     <div style="text-align:center"><div style="color:#6b7280;font-size:13px;margin-bottom:4px">الحالة الحالية</div>{% if s.current_state %}<span class="b b-{{ s.current_state.tone }}" style="font-size:18px;padding:6px 26px">{{ s.current_state.name }}</span>{% endif %}</div>
   </div>
   {% for e in errors %}<div class="al-err">{{ e }}</div>{% endfor %}
@@ -18,6 +19,7 @@
           <div style="margin:8px 0">{{ a.note|linebreaksbr }}</div>
           <div>{% for f in a.files.all %}<a class="al-fchip" href="{% url 'adminlog:file' f.id %}" target="_blank" rel="noopener">{{ f.original_filename }}</a>{% endfor %}</div>
           <div style="color:#6b7280;font-size:13px;margin-top:6px">{{ a.created_by.get_full_name|default:a.created_by.username }} · {{ a.action_date|date:"Y-m-d" }}{% if a.edited_by %} · عُدّل بواسطة {{ a.edited_by.get_full_name|default:a.edited_by.username }}{% endif %}</div>
+          {% if a.assigned_to or a.due_date %}<div class="al-asg">الإجراء التالي مسند إلى: {% if a.assigned_to %}{{ a.assigned_to.get_full_name|default:a.assigned_to.username }}{% else %}بدون إسناد{% endif %}{% if a.due_date %} · تاريخ الاستحقاق: {{ a.due_date|date:"Y-m-d" }}{% if a.is_overdue %} <span class="b b-red">متأخر</span>{% endif %}{% endif %}</div>{% endif %}
         </div>{% endfor %}
       </div></div>
     <div class="al-card al-prev"><div class="al-h">إضافة إجراء</div>
