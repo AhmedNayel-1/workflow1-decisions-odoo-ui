@@ -1,6 +1,7 @@
 """السجل الإداري: جداول جديدة فقط (adminlog_*). التصنيفات والحالات بيانات قابلة للتعديل وليست ثابتة في الكود."""
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 
 class Lookup(models.Model):
@@ -31,6 +32,10 @@ class ActionType(Lookup):
 class State(Lookup):
     TONES = (("blue", "أزرق"), ("amber", "أصفر"), ("red", "أحمر"), ("green", "أخضر"), ("gray", "رمادي"))
     tone = models.CharField("اللون", max_length=10, choices=TONES, default="gray")
+    # الحالة النهائية لا يُطالب بعدها بإجراء لاحق، ولذلك لا يُحتسب عليها التأخير.
+    # العلم على الحالة نفسها لأن الحالات بيانات تُدار من لوحة الإدارة لا ثوابت في الكود.
+    is_finished = models.BooleanField("حالة نهائية", default=False,
+                                      help_text="الحالات النهائية لا يُطلب بعدها إجراء لاحق ولا يُحتسب عليها تأخير.")
 
     class Meta(Lookup.Meta):
         verbose_name = "حالة"
@@ -49,6 +54,10 @@ class LogSubject(models.Model):
     # الحالة الحالية = حالة آخر إجراء دائما (تُعاد حسابها عند كل إضافة أو تعديل)
     current_state = models.ForeignKey(State, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     last_action_date = models.DateField(null=True, blank=True)
+    # المسؤول الحالي وتاريخ الاستحقاق = من آخر إجراء دائما، بنفس منطق الحالة الحالية
+    current_holder = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                       related_name="+", verbose_name="المسؤول الحالي")
+    due_date = models.DateField("تاريخ الاستحقاق", null=True, blank=True)
 
     class Meta:
         ordering = ["-last_action_date", "-id"]
@@ -60,7 +69,20 @@ class LogSubject(models.Model):
         a = self.latest_action()
         self.current_state_id = a.state_id if a else None
         self.last_action_date = a.action_date if a else None
-        self.save(update_fields=["current_state", "last_action_date"])
+        self.current_holder_id = a.assigned_to_id if a else None
+        self.due_date = a.due_date if a else None
+        self.save(update_fields=["current_state", "last_action_date", "current_holder", "due_date"])
+
+    @property
+    def is_finished(self):
+        return bool(self.current_state and self.current_state.is_finished)
+
+    @property
+    def is_overdue(self):
+        """متأخر: تجاوز تاريخ الاستحقاق والموضوع لم يصل إلى حالة نهائية."""
+        if not self.due_date or self.is_finished:
+            return False
+        return self.due_date < timezone.localdate()
 
 
 class LogAction(models.Model):
@@ -73,9 +95,20 @@ class LogAction(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     edited_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     edited_at = models.DateTimeField(null=True, blank=True)
+    # الخطوة التالية: من يكتب الإجراء اللاحق ومتى يستحق
+    assigned_to = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                    related_name="+", verbose_name="الإجراء التالي مسند إلى")
+    due_date = models.DateField("تاريخ الاستحقاق", null=True, blank=True)
 
     class Meta:
         ordering = ["-action_date", "-id"]
+
+    @property
+    def is_overdue(self):
+        """تجاوز موعد هذا الإجراء ولم يُقفل بحالة نهائية."""
+        if not self.due_date or self.state.is_finished:
+            return False
+        return self.due_date < timezone.localdate()
 
 
 class LogFile(models.Model):
