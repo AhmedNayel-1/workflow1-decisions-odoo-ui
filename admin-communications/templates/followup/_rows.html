@@ -1,4 +1,4 @@
-{% load ui_extras %}<div class="tbl-wrap"><table class="tbl sl-tbl"><thead><tr><th class="w-ic"></th><th>الموضوع</th><th>الرقم</th><th>عند مين</th><th>الاستحقاق</th><th>الحالة</th><th>الوسوم</th><th>الإجراء</th></tr></thead><tbody>
+{% load ui_extras %}<div class="tbl-wrap"><table class="tbl sl-tbl"><thead><tr><th class="w-ic"></th><th>الموضوع</th><th>الرقم</th><th>المسؤول الحالي</th><th>الاستحقاق</th><th>الحالة</th><th>الوسوم</th><th>الإجراء</th></tr></thead><tbody>
 {% for r in rows %}{% with s=r.s %}<tr data-subject-row tabindex="0" data-od-id="{{ s.id }}" data-href="{% url 'followup:detail' s.id %}"><td class="w-ic"><span class="sl-ic">{% icon 'folder' 'sm' %}</span></td>
 <td class="sl-title"><span class="title fu-link">{{ s.title }}</span><div class="muted xs">{{ s.sector.name }} · {{ s.org_unit.name }}</div></td>
 <td class="sl-ref"><bdi dir="ltr">{{ s.internal_number }}</bdi>{% if s.paper_number %}<div class="muted xs">{{ s.paper_number_label }}: {{ s.paper_number }}</div>{% endif %}<div class="muted xs">{{ s.transaction_type.name }}</div></td>
