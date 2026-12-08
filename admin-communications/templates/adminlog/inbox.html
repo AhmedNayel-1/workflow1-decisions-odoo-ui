@@ -1,0 +1,60 @@
+{% extends "archive/layouts/base.html" %}
+{% block title %}وارد الإحالات{% endblock %}
+{% block heading %}السجل الإداري{% endblock %}
+{% block body_class %} sidebar-mini sidebar-collapse {% endblock body_class %}
+{% block content %}
+{% include "adminlog/_css.html" %}
+<div class="al">
+  <div style="display:flex;align-items:center;gap:12px"><h1 style="flex:1">وارد الإحالات</h1><a class="al-btn sec sm" href="{% url 'adminlog:browse' %}">رجوع للسجل</a></div>
+  <div class="sub">ما وردك من إحالات على موضوعات السجل الإداري، وما أحلته إلى غيرك.</div>
+  {% for e in errors %}<div class="al-err">{{ e }}</div>{% endfor %}
+
+  <div class="al-card" style="margin-bottom:14px">
+    <div class="al-h">الواردة ({{ incoming|length }})</div>
+    {% if incoming %}
+    <table><thead><tr><th>الموضوع</th><th>من</th><th>المطلوب</th><th>الاستحقاق</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>
+      {% for r in incoming %}
+      <tr>
+        <td class="nm"><a href="{% url 'adminlog:detail' r.subject_id %}">{{ r.subject.title }}</a><div class="al-sub"><span class="tag">{{ r.subject.classification.name }}</span> · {{ r.created_at|date:"Y-m-d" }}</div></td>
+        <td>{{ r.referred_by.get_full_name|default:r.referred_by.username }}</td>
+        <td style="max-width:340px">{{ r.required|linebreaksbr }}{% if r.note %}<div class="al-sub">توجيه: {{ r.note }}</div>{% endif %}</td>
+        <td>{% if r.due_date %}{{ r.due_date|date:"Y-m-d" }}{% if r.is_overdue %} <span class="b b-red">متأخر</span>{% endif %}{% else %}—{% endif %}</td>
+        <td><span class="b b-{% if r.status == 'PENDING' %}amber{% elif r.status == 'RECEIVED' %}blue{% elif r.status == 'RESPONDED' %}green{% else %}gray{% endif %}">{{ r.get_status_display }}</span></td>
+        <td style="min-width:230px">
+          {% if r.status == 'PENDING' %}
+          <form method="post" action="{% url 'adminlog:referral_receive' r.id %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="al-btn sm" type="submit">تأكيد الاستلام</button></form>
+          {% endif %}
+          {% if r.is_open %}
+          <details style="margin-top:6px"><summary style="cursor:pointer;color:#714B67;font-weight:700;font-size:13px">رد / إرجاع</summary>
+            <div class="al-rowform" style="margin-top:6px">
+              <form method="post" action="{% url 'adminlog:referral_respond' r.id %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input class="al-in" name="response_notes" placeholder="الإفادة / الرد" required><button class="al-btn sm" type="submit">تسجيل الرد</button></form>
+              <form method="post" action="{% url 'adminlog:referral_return' r.id %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input class="al-in" name="reason" placeholder="سبب الإرجاع" required><button class="al-btn sec sm" type="submit">إرجاع</button></form>
+            </div>
+          </details>
+          {% else %}<a class="al-btn sec sm" href="{% url 'adminlog:detail' r.subject_id %}">فتح الموضوع</a>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody></table>
+    {% else %}<div class="al-empty">لا توجد إحالات واردة.</div>{% endif %}
+  </div>
+
+  <div class="al-card">
+    <div class="al-h">الصادرة ({{ outgoing|length }})</div>
+    {% if outgoing %}
+    <table><thead><tr><th>الموضوع</th><th>إلى</th><th>المطلوب</th><th>الاستحقاق</th><th>الحالة</th><th>الإفادة</th></tr></thead><tbody>
+      {% for r in outgoing %}
+      <tr>
+        <td class="nm"><a href="{% url 'adminlog:detail' r.subject_id %}">{{ r.subject.title }}</a><div class="al-sub"><span class="tag">{{ r.subject.classification.name }}</span> · {{ r.created_at|date:"Y-m-d" }}</div></td>
+        <td>{{ r.target_user.get_full_name|default:r.target_user.username }}</td>
+        <td style="max-width:340px">{{ r.required|linebreaksbr }}</td>
+        <td>{% if r.due_date %}{{ r.due_date|date:"Y-m-d" }}{% if r.is_overdue %} <span class="b b-red">متأخر</span>{% endif %}{% else %}—{% endif %}</td>
+        <td><span class="b b-{% if r.status == 'PENDING' %}amber{% elif r.status == 'RECEIVED' %}blue{% elif r.status == 'RESPONDED' %}green{% else %}gray{% endif %}">{{ r.get_status_display }}</span>{% if r.received_by %}<div class="al-sub">استلمها {{ r.received_by.get_full_name|default:r.received_by.username }}</div>{% endif %}</td>
+        <td style="max-width:280px">{% if r.response_notes %}{{ r.response_notes|linebreaksbr }}{% elif r.returned_reason %}<span style="color:#b42318">أُرجعت: {{ r.returned_reason }}</span>{% else %}<span class="al-sub">—</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody></table>
+    {% else %}<div class="al-empty">لم تحل أي موضوع بعد.</div>{% endif %}
+  </div>
+</div>
+{% endblock content %}

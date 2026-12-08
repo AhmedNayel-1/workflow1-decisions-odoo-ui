@@ -5,7 +5,7 @@
 {% block content %}
 {% include "adminlog/_css.html" %}
 <div class="al">
-  <div style="display:flex;align-items:center;gap:12px"><h1 style="flex:1">السجل الإداري</h1><a class="al-btn sm" href="{% url 'adminlog:new' %}">+ موضوع جديد</a></div>
+  <div style="display:flex;align-items:center;gap:12px"><h1 style="flex:1">السجل الإداري</h1><a class="al-btn sec sm" href="{% url 'adminlog:inbox' %}">الوارد{% if inbox_count %} <span class="b b-amber" style="margin-inline-start:6px">{{ inbox_count }}</span>{% endif %}</a><a class="al-btn sm" href="{% url 'adminlog:new' %}">+ موضوع جديد</a></div>
   <div class="sub">تظهر هنا الموضوعات المسموح لك برؤيتها فقط.</div>
   {% if saved %}<div class="al-ok">تم حفظ الموضوع.</div>{% endif %}
   <div class="al-cols">

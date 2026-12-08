@@ -17,7 +17,9 @@ def visible_q(user):
         return Q(pk__in=[])
     if user.is_superuser or getattr(user, "is_system_admin", False):
         return Q()
-    own = Q(created_by_id=user.id) | Q(owner_id=user.id)
+    # طرفا الإحالة يريان الموضوع: المحيل والمحال إليه، بنفس منطق الإحالات في الاتصالات الإدارية
+    own = (Q(created_by_id=user.id) | Q(owner_id=user.id)
+           | Q(referrals__target_user=user) | Q(referrals__referred_by=user))
     b = P.get_user_scope_boundaries(user)
     if b["is_org_wide"]:
         return Q()

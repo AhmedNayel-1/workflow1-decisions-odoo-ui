@@ -127,3 +127,63 @@ class LogFile(models.Model):
     def kind(self):
         ext = self.original_filename.lower().rsplit(".", 1)[-1] if "." in self.original_filename else ""
         return "pdf" if ext == "pdf" else ("image" if ext in ("png", "jpg", "jpeg", "gif", "webp", "bmp") else "other")
+
+
+class LogReferral(models.Model):
+    """إحالة موضوع إلى مستخدم مع تحديد المطلوب منه.
+
+    تُنشأ مع إجراء من نوع «إحالة» يحمل نفس المستلم وتاريخ الاستحقاق، فيصبح المستلم هو
+    المسؤول الحالي بنفس منطق بقية الإجراءات، وتظهر الإحالة في «الوارد» لديه حتى يؤكد
+    الاستلام أو يرد أو يُرجعها إلى المحيل.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = "PENDING", "بانتظار الاستلام"
+        RECEIVED = "RECEIVED", "تم الاستلام"
+        RESPONDED = "RESPONDED", "تم الرد"
+        RETURNED = "RETURNED", "مُرجعة إلى المحيل"
+
+    subject = models.ForeignKey(LogSubject, on_delete=models.CASCADE, related_name="referrals", verbose_name="الموضوع")
+    action = models.OneToOneField(LogAction, on_delete=models.CASCADE, related_name="referral", verbose_name="إجراء الإحالة")
+    referred_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", verbose_name="المُحيل")
+    target_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", verbose_name="المحال إليه")
+    required = models.TextField("المطلوب من المحال إليه")
+    status = models.CharField("حالة الإحالة", max_length=20, choices=Status.choices, default=Status.PENDING)
+    received_at = models.DateTimeField("تاريخ الاستلام", null=True, blank=True)
+    received_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                    related_name="+", verbose_name="المستلم الفعلي")
+    responded_at = models.DateTimeField("تاريخ الرد", null=True, blank=True)
+    response_notes = models.TextField("الرد / الإفادة", blank=True)
+    returned_at = models.DateTimeField("تاريخ الإرجاع", null=True, blank=True)
+    returned_reason = models.TextField("سبب الإرجاع", blank=True)
+    created_at = models.DateTimeField("تاريخ الإحالة", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "إحالة سجل إداري"
+        verbose_name_plural = "إحالات السجل الإداري"
+        ordering = ["-created_at", "-id"]
+        indexes = [
+            models.Index(fields=["target_user", "status"]),
+            models.Index(fields=["subject", "created_at"]),
+        ]
+
+    def __str__(self):
+        return "%s ← %s" % (self.target_user, self.subject.title)
+
+    @property
+    def due_date(self):
+        return self.action.due_date
+
+    @property
+    def note(self):
+        return self.action.note
+
+    @property
+    def is_open(self):
+        return self.status in (self.Status.PENDING, self.Status.RECEIVED)
+
+    @property
+    def is_overdue(self):
+        if not self.is_open or not self.due_date:
+            return False
+        return self.due_date < timezone.localdate()
