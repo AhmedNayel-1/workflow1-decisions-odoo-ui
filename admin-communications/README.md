@@ -130,6 +130,33 @@ BACKUP_ROOT=D:\Backups\CorrespondenceBackups
 waitress-serve --host=127.0.0.1 --port=8000 config.wsgi:application
 ```
 
+### إصلاح سجل الترحيلات غير المتسق (InconsistentMigrationHistory)
+
+إذا ظهر عند التشغيل:
+`Migration admin.0001_initial is applied before its dependency accounts.0001_initial`
+فمعناه أن جدول `django_migrations` في تلك القاعدة يسجّل ترحيلاً قبل اعتماده. Django يرفض بعدها أي `migrate` — حتى `migrate --fake` — فلا تنفع الأوامر المعتادة.
+
+يُصلح هذا الخلل على **نسخة اختبار** فقط، وأمر واحد يفحص السجل ويصلحه بلا أي تغيير في المخطط:
+```cmd
+python manage.py fix_migration_history             :: معاينة فقط، بلا كتابة
+python manage.py fix_migration_history --apply     :: إصلاح سجل django_migrations فقط
+python manage.py migrate --fake-initial --noinput  :: ثم تطبيق ما بقي من الترحيلات
+python manage.py migrate --check                   :: تحقّق: بلا رسالة = سليم
+```
+
+- الأمر لا يشغّل `migrate` ولا `fake`، ولا يمسّ أي جدول غير `django_migrations`.
+- `--apply` مرفوض إذا لم يكن اسم القاعدة موحيًا بأنها نسخة اختبار (لا يحتوي `test`)، حمايةً للقاعدة المشتركة؛ يُتجاوز بـ `--force` عند الضرورة.
+- التراجع: استعد النسخة الاحتياطية للقاعدة، أو أعد صفوف `django_migrations` كما كانت.
+- `run_server.bat` يفحص القاعدة قبل الترحيل ويطبع هذا الشرح بالعربية بدل تتبّع Django.
+
+### وضع محلي اختياري على SQLite (للطوارئ فقط)
+
+`APP_DB=sqlite` يشغّل نسخة محلية على ملف `local.sqlite3` بجانب التطبيق، ويتجاهل إعدادات SQL Server و`DATABASE_URL` كلها. غير مفعّل افتراضيًا، ولا يغيّر أي سلوك عند تركه فارغًا:
+```cmd
+set APP_DB=sqlite
+run_server.bat
+```
+
 ---
 
 ## 6. الحسابات التجريبية (بعد تشغيل `seed_demo_data`)

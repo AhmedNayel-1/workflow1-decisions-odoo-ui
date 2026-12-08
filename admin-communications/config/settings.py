@@ -124,7 +124,21 @@ ASGI_APPLICATION = "config.asgi.application"
 # إعداد قاعدة البيانات (SQLite للتطوير المحلي / SQL Server للإنتاج)
 DB_ENGINE = os.environ.get("DB_ENGINE", "sqlite").lower()
 
+# ===== الوضع المحلي الآمن: APP_DB=sqlite =====
+# يشغّل نسخة محلية على ملف SQLite بجانب التطبيق، بلا أي اتصال بقاعدة SQL Server المشتركة.
+# المتغير يتجاوز كل ما هو مضبوط في .env لقاعدة البيانات، ولا يغيّر أي إعداد آخر.
+# عند عدم ضبط APP_DB يبقى السلوك كما هو تماماً (السيرفر لا يتأثر).
+APP_DB = os.environ.get("APP_DB", "").strip().lower()
+LOCAL_SQLITE_MODE = APP_DB == "sqlite"
+if LOCAL_SQLITE_MODE:
+    DB_ENGINE = "sqlite"
+    # ملف محلي منفصل بجانب التطبيق (لا يلمس قواعد التطوير الأخرى ولا قاعدة الخادم).
+    os.environ["SQLITE_PATH"] = os.environ.get("APP_DB_PATH", "local.sqlite3")
+
 _database_url = os.environ.get("DATABASE_URL", "").strip()
+if LOCAL_SQLITE_MODE:
+    # في الوضع المحلي نتجاهل DATABASE_URL صراحةً حتى لا يذهب التشغيل إلى قاعدة خارجية.
+    _database_url = ""
 
 if _database_url:
     # PostgreSQL عبر DATABASE_URL (مثلا قاعدة Render). مثال: postgresql://user:pass@host:5432/dbname
@@ -178,6 +192,9 @@ else:
 # قاعدة بيانات التقارير الدورية (SQL Server الخاص بالشركة).
 # بيانات الدخول تُقرأ من البيئة فقط ولا تُحفظ في المستودع.
 REPORTS_DB_ENGINE = os.environ.get("REPORTS_DB_ENGINE", "").strip().lower()
+if LOCAL_SQLITE_MODE:
+    # الوضع المحلي لا يتصل بأي SQL Server: قاعدة التقارير تبقى غير مهيأة (SQLite محلي).
+    REPORTS_DB_ENGINE = ""
 
 if REPORTS_DB_ENGINE == "mssql":
     from config.odbc_driver import from_environment as _resolve_odbc_driver

@@ -37,6 +37,30 @@ if errorlevel 1 goto :err_bad_env
 
 set "VIRTUAL_ENV=%PROJECT_DIR%venv"
 
+rem ===== فحص قاعدة البيانات المضبوطة قبل أي ترحيل =====
+rem إن كان درايفر SQL Server غير مثبّت، أو القاعدة غير قابلة للوصول، أو سجل الترحيلات غير متسق،
+rem يُطبع سبب العطل بالعربية مع خطوات إصلاحه المرتّبة، بدل تتبّع Django طويل.
+if not exist "%PROJECT_DIR%scripts\db_preflight.py" goto :db_ready
+"%VENV_PY%" "%PROJECT_DIR%scripts\db_preflight.py"
+if errorlevel 4 goto :db_unreachable
+if errorlevel 3 goto :db_inconsistent
+goto :db_ready
+
+:db_inconsistent
+echo.
+echo [إيقاف] لم يُشغَّل migrate، ولم تُلمس قاعدة البيانات المشتركة.
+echo نفّذ الخطوات أعلاه على نسخة الاختبار، ثم أعد تشغيل run_server.bat.
+pause
+exit /b 1
+
+:db_unreachable
+echo.
+echo [إيقاف] لم يُشغَّل migrate، ولم تُلمس قاعدة البيانات المشتركة.
+echo راجع رسالة الفحص أعلاه (درايفر أو اتصال)، ثم أعد المحاولة.
+pause
+exit /b 1
+
+:db_ready
 echo [1/3] التحقق من حالة الترحيلات وتهيئة Django...
 "%VENV_PY%" "%PROJECT_DIR%manage.py" migrate --check >nul 2>&1
 if not errorlevel 1 goto :migrate_ok
