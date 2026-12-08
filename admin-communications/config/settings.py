@@ -144,6 +144,8 @@ if _database_url:
         }
     }
 elif DB_ENGINE == "mssql":
+    from config.odbc_driver import from_environment as _resolve_odbc_driver
+
     DATABASES = {
         "default": {
             "ENGINE": "mssql",
@@ -153,7 +155,10 @@ elif DB_ENGINE == "mssql":
             "HOST": os.environ.get("DB_HOST", "localhost"),
             "PORT": os.environ.get("DB_PORT", "1433"),
             "OPTIONS": {
-                "driver": os.environ.get("DB_ODBC_DRIVER", "ODBC Driver 17 for SQL Server"),
+                # اسم الدرايفر يُقرأ من البيئة (DB_ODBC_DRIVER) ثم يُحلّ مقابل
+                # الدرايفرات المثبتة فعلاً: الاسم المضبوط إن كان مثبتاً، وإلا
+                # أول بديل متاح مع سطر تنبيه، وإلا رسالة واضحة بدل IM002.
+                "driver": _resolve_odbc_driver("DB_ODBC_DRIVER"),
                 "extra_params": "TrustServerCertificate=yes;",
             },
         }
@@ -175,6 +180,8 @@ else:
 REPORTS_DB_ENGINE = os.environ.get("REPORTS_DB_ENGINE", "").strip().lower()
 
 if REPORTS_DB_ENGINE == "mssql":
+    from config.odbc_driver import from_environment as _resolve_odbc_driver
+
     DATABASES["reports"] = {
         "ENGINE": "mssql",
         "NAME": os.environ.get("REPORTS_DB_NAME", ""),
@@ -183,7 +190,7 @@ if REPORTS_DB_ENGINE == "mssql":
         "HOST": os.environ.get("REPORTS_DB_HOST", ""),
         "PORT": os.environ.get("REPORTS_DB_PORT", "1433"),
         "OPTIONS": {
-            "driver": os.environ.get("REPORTS_DB_ODBC_DRIVER", "ODBC Driver 17 for SQL Server"),
+            "driver": _resolve_odbc_driver("REPORTS_DB_ODBC_DRIVER"),
             "extra_params": os.environ.get("REPORTS_DB_EXTRA_PARAMS", "TrustServerCertificate=yes;"),
         },
     }
