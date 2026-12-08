@@ -43,23 +43,23 @@
       </div></div>
     <div class="al-card al-prev"><div class="al-h">إضافة إجراء</div>
       <button class="al-btn" type="button" id="al-addbtn" style="width:100%">+ إضافة إجراء</button>
-      <button class="al-btn sec" type="button" id="al-refbtn" style="width:100%;margin-top:8px">+ إحالة إلى مستخدم</button>
+      {% if referral_targets %}<button class="al-btn sec" type="button" id="al-refbtn" style="width:100%;margin-top:8px">+ إحالة إلى مستخدم</button>{% else %}<div class="al-sub" style="margin-top:8px">لا يوجد أشخاص متاحون لك للإحالة من هنا؛ تظهر فقط الجهات والأشخاص المسموح لك بالإحالة إليهم.</div>{% endif %}
       <div style="background:#f1e9ef;border-radius:6px;padding:10px;margin-top:10px;font-size:14px">كل إجراء تضيفه يغيّر حالة الموضوع. الحالة الحالية هي حالة آخر إجراء. الإحالة إجراء أيضاً: تحوّل الموضوع إلى الموظف المختص وتظهر في «الوارد» لديه حتى يستلم ويرد.</div>
       <form method="post" enctype="multipart/form-data" action="{% url 'adminlog:action_add' s.id %}" id="al-addform" hidden style="margin-top:12px;border:2px dashed #c9b5c3;border-radius:8px;padding:12px">{% csrf_token %}
         {% include "adminlog/_action_fields.html" with a=None au_id="al-files-add" %}
         <div style="display:flex;gap:10px;margin-top:12px"><button class="al-btn" type="submit">حفظ الإجراء</button><button class="al-btn sec" type="button" id="al-cancel">إلغاء</button></div>
       </form>
-      <form method="post" action="{% url 'adminlog:referral_add' s.id %}" id="al-refform" hidden style="margin-top:12px;border:2px dashed #c9b5c3;border-radius:8px;padding:12px">{% csrf_token %}
+      {% if referral_targets %}<form method="post" action="{% url 'adminlog:referral_add' s.id %}" id="al-refform" hidden style="margin-top:12px;border:2px dashed #c9b5c3;border-radius:8px;padding:12px">{% csrf_token %}
         {% include "adminlog/_referral_fields.html" %}
         <div style="display:flex;gap:10px;margin-top:12px"><button class="al-btn" type="submit">تسجيل الإحالة</button><button class="al-btn sec" type="button" id="al-refcancel">إلغاء</button></div>
-      </form></div>
+      </form>{% endif %}</div>
   </div>
   <p style="margin-top:12px"><a href="{% url 'adminlog:browse' %}">رجوع للسجل</a> · <a href="{% url 'adminlog:inbox' %}">وارد الإحالات</a></p>
 </div>
 <script>(function(){var b=document.getElementById('al-addbtn'),f=document.getElementById('al-addform'),rb=document.getElementById('al-refbtn'),rf=document.getElementById('al-refform');
-b.addEventListener('click',function(){f.hidden=!f.hidden;if(!f.hidden)rf.hidden=true});
-rb.addEventListener('click',function(){rf.hidden=!rf.hidden;if(!rf.hidden)f.hidden=true});
+b.addEventListener('click',function(){f.hidden=!f.hidden;if(!f.hidden&&rf)rf.hidden=true});
+if(rb&&rf){rb.addEventListener('click',function(){rf.hidden=!rf.hidden;if(!rf.hidden)f.hidden=true});
+var rc=document.getElementById('al-refcancel');if(rc)rc.addEventListener('click',function(){rf.hidden=true})}
 document.getElementById('al-cancel').addEventListener('click',function(){f.hidden=true});
-document.getElementById('al-refcancel').addEventListener('click',function(){rf.hidden=true});
 if(location.search.indexOf('e=')>-1){f.hidden=false}})();</script>
 {% endblock content %}

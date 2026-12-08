@@ -63,8 +63,8 @@ def _notify(recipient, title, message, link_url, category=Notification.Category.
     NotificationService.notify(recipient=recipient, title=title, message=message, category=category, link_url=link_url)
 
 
-def referral_targets(user):
-    """المستخدمون الذين يجوز إحالة موضوع إليهم من شاشة «موضوع جديد».
+def referral_targets(user, subject=None):
+    """المستخدمون الذين يجوز إحالة الموضوع إليهم: من شاشة «موضوع جديد» أو من صفحة الموضوع.
 
     نفس نطاق الإحالة المستخدم في الاتصالات الإدارية والمتابعة الإدارية (subjects.views._routing_scope):
     الهرمية للأسفل فقط مع عزل القطاعات والوحدات، فلا تُعرض كل حسابات النظام، ولا يُوسَّع نطاق
@@ -78,7 +78,9 @@ def referral_targets(user):
 
     users = get_user_model().objects
     unit = getattr(user, "current_unit", None)
-    sector = unit.sector if (unit is not None and unit.sector_id) else Sector.objects.filter(is_active=True).first()
+    sector = getattr(subject, "sector", None) if subject is not None else None
+    if sector is None:
+        sector = unit.sector if (unit is not None and unit.sector_id) else Sector.objects.filter(is_active=True).first()
     # أقل درجة سرية: الإحالة من شاشة التسجيل لا ترفع درجة السرية ولا تخفضها. إن لم تُضبط الدرجات
     # بعد يُستخدم مستوى غير محفوظ يخضع للهرمية، فلا تختفي القائمة بصمت.
     conf = ConfidentialityLevel.objects.filter(is_active=True, overrides_hierarchy=False).order_by("rank").first()
@@ -121,14 +123,18 @@ def parse_create_referral(post, *, targets, action_date):
             "due_date": due, "note": (post.get("refer_note") or "").strip()}
 
 
-def parse_referral_form(post):
-    """قراءة نموذج الإحالة. يرفع ValidationError بأول خطأ واضح للمستخدم."""
-    from django.contrib.auth import get_user_model
+def parse_referral_form(post, *, targets):
+    """قراءة نموذج الإحالة من صفحة الموضوع. يرفع ValidationError بأول خطأ واضح للمستخدم.
 
+    `targets` هي قائمة المسموح بإحالتهم لنفس المستخدم (referral_targets)، ويُتحقق منها هنا
+    حتى لا يُتجاوز النطاق بطلب مُعدّل يدوياً.
+    """
     raw_target = (post.get("target_user") or "").strip()
-    target = get_user_model().objects.filter(pk=raw_target, is_active=True).first() if raw_target.isdigit() else None
-    if target is None:
+    if not raw_target:
         raise ValidationError("اختر المحال إليه.")
+    target = targets.filter(pk=raw_target).first() if raw_target.isdigit() else None
+    if target is None:
+        raise ValidationError("المحال إليه المختار غير متاح لك للإحالة.")
     required = (post.get("required") or "").strip()
     if not required:
         raise ValidationError("اكتب المطلوب من المحال إليه.")

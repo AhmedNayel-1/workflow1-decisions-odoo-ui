@@ -22,14 +22,17 @@ from notifications.models import Notification
 from notifications.services import NotificationService
 
 
-def _lookups(include_referral=False):
+def _lookups(include_referral=False, *, user=None, subject=None):
     types = ActionType.objects.filter(is_active=True)
     rtype = referrals.referral_type()
     if rtype is not None and not include_referral:
         # الإحالة لا تُسجّل كإجراء عادي: لها نموذجها الذي يحدد المستلم والمطلوب منه
         types = types.exclude(pk=rtype.pk)
+    # المحال إليهم: نفس نطاق الإحالة في الاتصالات الإدارية، لا كل حسابات النظام
+    targets = referrals.referral_targets(user, subject) if user is not None else []
     return {"classes": SubjectClass.objects.filter(is_active=True), "types": types,
-            "states": State.objects.filter(is_active=True), "users": active_users(), "referral_type": rtype}
+            "states": State.objects.filter(is_active=True), "users": active_users(), "referral_type": rtype,
+            "referral_targets": targets}
 
 
 def _subject(request, pk):
@@ -59,7 +62,7 @@ def browse(request):
         s.latest = latest.get(s.id)
     inbox_count = _inbox_count(request.user)
     ctx = {"subjects": subjects, "q": q, "cls": cls, "st": st, "dfrom": request.GET.get("from", ""), "dto": request.GET.get("to", ""),
-           "saved": request.GET.get("saved", ""), "referred": request.GET.get("ref", ""), "inbox_count": inbox_count, **_lookups()}
+           "saved": request.GET.get("saved", ""), "referred": request.GET.get("ref", ""), "inbox_count": inbox_count, **_lookups(user=request.user)}
     return render(request, "adminlog/browse.html", ctx)
 
 
@@ -131,7 +134,7 @@ def new(request):
     if not pf["refer_state"]:
         default_state = State.objects.filter(name="تحت الإجراء", is_active=True).first() or first_state
         pf["refer_state"] = str(default_state.pk) if default_state is not None else ""
-    return render(request, "adminlog/new.html", {"pf": pf, "errors": errors, "refer_targets": targets, **_lookups()})
+    return render(request, "adminlog/new.html", {"pf": pf, "errors": errors, **_lookups(user=request.user)})
 
 
 @login_required
@@ -145,7 +148,7 @@ def detail(request, pk):
     mine = [r for r in refs.values() if r.target_user_id == request.user.id and r.is_open]
     return render(request, "adminlog/detail.html", {"s": s, "actions": actions, "latest": latest, "today": date.today().isoformat(),
                                                     "errors": request.GET.getlist("e"), "saved": request.GET.get("saved", ""),
-                                                    "my_referral": mine[-1] if mine else None, **_lookups()})
+                                                    "my_referral": mine[-1] if mine else None, **_lookups(user=request.user, subject=s)})
 
 
 def _notify_assignment(s, action, previous_assignee_id):
@@ -216,7 +219,7 @@ def action_edit(request, pk):
         errors = _apply(request, s, a)
         if not errors:
             return redirect("adminlog:detail", s.pk)
-    return render(request, "adminlog/edit_action.html", {"s": s, "a": a, "errors": errors, **_lookups(include_referral=True)})
+    return render(request, "adminlog/edit_action.html", {"s": s, "a": a, "errors": errors, **_lookups(include_referral=True, user=request.user, subject=s)})
 
 
 def _inbox_count(user):
@@ -251,7 +254,7 @@ def referral_inbox(request):
     )
     return render(request, "adminlog/inbox.html", {
         "incoming": incoming, "outgoing": outgoing, "today": timezone.localdate(),
-        "errors": request.GET.getlist("e"), "inbox_count": _inbox_count(request.user), **_lookups(),
+        "errors": request.GET.getlist("e"), "inbox_count": _inbox_count(request.user), **_lookups(user=request.user),
     })
 
 
@@ -262,7 +265,7 @@ def referral_add(request, pk):
     if request.method != "POST":
         return redirect("adminlog:detail", pk)
     try:
-        values = referrals.parse_referral_form(request.POST)
+        values = referrals.parse_referral_form(request.POST, targets=referrals.referral_targets(request.user, s))
         referrals.create_referral(subject=s, referred_by=request.user, **values)
     except ValidationError as exc:
         return redirect("%s?%s" % (reverse("adminlog:detail", args=[pk]),

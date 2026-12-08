@@ -20,9 +20,9 @@
   </div>
   <div class="al-card" style="margin-top:14px">
     <div class="al-h">الإحالة (اختياري)</div>
-    {% if refer_targets %}
+    {% if referral_targets %}
     <div class="al-sub" style="margin-bottom:8px">اختر المحال إليه لتُسجَّل الإحالة مع الموضوع في خطوة واحدة، فتظهر في «الوارد» لديه مباشرة. تظهر هنا فقط الجهات والأشخاص المسموح لك بالإحالة إليهم.</div>
-    <label class="l">المحال إليه</label><select name="refer_target" id="al-refer-target"><option value="">بدون إحالة</option>{% for u in refer_targets %}<option value="{{ u.id }}"{% if pf.refer_target == u.id|stringformat:"s" %} selected{% endif %}>{{ u.get_full_name|default:u.username }}</option>{% endfor %}</select>
+    <label class="l">المحال إليه</label><select name="refer_target" id="al-refer-target"><option value="">بدون إحالة</option>{% for u in referral_targets %}<option value="{{ u.id }}"{% if pf.refer_target == u.id|stringformat:"s" %} selected{% endif %}>{{ u.get_full_name|default:u.username }}</option>{% endfor %}</select>
     <div id="al-refer-box" hidden>
       <label class="l" style="margin-top:10px">المطلوب من المحال إليه *</label><textarea name="refer_required" id="al-refer-required" placeholder="ما المطلوب عمله بالضبط...">{{ pf.refer_required }}</textarea>
       <div style="display:flex;gap:14px;margin-top:12px"><div style="flex:1"><label class="l">الحالة بعد الإحالة *</label><select name="refer_state">{% for c in states %}<option value="{{ c.id }}"{% if pf.refer_state == c.id|stringformat:"s" %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>

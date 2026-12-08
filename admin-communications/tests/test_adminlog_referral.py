@@ -7,6 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from adminlog.models import ActionType, LogAction, LogReferral, LogSubject, State, SubjectClass
+from accounts.models import Role, UserRoleAssignment
 from audit.models import AuditLog
 from notifications.models import Notification
 from tests.docarchive_fixture import build
@@ -19,6 +20,12 @@ class LogReferralTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.u, cls.units = build()
+        # سلسلة الإحالة تحتاج أدواراً: المرسل مشرف قسم، والمحال إليهم أخصائيون في نفس القسم
+        sup = Role.objects.create(code="SUPERVISOR", name="مشرف قسم")
+        spec = Role.objects.create(code="SPECIALIST", name="أخصائي")
+        UserRoleAssignment.objects.create(user=cls.u["employee"], role=sup, org_unit=cls.units["employee"])
+        for who in ("colleague", "secretary"):
+            UserRoleAssignment.objects.create(user=cls.u[who], role=spec, org_unit=cls.units[who])
         cls.today = timezone.localdate().isoformat()
         cls.tomorrow = (timezone.localdate() + timedelta(days=2)).isoformat()
         cls.yesterday = (timezone.localdate() - timedelta(days=2)).isoformat()
@@ -206,3 +213,31 @@ class LogReferralTests(TestCase):
         html = self.cl("colleague").get(reverse("adminlog:browse")).content.decode()
         self.assertIn("الوارد", html)
         self.assertIn("b-amber", html)
+
+    # ---- نطاق المحال إليهم في صفحة الموضوع (نفس نطاق الاتصالات الإدارية) ----
+    def test_13_referral_form_lists_only_scope_targets(self):
+        s = self.mk()
+        html = self.cl("employee").get(reverse("adminlog:detail", args=[s.id])).content.decode()
+        self.assertIn("+ إحالة إلى مستخدم", html)
+        picker = html.split('name="target_user"', 1)[1].split("</select>", 1)[0]
+        self.assertIn(">colleague</option>", picker)
+        self.assertIn(">secretary</option>", picker)
+        self.assertNotIn(">general_manager</option>", picker)
+        self.assertNotIn(">other_sector</option>", picker)
+
+    def test_14_out_of_scope_recipient_is_rejected(self):
+        s = self.mk()
+        r = self.refer(s, to="general_manager", follow=True)
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("غير متاح لك للإحالة", r.content.decode())
+        self.assertFalse(LogReferral.objects.filter(subject=s).exists())
+        self.assertEqual(s.actions.count(), 1)
+
+    def test_15_no_targets_shows_empty_state(self):
+        s = self.mk()
+        self.refer(s, to="colleague")  # colleague يصبح طرفاً ويرى الموضوع
+        html = self.cl("colleague").get(reverse("adminlog:detail", args=[s.id])).content.decode()
+        self.assertIn("لا يوجد أشخاص متاحون لك للإحالة", html)
+        self.assertNotIn('name="target_user"', html)
+        r = self.refer(s, who="colleague", to="employee", follow=True)
+        self.assertIn("غير متاح لك للإحالة", r.content.decode())
