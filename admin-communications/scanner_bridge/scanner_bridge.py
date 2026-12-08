@@ -31,6 +31,9 @@ TOKEN = ""
 
 # ما ينقص على جهاز ويندوز 7 نظيف، ومن أين يُنزَّل. تُعرض للمستخدم عند فشل
 # تشغيل الخدمة أو فشل قراءة الاسكانر، بدل أن يفشل البرنامج بصمت.
+VC_REDIST_URL = "https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist"
+WIN7_SP1_URL = "https://www.catalog.update.microsoft.com/Search.aspx?q=KB976932"
+
 RUNTIME_HELP = (
     "لو استمر الخطأ، ثبّت حزمة Microsoft Visual C++ 2015-2019 (تضم Universal CRT):\n"
     "https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist\n"
@@ -303,6 +306,7 @@ class Handler(BaseHTTPRequestHandler):
                 payload["error"] = str(e)
                 payload["note"] = "الخدمة تعمل، لكن قراءة قائمة الاسكانرات فشلت."
                 payload["help"] = RUNTIME_HELP
+                runtime_help_box("قراءة قائمة الاسكانرات فشلت:\n%s" % e)
             return self._json(200, payload)
         return self._json(404, {"ok": False, "error": "not found"})
 
@@ -336,7 +340,8 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             traceback.print_exc()
             STATE["busy"] = False
-            return self._json(500, {"ok": False, "error": str(e)})
+            runtime_help_box("المسح توقف:\n%s" % e)
+            return self._json(500, {"ok": False, "error": str(e), "help": RUNTIME_HELP})
         if not pages:
             STATE["busy"] = False
             return self._json(500, {"ok": False, "error": "لم يتم سحب أي صفحة"})
@@ -432,6 +437,39 @@ def ask_yes_no(text, title="برنامج الاسكانر"):
     return False
 
 
+def open_url(url):
+    """افتح رابطاً في المتصفح الافتراضي من نافذة الرسالة نفسها."""
+    try:
+        import webbrowser
+        webbrowser.open(url)
+    except Exception:
+        pass
+
+
+_HELP_SHOWN = False
+
+
+def runtime_help_box(reason):
+    """نافذة رسالة مرة واحدة: ما فشل، وروابط المكوّنات الناقصة تُفتح منها.
+
+    تُعرض فقط في نسخة exe على ويندوز (لا كونسول)، ومرة واحدة في كل تشغيل
+    حتى لا تتكدس النوافذ مع كل طلب.
+    """
+    global _HELP_SHOWN
+    if _HELP_SHOWN or not FROZEN or not sys.platform.startswith("win"):
+        return
+    _HELP_SHOWN = True
+    text = ("%s\n\n"
+            "لو السبب مكوّنات Windows ناقصة:\n"
+            "1) حزمة Microsoft Visual C++ 2015-2019 (تضم Universal CRT)\n"
+            "   %s\n"
+            "2) وعلى ويندوز 7: Service Pack 1 (KB976932)\n"
+            "   %s\n\n"
+            "هل تريد فتح صفحة تحميل حزمة VC++ الآن؟" % (reason, VC_REDIST_URL, WIN7_SP1_URL))
+    if ask_yes_no(text, "برنامج الاسكانر - مكوّنات ناقصة"):
+        open_url(VC_REDIST_URL)
+
+
 def running_instance(host, port, timeout=1.5):
     """يرجع /health لو كانت هناك نسخة تعمل بالفعل على المنفذ، وإلا None."""
     import urllib.request
@@ -478,6 +516,7 @@ def main():
         except Exception as e:
             say("تعذر تشغيل خدمة المسح لأن مكوّنات Windows المطلوبة غير مثبتة:\n%s\n\n%s"
                 % (e, RUNTIME_HELP), "برنامج الاسكانر - مكوّنات ناقصة")
+            runtime_help_box("تعذر تشغيل خدمة المسح لأن مكوّنات Windows المطلوبة غير مثبتة:\n%s" % e)
             return 1
 
     if a.stop:
