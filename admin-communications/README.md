@@ -121,6 +121,10 @@ SECURE_STORAGE_ROOT=D:\EnterpriseStorage\CorrespondenceVault
 BACKUP_ROOT=D:\Backups\CorrespondenceBackups
 ```
 
+> **اسم درايفر ODBC:** يُقرأ `DB_ODBC_DRIVER` من `.env` ويُطابق عند كل تشغيل مع الدرايفرات المثبتة فعلاً على الجهاز.
+> إن لم يكن الاسم المضبوط مثبتاً، يستخدم التطبيق أول درايفر متاح بالترتيب: `ODBC Driver 18` ثم `17` ثم `13` ثم `SQL Server Native Client 11.0` ثم `SQL Server`، ويطبع سطر تنبيه واحداً يذكر الاسم المضبوط والاسم المستخدم.
+> وإن لم يوجد أي درايفر تتوقف المنظومة برسالة تحدد الاسم الناقص ورابط تحميل الدرايفر من مايكروسوفت، بدل خطأ `IM002` من داخل Django.
+
 ثم شغّل الإنتاج عبر `waitress`:
 ```cmd
 waitress-serve --host=127.0.0.1 --port=8000 config.wsgi:application
@@ -162,4 +166,3 @@ python manage.py test tests
 توفر المنظومة سكريبتات جاهزة ومتزامنة في `scripts\`:
 1. **إنشاء نسخة احتياطية كاملة (`scripts\backup.bat`)**: تنفذ نسخاً متزامناً لقاعدة البيانات (`sqlite3.Connection.backup()` في SQLite أو `BACKUP DATABASE` في SQL Server عبر `.env`) بالتوازي مع خزينة المرفقات `SECURE_STORAGE_ROOT` وتوليد `backup_manifest.json` ببصمات `SHA-256` خارج مجلد الكود مع الاحتفاظ بآخر **30 نسخة**.
 2. **الاستعادة الآمنة (`scripts\restore.bat`)**: تتحقق من `backup_manifest.json` وكافة بصمات `SHA-256` وسلامة قاعدة البيانات قبل الاستبدال، ولا تنفذ الاستعادة إلا بتأكيد صريح (`RESTORE`). راجع `docs/BACKUP_AND_RESTORE.md`.
-
