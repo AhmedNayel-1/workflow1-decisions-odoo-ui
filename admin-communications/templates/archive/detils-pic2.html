@@ -572,7 +572,7 @@
           msg.hidden = false;
           msg.className = 'dt-scan-msg err';
           msg.innerHTML = 'خدمة الاسكانر غير متاحة على هذا الجهاز. ' +
-            (DL ? '<a class="dt-dl" href="' + DL + '" download>تحميل برنامج الاسكانر</a> (ملف مضغوط: فك ضغطه وشغّل install_and_run.bat مرة واحدة)، ' : '') +
+            (DL ? '<a class="dt-dl" href="' + DL + '" download>تحميل برنامج الاسكانر</a> (شغّله مرة واحدة؛ ولو نزل ملف مضغوط فك ضغطه وشغّل install_and_run.bat)، ' : '') +
             'أو استخدم رفع من الجهاز.';
         }
         fetch(SCAN + '/health', { mode:'cors', headers: hdrs(), signal: ctl ? ctl.signal : undefined })

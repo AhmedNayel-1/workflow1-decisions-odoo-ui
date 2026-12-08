@@ -1159,7 +1159,8 @@ def get_qrar_detils(request,id):
 def scanner_app_file(request):
     """تقديم برنامج المسح المحلي للتحميل من داخل التطبيق.
 
-    إن وُجد ملف exe مبني على السيرفر (SCANNER_APP_PATH) يُقدَّم كما هو.
+    إن وُجد ملف exe مبني على السيرفر (SCANNER_APP_PATH) يُقدَّم كما هو بنوع
+    application/octet-stream، فلا يحتاج جهاز المستخدم بايثون ولا فك ضغط.
     وإلا تُقدَّم حزمة ZIP مبنية من مجلد scanner_bridge في المستودع نفسه،
     فلا يبقى التحميل معطّلاً بسبب ملف ثنائي لم يُرفع إلى media.
     """
@@ -1169,7 +1170,13 @@ def scanner_app_file(request):
 
     path = getattr(dj_settings, 'SCANNER_APP_PATH', '') or ''
     if path and os.path.exists(path):
-        return FileResponse(open(path, 'rb'), as_attachment=True, filename='scanner_app.exe')
+        resp = FileResponse(open(path, 'rb'), as_attachment=True, filename='scanner_app.exe')
+        # نوع ثابت لا يعتمد على /etc/mime.types في السيرفر، حتى لا يخمّنه المتصفح
+        # صفحةً أو يرفضه. الرابط يقدّم ملفاً ثنائياً واحداً فقط.
+        resp['Content-Type'] = 'application/octet-stream'
+        resp['Content-Length'] = str(os.path.getsize(path))
+        resp['Cache-Control'] = 'no-store'
+        return resp
 
     data = build_bridge_zip(getattr(dj_settings, 'BASE_DIR', ''))
     if not data:

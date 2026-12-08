@@ -133,7 +133,7 @@
         if (!msg) return;
         msg.hidden = false; msg.className = 'pf-msg err';
         msg.innerHTML = 'خدمة الاسكانر غير متاحة على هذا الجهاز. ' +
-          (APP ? '<a href="' + APP + '" download>تحميل برنامج الاسكانر</a> (ملف مضغوط: فك ضغطه وشغّل install_and_run.bat مرة واحدة)، ' : '') +
+          (APP ? '<a href="' + APP + '" download>تحميل برنامج الاسكانر</a> (شغّله مرة واحدة؛ ولو نزل ملف مضغوط فك ضغطه وشغّل install_and_run.bat)، ' : '') +
           'أو استخدم رفع من الجهاز.';
       }
       fetch(SCAN + '/health', { mode: 'cors', signal: ctl ? ctl.signal : undefined })

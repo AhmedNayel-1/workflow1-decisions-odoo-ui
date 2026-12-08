@@ -7,9 +7,25 @@
 ## التركيب (مرة واحدة لكل جهاز)
 
 **الطريق الأسهل:** من صفحة القرارات، زر **سحب من الاسكانر** ← رابط **تحميل برنامج الاسكانر**.
-يُنزّل التطبيق حزمة `scanner_bridge.zip` مبنية من هذا المجلد نفسه. فك الضغط ثم شغّل
-`install_and_run.bat` مرة واحدة: يثبت المتطلبات ويشغّل الخدمة. لا حاجة لأي خطوة أخرى،
-وتحتاج الحزمة اتصالاً بالإنترنت مرة واحدة للتثبيت.
+
+- لو السيرفر عنده الملف المبني `media/downloads/scanner_app.exe` ينزل **ملف واحد** (`scanner_app.exe`):
+  نقر مزدوج ويشتغل، بلا بايثون مثبت وبلا نافذة سوداء وبلا فك ضغط. النقر المزدوج مرة ثانية
+  يسألك إن كنت تريد إيقافه.
+- وإلا ينزل `scanner_bridge.zip` مبني من هذا المجلد: فك الضغط ثم شغّل `install_and_run.bat`
+  مرة واحدة (يحتاج بايثون 3.9+ واتصالاً بالإنترنت مرة واحدة).
+
+### بناء الـ exe (مرة عند تغيير الكود)
+
+البناء على ويندوز حقيقي عبر GitHub Actions: `.github/workflows/build-scanner-exe.yml`
+(PyInstaller على `windows-latest`). نزّل الـ artifact `scanner_app-windows-x64`، وسمّه
+`scanner_app.exe`، وضعه في `admin-communications/media/downloads/` ثم:
+
+```
+git add -f admin-communications/media/downloads/scanner_app.exe
+```
+
+(`media/` مستثنى في `.gitignore`، ولذلك `-f`.) الرابط `/archive/scanner-app/` يقدّم
+الملف تلقائياً بنوع `application/octet-stream`، والحزمة المضغوطة تبقى بديلاً لو غاب الملف.
 
 **يدوياً:** نفس الخطوات بلا الحزمة.
 
@@ -32,7 +48,11 @@ python scanner_bridge.py --list
 python scanner_bridge.py
 ```
 
-أو بالضغط على `run.bat`. اترك النافذة مفتوحة أثناء العمل. للإيقاف: `Ctrl+C`.
+أو بالضغط على `run.bat`، أو بنقر مزدوج على `scanner_app.exe` (النسخة المبنية). اترك الخدمة
+تعمل أثناء العمل. للإيقاف: `Ctrl+C` في نسخة بايثون، أو `scanner_app.exe --stop`، أو نقر
+مزدوج على الـ exe مرة ثانية واختيار «نعم».
+
+في نسخة الـ exe لا يوجد كونسول: السجل في `%LOCALAPPDATA%\ScannerBridge\scanner_bridge.log`.
 
 يظهر في النافذة: `scanner_bridge يعمل على http://127.0.0.1:8767`.
 

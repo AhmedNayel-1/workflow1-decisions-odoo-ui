@@ -189,7 +189,10 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "scanner_bridge/1.0"
 
     def log_message(self, fmt, *args):
-        sys.stderr.write("%s - %s\n" % (time.strftime("%H:%M:%S"), fmt % args))
+        try:
+            sys.stderr.write("%s - %s\n" % (time.strftime("%H:%M:%S"), fmt % args))
+        except Exception:
+            pass  # نسخة exe بلا كونسول: لا stderr، والسجل في ملف
 
     def _cors(self):
         origin = self.headers.get("Origin", "")
@@ -250,6 +253,11 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if not self._token_ok():
             return self._json(401, {"ok": False, "error": "token required"})
+        if path == "/shutdown":
+            # إيقاف الخدمة من نفس الجهاز فقط (الخدمة لا تُفتح على الشبكة).
+            self._json(200, {"ok": True, "stopping": True})
+            threading.Thread(target=self.server.shutdown, daemon=True).start()
+            return
         if path != "/scan":
             return self._json(404, {"ok": False, "error": "not found"})
         try:
@@ -303,8 +311,89 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
 
+# ------------------------------- تشغيل -------------------------------
+# نسخة exe (PyInstaller --onefile --noconsole): لا كونسول ولا stdout، فنكتب السجل
+# في ملف ونكلّم المستخدم بنافذة رسالة.
+FROZEN = bool(getattr(sys, "frozen", False))
+LOG_PATH = None
+
+
+def log_path():
+    global LOG_PATH
+    if LOG_PATH is None:
+        base = os.environ.get("LOCALAPPDATA") or tempfile.gettempdir()
+        folder = os.path.join(base, "ScannerBridge")
+        try:
+            os.makedirs(folder, exist_ok=True)
+        except Exception:
+            folder = tempfile.gettempdir()
+        LOG_PATH = os.path.join(folder, "scanner_bridge.log")
+    return LOG_PATH
+
+
+def open_log():
+    """في نسخة exe بلا كونسول يكون sys.stdout/sys.stderr = None، وأي print يرمي استثناء."""
+    if not FROZEN:
+        return None
+    try:
+        f = open(log_path(), "a", encoding="utf-8", buffering=1)
+    except Exception:
+        return None
+    sys.stdout = f
+    sys.stderr = f
+    return f
+
+
+def say(text, title="برنامج الاسكانر"):
+    """رسالة للمستخدم: نافذة منبثقة في نسخة exe، وسطر في الطرفية في نسخة بايثون."""
+    if FROZEN and sys.platform.startswith("win"):
+        try:
+            import ctypes
+            ctypes.windll.user32.MessageBoxW(None, str(text), str(title), 0x40)  # MB_ICONINFORMATION
+            return
+        except Exception:
+            pass
+    try:
+        print(text)
+    except Exception:
+        pass
+
+
+def ask_yes_no(text, title="برنامج الاسكانر"):
+    if FROZEN and sys.platform.startswith("win"):
+        try:
+            import ctypes
+            # MB_YESNO | MB_ICONQUESTION، والقيمة 6 = IDYES
+            return ctypes.windll.user32.MessageBoxW(None, str(text), str(title), 0x04 | 0x20) == 6
+        except Exception:
+            return False
+    return False
+
+
+def running_instance(host, port, timeout=1.5):
+    """يرجع /health لو كانت هناك نسخة تعمل بالفعل على المنفذ، وإلا None."""
+    import urllib.request
+    try:
+        with urllib.request.urlopen("http://%s:%d/health" % (host, port), timeout=timeout) as r:
+            return json.loads(r.read().decode("utf-8"))
+    except Exception:
+        return None
+
+
+def stop_running_instance(host, port):
+    import urllib.request
+    req = urllib.request.Request("http://%s:%d/shutdown" % (host, port), data=b"{}",
+                                 headers={"Content-Type": "application/json"}, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=3) as r:
+            return r.status == 200
+    except Exception:
+        return False
+
+
 def main():
     global DRIVER, TOKEN
+    open_log()  # قبل أي print: نسخة exe بلا كونسول
     ap = argparse.ArgumentParser(description="خدمة مسح محلية للقرارات")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8767)
@@ -315,7 +404,15 @@ def main():
     ap.add_argument("--token", default=os.environ.get("SCANNER_TOKEN", ""),
                     help="رمز مشترك مطلوب في الترويسة X-Scanner-Token (إلزامي لو الخدمة ليست على 127.0.0.1)")
     ap.add_argument("--list", action="store_true", help="اعرض الاسكانرات ثم اخرج")
+    ap.add_argument("--stop", action="store_true", help="أوقف نسخة تعمل بالفعل على نفس المنفذ")
     a = ap.parse_args()
+
+    if a.stop:
+        if stop_running_instance(a.host, a.port):
+            say("تم إيقاف خدمة المسح.")
+            return 0
+        say("لا توجد خدمة مسح تعمل على المنفذ %d." % a.port)
+        return 1
 
     defaults = ["http://localhost:8000", "http://localhost:8765",
                 "https://admin-communications-merge-preview.onrender.com"]
@@ -324,19 +421,41 @@ def main():
     TOKEN = a.token or ""
     if a.host not in ("127.0.0.1", "localhost", "::1") and not TOKEN:
         sys.exit("مرفوض: الخدمة على %s بلا --token. لو الاسكانر على جهاز آخر لازم رمز مشترك." % a.host)
+
     DRIVER = make_driver(a.driver, a.escl_url)
     if a.list:
-        for d in DRIVER.devices():
-            print("%s\t%s" % (d["id"], d["name"]))
-        return
-    srv = ThreadingHTTPServer((a.host, a.port), Handler)
+        try:
+            rows = ["%s\t%s" % (d["id"], d["name"]) for d in DRIVER.devices()]
+        except Exception as e:
+            rows = ["خطأ: %s" % e]
+        say("الاسكانرات الموجودة:\n\n" + ("\n".join(rows) if rows else "لا يوجد اسكانر موصول."))
+        return 0
+
+    # نسخة تعمل بالفعل (نقر مزدوج مرة ثانية): لا نفتح منفذاً ثانياً، ونسأل عن الإيقاف.
+    if running_instance(a.host, a.port):
+        if ask_yes_no("خدمة المسح تعمل بالفعل على http://%s:%d.\n\nهل تريد إيقافها؟" % (a.host, a.port)):
+            if stop_running_instance(a.host, a.port):
+                say("تم إيقاف خدمة المسح.")
+            else:
+                say("تعذر إيقاف الخدمة. أغلق scanner_app.exe من إدارة المهام.")
+        return 0
+
+    try:
+        srv = ThreadingHTTPServer((a.host, a.port), Handler)
+    except OSError as e:
+        say("تعذر فتح المنفذ %d: %s" % (a.port, e))
+        return 1
+
     print("scanner_bridge يعمل على http://%s:%d  (driver=%s)" % (a.host, a.port, DRIVER.name))
-    print("اترك هذه النافذة مفتوحة أثناء العمل. للإيقاف: Ctrl+C")
+    print("السجل: %s" % log_path())
+    print("اترك الخدمة تعمل أثناء العمل. للإيقاف: Ctrl+C أو scanner_app.exe --stop")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
         pass
+    print("توقفت خدمة المسح.")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

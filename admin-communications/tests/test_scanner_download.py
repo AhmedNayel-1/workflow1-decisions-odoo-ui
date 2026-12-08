@@ -59,7 +59,7 @@ class ScannerDownloadTests(TestCase):
         self.assertEqual(r["Content-Type"], "application/zip")
 
     def test_configured_exe_is_served_when_present(self):
-        """لو وُضع exe مبني على السيرفر يُقدَّم هو بدل الحزمة."""
+        """لو وُضع exe مبني على السيرفر يُقدَّم هو بدل الحزمة، بنوع ثنائي واضح."""
         fd, path = tempfile.mkstemp(suffix=".exe")
         os.write(fd, b"MZ fake scanner exe")
         os.close(fd)
@@ -68,8 +68,22 @@ class ScannerDownloadTests(TestCase):
                 self.login()
                 r = self.client.get(reverse("docmanag:scanner_app"))
                 self.assertEqual(r.status_code, 200)
-                self.assertTrue(r["Content-Type"].startswith("application/"))
+                self.assertEqual(r["Content-Type"], "application/octet-stream")
                 self.assertIn("scanner_app.exe", r["Content-Disposition"])
+                self.assertEqual(int(r["Content-Length"]), len(b"MZ fake scanner exe"))
                 self.assertEqual(self.body(r), b"MZ fake scanner exe")
+        finally:
+            os.unlink(path)
+
+    def test_exe_served_behind_login_only(self):
+        """الملف التنفيذي لا يُسرّب لزائر غير مسجل."""
+        fd, path = tempfile.mkstemp(suffix=".exe")
+        os.write(fd, b"MZ fake scanner exe")
+        os.close(fd)
+        try:
+            with override_settings(SCANNER_APP_PATH=path):
+                r = self.client.get(reverse("docmanag:scanner_app"))
+                self.assertEqual(r.status_code, 302)
+                self.assertIn("/accounts/login/", r["Location"])
         finally:
             os.unlink(path)
