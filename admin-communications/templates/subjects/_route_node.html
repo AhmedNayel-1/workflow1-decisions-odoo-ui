@@ -1,7 +1,7 @@
-{% for n in nodes %}<li class="rt-node">
-  {% if n.unit %}<div class="rt-unit">{% if n.selectable %}<label><input type="checkbox" name="route_unit_ids" value="{{ n.unit.id }}" data-route> <b>{{ n.unit.name }}</b> <small>(الوحدة كلها)</small></label>{% else %}<b>{{ n.unit.name }}</b>{% endif %}</div>{% endif %}
+{% firstof rt_unit_name "route_unit_ids" as rt_u %}{% firstof rt_user_name "route_user_ids" as rt_p %}{% for n in nodes %}<li class="rt-node">
+  {% if n.unit %}<div class="rt-unit">{% if n.selectable %}<label><input type="checkbox" name="{{ rt_u }}" value="{{ n.unit.id }}" data-route> <b>{{ n.unit.name }}</b> <small>(الوحدة كلها)</small></label>{% else %}<b>{{ n.unit.name }}</b>{% endif %}</div>{% endif %}
   {% if n.users or n.children %}<ul class="rt-list">
-    {% for u in n.users %}<li class="rt-user"><label><input type="checkbox" name="route_user_ids" value="{{ u.id }}" data-route> {{ u.get_full_name|default:u.username }}{% if u.job_display_title %} <small>— {{ u.job_display_title }}</small>{% endif %}</label></li>{% endfor %}
-    {% if n.children %}{% include "subjects/_route_node.html" with nodes=n.children %}{% endif %}
+    {% for u in n.users %}<li class="rt-user"><label><input type="checkbox" name="{{ rt_p }}" value="{{ u.id }}" data-route> {{ u.get_full_name|default:u.username }}{% if u.job_display_title %} <small>— {{ u.job_display_title }}</small>{% endif %}</label></li>{% endfor %}
+    {% if n.children %}{% include "subjects/_route_node.html" with nodes=n.children rt_unit_name=rt_u rt_user_name=rt_p %}{% endif %}
   </ul>{% endif %}
 </li>{% endfor %}

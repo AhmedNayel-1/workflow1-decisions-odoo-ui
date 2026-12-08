@@ -12,18 +12,18 @@
   </div>
   {% if saved %}<div class="al-ok">تم تسجيل الإحالة.</div>{% endif %}
   {% for e in errors %}<div class="al-err">{{ e }}</div>{% endfor %}
-  {% if my_referral %}
+  {% for my_referral in my_referrals %}
   <div class="al-card al-mine" style="margin-bottom:14px">
-    <div class="al-h">إحالة موجهة إليك</div>
-    <div style="margin-bottom:8px">من {{ my_referral.referred_by.get_full_name|default:my_referral.referred_by.username }} · {{ my_referral.created_at|date:"Y-m-d" }} · <span class="b b-{% if my_referral.status == 'PENDING' %}amber{% else %}blue{% endif %}">{{ my_referral.get_status_display }}</span>{% if my_referral.due_date %} · الاستحقاق: {{ my_referral.due_date|date:"Y-m-d" }}{% if my_referral.is_overdue %} <span class="b b-red">متأخر</span>{% endif %}{% endif %}</div>
-    <div class="al-asg" style="margin:0 0 10px">المطلوب منك: {{ my_referral.required|linebreaksbr }}</div>
+    <div class="al-h">إحالة موجهة إليك{% if my_referral.is_unit %} — إلى وحدتك ({{ my_referral.target_label }}){% endif %}</div>
+    <div style="margin-bottom:8px">من {{ my_referral.referral.referred_by.get_full_name|default:my_referral.referral.referred_by.username }} · {{ my_referral.referral.created_at|date:"Y-m-d" }} · <span class="b b-{% if my_referral.status == 'PENDING' %}amber{% else %}blue{% endif %}">{{ my_referral.get_status_display }}</span>{% if my_referral.referral.due_date %} · الاستحقاق: {{ my_referral.referral.due_date|date:"Y-m-d" }}{% if my_referral.referral.is_overdue %} <span class="b b-red">متأخر</span>{% endif %}{% endif %}</div>
+    <div class="al-asg" style="margin:0 0 10px">المطلوب منك: {{ my_referral.referral.required|linebreaksbr }}</div>
     {% if my_referral.status == 'PENDING' %}
-    <div class="al-rowform" style="margin-bottom:8px"><form method="post" action="{% url 'adminlog:referral_receive' my_referral.id %}">{% csrf_token %}<button class="al-btn" type="submit">تأكيد الاستلام</button></form><span class="al-sub">أو سجّل الإفادة أو أرجع الإحالة من الأسفل.</span></div>
+    <div class="al-rowform" style="margin-bottom:8px"><form method="post" action="{% url 'adminlog:referral_receive' my_referral.referral_id %}">{% csrf_token %}<input type="hidden" name="recipient" value="{{ my_referral.id }}"><button class="al-btn" type="submit">تأكيد الاستلام</button></form><span class="al-sub">أو سجّل الإفادة أو أرجع الإحالة من الأسفل.</span></div>
     {% endif %}
-    <div class="al-rowform" style="margin-bottom:8px"><form method="post" action="{% url 'adminlog:referral_respond' my_referral.id %}" style="width:100%">{% csrf_token %}<input class="al-in" name="response_notes" placeholder="اكتب الإفادة / الرد" required><button class="al-btn" type="submit">تسجيل الرد</button></form></div>
-    <div class="al-rowform"><form method="post" action="{% url 'adminlog:referral_return' my_referral.id %}" style="width:100%">{% csrf_token %}<input class="al-in" name="reason" placeholder="سبب الإرجاع" required><button class="al-btn sec" type="submit">إرجاع للمحيل</button></form></div>
+    <div class="al-rowform" style="margin-bottom:8px"><form method="post" action="{% url 'adminlog:referral_respond' my_referral.referral_id %}" style="width:100%">{% csrf_token %}<input type="hidden" name="recipient" value="{{ my_referral.id }}"><input class="al-in" name="response_notes" placeholder="اكتب الإفادة / الرد" required><button class="al-btn" type="submit">تسجيل الرد</button></form></div>
+    <div class="al-rowform"><form method="post" action="{% url 'adminlog:referral_return' my_referral.referral_id %}" style="width:100%">{% csrf_token %}<input type="hidden" name="recipient" value="{{ my_referral.id }}"><input class="al-in" name="reason" placeholder="سبب الإرجاع" required><button class="al-btn sec" type="submit">إرجاع للمحيل</button></form></div>
   </div>
-  {% endif %}
+  {% endfor %}
   <div class="al-cols">
     <div class="al-card al-list"><div class="al-h">الإجراءات</div>
       <div class="al-tl">{% for a in actions %}
@@ -33,23 +33,27 @@
           <div>{% for f in a.files.all %}<a class="al-fchip" href="{% url 'adminlog:file' f.id %}" target="_blank" rel="noopener">{{ f.original_filename }}</a>{% endfor %}</div>
           <div style="color:#6b7280;font-size:13px;margin-top:6px">{{ a.created_by.get_full_name|default:a.created_by.username }} · {{ a.action_date|date:"Y-m-d" }}{% if a.edited_by %} · عُدّل بواسطة {{ a.edited_by.get_full_name|default:a.edited_by.username }}{% endif %}</div>
           {% if a.referral_record %}{% with r=a.referral_record %}
-          <div class="al-asg">إحالة إلى: {{ r.target_user.get_full_name|default:r.target_user.username }} · <span class="b b-{% if r.status == 'PENDING' %}amber{% elif r.status == 'RECEIVED' %}blue{% elif r.status == 'RESPONDED' %}green{% else %}gray{% endif %}">{{ r.get_status_display }}</span>{% if r.due_date %} · الاستحقاق: {{ r.due_date|date:"Y-m-d" }}{% if r.is_overdue %} <span class="b b-red">متأخر</span>{% endif %}{% endif %}
+          <div class="al-asg">إحالة إلى: {{ r.target_label }} · <span class="b b-{% if r.status == 'PENDING' %}amber{% elif r.status == 'RECEIVED' %}blue{% elif r.status == 'RESPONDED' %}green{% else %}gray{% endif %}">{{ r.get_status_display }}</span>{% if r.due_date %} · الاستحقاق: {{ r.due_date|date:"Y-m-d" }}{% if r.is_overdue %} <span class="b b-red">متأخر</span>{% endif %}{% endif %}
             <div style="margin-top:6px"><b>المطلوب:</b> {{ r.required|linebreaksbr }}</div>
+            {% if r.recipients.all|length > 1 or r.has_unit_target %}
+            <div style="margin-top:6px">{% for rc in r.recipients.all %}<div>{{ rc.target_label }}{% if rc.is_unit %} <small>(الوحدة كلها)</small>{% endif %}: <span class="b b-{% if rc.status == 'PENDING' %}amber{% elif rc.status == 'RECEIVED' %}blue{% elif rc.status == 'RESPONDED' %}green{% else %}gray{% endif %}">{{ rc.get_status_display }}</span>{% if rc.received_by and rc.is_unit %} · استلمها {{ rc.received_by.get_full_name|default:rc.received_by.username }}{% endif %}{% if rc.response_notes %} · الإفادة: {{ rc.response_notes }}{% endif %}{% if rc.returned_reason %} · أُرجعت: {{ rc.returned_reason }}{% endif %}</div>{% endfor %}</div>
+            {% else %}
             {% if r.response_notes %}<div style="margin-top:6px"><b>الإفادة:</b> {{ r.response_notes|linebreaksbr }}</div>{% endif %}
             {% if r.returned_reason %}<div style="margin-top:6px"><b>سبب الإرجاع:</b> {{ r.returned_reason|linebreaksbr }}</div>{% endif %}
+            {% endif %}
           </div>{% endwith %}{% endif %}
           {% if not a.referral_record and a.assigned_to or not a.referral_record and a.due_date %}<div class="al-asg">الإجراء التالي مسند إلى: {% if a.assigned_to %}{{ a.assigned_to.get_full_name|default:a.assigned_to.username }}{% else %}بدون إسناد{% endif %}{% if a.due_date %} · تاريخ الاستحقاق: {{ a.due_date|date:"Y-m-d" }}{% if a.is_overdue %} <span class="b b-red">متأخر</span>{% endif %}{% endif %}</div>{% endif %}
         </div>{% endfor %}
       </div></div>
     <div class="al-card al-prev"><div class="al-h">إضافة إجراء</div>
       <button class="al-btn" type="button" id="al-addbtn" style="width:100%">+ إضافة إجراء</button>
-      {% if referral_targets %}<button class="al-btn sec" type="button" id="al-refbtn" style="width:100%;margin-top:8px">+ إحالة إلى مستخدم</button>{% else %}<div class="al-sub" style="margin-top:8px">لا يوجد أشخاص متاحون لك للإحالة من هنا؛ تظهر فقط الجهات والأشخاص المسموح لك بالإحالة إليهم.</div>{% endif %}
-      <div style="background:#f1e9ef;border-radius:6px;padding:10px;margin-top:10px;font-size:14px">كل إجراء تضيفه يغيّر حالة الموضوع. الحالة الحالية هي حالة آخر إجراء. الإحالة إجراء أيضاً: تحوّل الموضوع إلى الموظف المختص وتظهر في «الوارد» لديه حتى يستلم ويرد.</div>
+      {% if referral_tree %}<button class="al-btn sec" type="button" id="al-refbtn" style="width:100%;margin-top:8px">+ إحالة إلى مستخدم</button>{% else %}<div class="al-sub" style="margin-top:8px">لا يوجد أشخاص متاحون لك للإحالة من هنا؛ تظهر فقط الجهات والأشخاص المسموح لك بالإحالة إليهم.</div>{% endif %}
+      <div style="background:#f1e9ef;border-radius:6px;padding:10px;margin-top:10px;font-size:14px">كل إجراء تضيفه يغيّر حالة الموضوع. الحالة الحالية هي حالة آخر إجراء. الإحالة إجراء أيضاً: تحوّل الموضوع إلى الموظف أو الوحدة المختصة وتظهر في «الوارد» لديهم حتى يستلموا ويردوا.</div>
       <form method="post" enctype="multipart/form-data" action="{% url 'adminlog:action_add' s.id %}" id="al-addform" hidden style="margin-top:12px;border:2px dashed #c9b5c3;border-radius:8px;padding:12px">{% csrf_token %}
         {% include "adminlog/_action_fields.html" with a=None au_id="al-files-add" %}
         <div style="display:flex;gap:10px;margin-top:12px"><button class="al-btn" type="submit">حفظ الإجراء</button><button class="al-btn sec" type="button" id="al-cancel">إلغاء</button></div>
       </form>
-      {% if referral_targets %}<form method="post" action="{% url 'adminlog:referral_add' s.id %}" id="al-refform" hidden style="margin-top:12px;border:2px dashed #c9b5c3;border-radius:8px;padding:12px">{% csrf_token %}
+      {% if referral_tree %}<form method="post" action="{% url 'adminlog:referral_add' s.id %}" id="al-refform" hidden style="margin-top:12px;border:2px dashed #c9b5c3;border-radius:8px;padding:12px">{% csrf_token %}
         {% include "adminlog/_referral_fields.html" %}
         <div style="display:flex;gap:10px;margin-top:12px"><button class="al-btn" type="submit">تسجيل الإحالة</button><button class="al-btn sec" type="button" id="al-refcancel">إلغاء</button></div>
       </form>{% endif %}</div>

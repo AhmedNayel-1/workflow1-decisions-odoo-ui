@@ -15,7 +15,7 @@ from django.utils import timezone
 
 from . import referrals
 from .forms_util import active_users, read_action_form, save_files
-from .models import ActionType, LogAction, LogFile, LogReferral, LogSubject, State, SubjectClass
+from .models import ActionType, LogAction, LogFile, LogReferral, LogReferralRecipient, LogSubject, State, SubjectClass
 from .visibility import visible_subjects
 from documents.services import DocumentService
 from notifications.models import Notification
@@ -28,11 +28,14 @@ def _lookups(include_referral=False, *, user=None, subject=None):
     if rtype is not None and not include_referral:
         # الإحالة لا تُسجّل كإجراء عادي: لها نموذجها الذي يحدد المستلم والمطلوب منه
         types = types.exclude(pk=rtype.pk)
-    # المحال إليهم: نفس نطاق الإحالة في الاتصالات الإدارية، لا كل حسابات النظام
+    # المحال إليهم: نفس شجرة التوجيه ونفس نطاق الاتصالات الإدارية، لا كل حسابات النظام
     targets = referrals.referral_targets(user, subject) if user is not None else []
+    tree = referrals.referral_tree(user, subject) if user is not None else []
+    units = referrals.referral_units(user, subject) if user is not None else []
     return {"classes": SubjectClass.objects.filter(is_active=True), "types": types,
             "states": State.objects.filter(is_active=True), "users": active_users(), "referral_type": rtype,
-            "referral_targets": targets}
+            "referral_targets": targets, "referral_tree": tree, "referral_units": units,
+            "has_referral_scope": bool(tree)}
 
 
 def _subject(request, pk):
@@ -71,13 +74,15 @@ def new(request):
     errors = []
     first_state = State.objects.filter(is_active=True).first()
     pf = {"title": "", "cls": "", "start": date.today().isoformat(), "note": "",
-          "refer_target": "", "refer_required": "", "refer_state": "", "refer_due": "", "refer_note": ""}
-    # المحال إليهم المتاحون: نفس نطاق الإحالة في الاتصالات الإدارية والمتابعة الإدارية
+          "refer_users": [], "refer_units": [], "refer_required": "", "refer_state": "", "refer_due": "", "refer_note": ""}
+    # المحال إليهم المتاحون: نفس شجرة التوجيه ونفس نطاق الاتصالات الإدارية والمتابعة الإدارية
     targets = referrals.referral_targets(request.user)
+    units = referrals.referral_units(request.user)
     if request.method == "POST":
         pf.update(title=request.POST.get("title", "").strip(), cls=request.POST.get("classification", ""),
                   start=request.POST.get("start_date", ""), note=request.POST.get("note", "").strip(),
-                  refer_target=(request.POST.get("refer_target") or "").strip(),
+                  refer_users=[x for x in request.POST.getlist("refer_user_ids") if x.isdigit()],
+                  refer_units=[x for x in request.POST.getlist("refer_unit_ids") if x.isdigit()],
                   refer_required=(request.POST.get("refer_required") or "").strip(),
                   refer_state=(request.POST.get("refer_state") or "").strip(),
                   refer_due=(request.POST.get("refer_due") or "").strip(),
@@ -110,7 +115,7 @@ def new(request):
         ref_values = None
         if not errors:
             try:
-                ref_values = referrals.parse_create_referral(request.POST, targets=targets, action_date=d)
+                ref_values = referrals.parse_create_referral(request.POST, targets=targets, units=units, action_date=d)
             except ValidationError as exc:
                 errors.extend(exc.messages)
         if not errors:
@@ -142,13 +147,19 @@ def detail(request, pk):
     s = _subject(request, pk)
     actions = list(s.actions.select_related("action_type", "state", "created_by", "edited_by", "assigned_to").prefetch_related("files"))
     latest = s.latest_action()
-    refs = {r.action_id: r for r in LogReferral.objects.filter(action__in=actions).select_related("target_user", "referred_by", "received_by")}
+    refs = {r.action_id: r for r in LogReferral.objects.filter(action__in=actions).select_related(
+        "target_user", "referred_by", "received_by").prefetch_related("recipients__target_user", "recipients__target_unit")}
     for a in actions:
         a.referral_record = refs.get(a.id)
-    mine = [r for r in refs.values() if r.target_user_id == request.user.id and r.is_open]
+    # خطواتي المفتوحة على الموضوع: باسمي أو باسم وحدتي (نفس قاعدة الوارد)
+    mine = []
+    for r in refs.values():
+        for rec in r.recipients.all():
+            if rec.is_open and referrals.can_act_for(rec, request.user):
+                mine.append(rec)
     return render(request, "adminlog/detail.html", {"s": s, "actions": actions, "latest": latest, "today": date.today().isoformat(),
                                                     "errors": request.GET.getlist("e"), "saved": request.GET.get("saved", ""),
-                                                    "my_referral": mine[-1] if mine else None, **_lookups(user=request.user, subject=s)})
+                                                    "my_referrals": mine, **_lookups(user=request.user, subject=s)})
 
 
 def _notify_assignment(s, action, previous_assignee_id):
@@ -185,7 +196,7 @@ def _apply(request, s, action):
         if rtype is not None and vals["action_type"].pk != rtype.pk:
             return ["لا يمكن تغيير تصنيف إجراء الإحالة؛ أضف إجراءً جديداً بدلاً من تعديله."]
         # العهدة تبقى للمحال إليه حتى يرد أو يُرجع الإحالة
-        vals["assigned_to"] = existing_ref.target_user
+        vals["assigned_to"] = existing_ref.target_user or referrals.next_holder(existing_ref, None)
     previous_assignee_id = action.assigned_to_id if action is not None else None
     if action is None:
         action = LogAction(subject=s, created_by=request.user)
@@ -222,14 +233,22 @@ def action_edit(request, pk):
     return render(request, "adminlog/edit_action.html", {"s": s, "a": a, "errors": errors, **_lookups(include_referral=True, user=request.user, subject=s)})
 
 
+def _my_recipients(user):
+    """خطوات الإحالة الموجهة للمستخدم: باسمه، أو إلى وحدته الحالية كوحدة (نفس قاعدة الاتصالات الإدارية)."""
+    q = Q(target_user=user)
+    unit = getattr(user, "current_unit", None)
+    if unit is not None:
+        q |= Q(target_unit=unit, target_user__isnull=True)
+    return LogReferralRecipient.objects.filter(q)
+
+
 def _inbox_count(user):
     """عدد الإحالات المفتوحة في وارد المستخدم (شارة على زر «الوارد»)."""
     if not getattr(user, "is_authenticated", False):
         return 0
-    return LogReferral.objects.filter(
-        target_user=user,
-        status__in=[LogReferral.Status.PENDING, LogReferral.Status.RECEIVED],
-        subject__in=visible_subjects(user),
+    return _my_recipients(user).filter(
+        status__in=[LogReferralRecipient.Status.PENDING, LogReferralRecipient.Status.RECEIVED],
+        referral__subject__in=visible_subjects(user),
     ).count()
 
 
@@ -237,19 +256,22 @@ def _inbox_count(user):
 def referral_inbox(request):
     """وارد الإحالات وصادرها في السجل الإداري."""
     open_first = Case(
-        When(status=LogReferral.Status.PENDING, then=0),
-        When(status=LogReferral.Status.RECEIVED, then=1),
+        When(status=LogReferralRecipient.Status.PENDING, then=0),
+        When(status=LogReferralRecipient.Status.RECEIVED, then=1),
         default=2, output_field=IntegerField(),
     )
     incoming = list(
-        LogReferral.objects.filter(target_user=request.user, subject__in=visible_subjects(request.user))
-        .select_related("subject", "subject__classification", "subject__current_state", "referred_by", "target_user", "action")
+        _my_recipients(request.user)
+        .filter(referral__subject__in=visible_subjects(request.user))
+        .select_related("referral", "referral__subject", "referral__subject__classification", "referral__subject__current_state",
+                        "referral__referred_by", "referral__action", "target_user", "target_unit")
         .annotate(open_order=open_first)
-        .order_by("open_order", "action__due_date", "-created_at")
+        .order_by("open_order", "referral__action__due_date", "-created_at")
     )
     outgoing = list(
         LogReferral.objects.filter(referred_by=request.user)
         .select_related("subject", "subject__classification", "subject__current_state", "target_user", "received_by", "action")
+        .prefetch_related("recipients__target_user", "recipients__target_unit")
         .order_by("-created_at")
     )
     return render(request, "adminlog/inbox.html", {
@@ -260,12 +282,13 @@ def referral_inbox(request):
 
 @login_required
 def referral_add(request, pk):
-    """تسجيل إحالة على موضوع: إجراء من نوع «إحالة» + وارد للمحال إليه."""
+    """تسجيل إحالة على موضوع: إجراء من نوع «إحالة» + وارد لكل مستلم (شخص أو وحدة)."""
     s = _subject(request, pk)
     if request.method != "POST":
         return redirect("adminlog:detail", pk)
     try:
-        values = referrals.parse_referral_form(request.POST, targets=referrals.referral_targets(request.user, s))
+        values = referrals.parse_referral_form(request.POST, targets=referrals.referral_targets(request.user, s),
+                                               units=referrals.referral_units(request.user, s))
         referrals.create_referral(subject=s, referred_by=request.user, **values)
     except ValidationError as exc:
         return redirect("%s?%s" % (reverse("adminlog:detail", args=[pk]),
@@ -275,7 +298,29 @@ def referral_add(request, pk):
 
 def _referral_or_404(pk):
     return get_object_or_404(
-        LogReferral.objects.select_related("subject", "subject__current_state", "referred_by", "target_user", "action"), pk=pk)
+        LogReferral.objects.select_related("subject", "subject__current_state", "referred_by", "target_user", "action")
+        .prefetch_related("recipients__target_user", "recipients__target_unit"), pk=pk)
+
+
+def _resolve_recipient(referral, user, post):
+    """تحديد خطوة المستخدم على الإحالة من الطلب، مع التحقق من أنها له فعلاً."""
+    raw = (post.get("recipient") or "").strip()
+    recs = list(referral.recipients.all())
+    if raw.isdigit():
+        rec = next((r for r in recs if r.pk == int(raw)), None)
+        if rec is None:
+            raise ValidationError("المستلم المحدد غير مرتبط بهذه الإحالة.")
+        if not referrals.can_act_for(rec, user):
+            raise PermissionDenied("هذه الإحالة ليست موجهة إليك.")
+        return rec
+    rec = referrals.recipient_for(referral, user)
+    if rec is not None:
+        return rec
+    # لا خطوة مفتوحة: نمرّر خطوة المستخدم المغلقة ليصل إليه سبب واضح بدل رفض مبهم
+    closed = next((r for r in recs if referrals.can_act_for(r, user)), None)
+    if closed is None:
+        raise PermissionDenied("هذه الإحالة ليست موجهة إليك.")
+    return closed
 
 
 def _referral_action(request, pk, handler):
@@ -284,7 +329,8 @@ def _referral_action(request, pk, handler):
     if request.method != "POST":
         return redirect("adminlog:detail", referral.subject_id)
     try:
-        handler(referral, request.user, request.POST)
+        recipient = _resolve_recipient(referral, request.user, request.POST)
+        handler(recipient, request.user, request.POST)
     except ValidationError as exc:
         return redirect("%s?%s" % (reverse("adminlog:inbox"), urllib.parse.urlencode([("e", m) for m in exc.messages])))
     nxt = request.POST.get("next") or ""
@@ -295,17 +341,17 @@ def _referral_action(request, pk, handler):
 
 @login_required
 def referral_receive(request, pk):
-    return _referral_action(request, pk, lambda referral, user, post: referrals.acknowledge(referral, user))
+    return _referral_action(request, pk, lambda recipient, user, post: referrals.acknowledge(recipient, user))
 
 
 @login_required
 def referral_respond(request, pk):
-    return _referral_action(request, pk, lambda referral, user, post: referrals.respond(referral, user, post.get("response_notes", "")))
+    return _referral_action(request, pk, lambda recipient, user, post: referrals.respond(recipient, user, post.get("response_notes", "")))
 
 
 @login_required
 def referral_return(request, pk):
-    return _referral_action(request, pk, lambda referral, user, post: referrals.return_to_sender(referral, user, post.get("reason", "")))
+    return _referral_action(request, pk, lambda recipient, user, post: referrals.return_to_sender(recipient, user, post.get("reason", "")))
 
 
 @login_required

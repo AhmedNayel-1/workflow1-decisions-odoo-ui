@@ -1,0 +1,10 @@
+{% if referral_tree %}
+<input type="search" class="al-rtq" id="{{ rt_id }}" placeholder="ابحث عن شخص أو وحدة للإحالة..." aria-label="بحث في الإحالة">
+<ul class="rt-list rt-root">{% include "subjects/_route_node.html" with nodes=referral_tree rt_unit_name=unit_name rt_user_name=user_name %}</ul>
+<script>(function(){var q=document.getElementById('{{ rt_id }}');if(!q)return;
+function show(li,force){var t=q.value.trim().toLowerCase(),u=li.querySelector(':scope > .rt-unit'),own=u?u.textContent.toLowerCase():'',ownHit=!!t&&own.indexOf(t)>-1,usrHit=li.classList.contains('rt-user')&&!!t&&li.textContent.toLowerCase().indexOf(t)>-1,self=!t||force||ownHit||usrHit,any=false;
+li.querySelectorAll(':scope > ul > li').forEach(function(c){if(show(c,force||ownHit))any=true});var vis=self||any;li.hidden=!vis;return vis}
+q.addEventListener('input',function(){document.querySelectorAll('.rt-root > li').forEach(function(li){show(li,false)})})})();</script>
+{% else %}
+<div class="al-sub">{{ empty_text|default:"لا يوجد أشخاص متاحون لك للإحالة من هنا؛ تظهر فقط الجهات والأشخاص المسموح لك بالإحالة إليهم." }}</div>
+{% endif %}

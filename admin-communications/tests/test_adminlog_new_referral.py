@@ -36,7 +36,7 @@ class NewSubjectReferralTests(TestCase):
     def payload(self, **over):
         data = {"title": "طلب إحالة مع التسجيل", "classification": self.cls_id,
                 "start_date": self.today, "note": "تسجيل الموضوع",
-                "refer_target": str(self.u["colleague"].id), "refer_required": "مراجعة المستندات وإبداء الرأي",
+                "refer_user_ids": [str(self.u["colleague"].id)], "refer_required": "مراجعة المستندات وإبداء الرأي",
                 "refer_state": str(self.state_id), "refer_due": self.due, "refer_note": "توجيه للمختص"}
         data.update(over)
         return data
@@ -123,15 +123,16 @@ class NewSubjectReferralTests(TestCase):
     def test_08_picker_lists_only_scope_targets(self):
         html = self.cl("admin").get(reverse("adminlog:new")).content.decode()
         self.assertIn("الإحالة (اختياري)", html)
-        picker = html.split('id="al-refer-target"', 1)[1].split("</select>", 1)[0]
-        self.assertIn(">colleague</option>", picker)
+        self.assertIn('id="al-refer-q"', html)  # مربع البحث في الشجرة
+        picker = html.split('id="al-refer-q"', 1)[1].split("المطلوب من المحال إليه", 1)[0]
+        self.assertIn('name="refer_user_ids" value="%d"' % self.u["colleague"].id, picker)
         self.assertIn('name="refer_required"', html)
         self.assertNotIn("لا يوجد أشخاص متاحون لك للإحالة", html)
 
     def test_09_picker_is_empty_when_the_user_has_no_scope(self):
         html = self.cl("employee").get(reverse("adminlog:new")).content.decode()
         self.assertIn("لا يوجد أشخاص متاحون لك للإحالة", html)
-        self.assertNotIn('name="refer_target"', html)
+        self.assertNotIn('name="refer_user_ids" value=', html)
 
     def test_10_role_scoped_picker_excludes_other_sectors(self):
         from accounts.models import Role, UserRoleAssignment
@@ -148,6 +149,6 @@ class NewSubjectReferralTests(TestCase):
         self.assertNotIn(self.u["sector_head"], targets)  # صاحب الشاشة ليس محالاً إليه
 
         html = self.cl("sector_head").get(reverse("adminlog:new")).content.decode()
-        picker = html.split('id="al-refer-target"', 1)[1].split("</select>", 1)[0]
-        self.assertIn(">general_manager</option>", picker)
-        self.assertNotIn(">other_sector</option>", picker)
+        picker = html.split('id="al-refer-q"', 1)[1].split("المطلوب من المحال إليه", 1)[0]
+        self.assertIn('name="refer_user_ids" value="%d"' % self.u["general_manager"].id, picker)
+        self.assertNotIn('value="%d"' % self.u["other_sector"].id, picker)

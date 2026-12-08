@@ -130,11 +130,13 @@ class LogFile(models.Model):
 
 
 class LogReferral(models.Model):
-    """إحالة موضوع إلى مستخدم مع تحديد المطلوب منه.
+    """إحالة موضوع إلى جهة أو أكثر مع تحديد المطلوب منهم.
 
-    تُنشأ مع إجراء من نوع «إحالة» يحمل نفس المستلم وتاريخ الاستحقاق، فيصبح المستلم هو
-    المسؤول الحالي بنفس منطق بقية الإجراءات، وتظهر الإحالة في «الوارد» لديه حتى يؤكد
-    الاستلام أو يرد أو يُرجعها إلى المحيل.
+    تُنشأ مع إجراء من نوع «إحالة» يحمل تاريخ الاستحقاق، ويُسجَّل مستلموها في
+    LogReferralRecipient (شخص أو وحدة أو أكثر، بنفس نموذج الإحالات في الاتصالات الإدارية)،
+    فتظهر الإحالة في «الوارد» لدى كل منهم حتى يؤكد الاستلام أو يرد أو يُرجعها إلى المحيل.
+    الحقول المحفوظة هنا (الحالة والمستلم الفعلي والرد والإرجاع) خلاصة محسوبة من المستلمين
+    عبر refresh_status، فلا تتعارض معهم.
     """
 
     class Status(models.TextChoices):
@@ -146,7 +148,8 @@ class LogReferral(models.Model):
     subject = models.ForeignKey(LogSubject, on_delete=models.CASCADE, related_name="referrals", verbose_name="الموضوع")
     action = models.OneToOneField(LogAction, on_delete=models.CASCADE, related_name="referral", verbose_name="إجراء الإحالة")
     referred_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", verbose_name="المُحيل")
-    target_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", verbose_name="المحال إليه")
+    target_user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT,
+                                    related_name="+", verbose_name="المحال إليه")
     required = models.TextField("المطلوب من المحال إليه")
     status = models.CharField("حالة الإحالة", max_length=20, choices=Status.choices, default=Status.PENDING)
     received_at = models.DateTimeField("تاريخ الاستلام", null=True, blank=True)
@@ -168,7 +171,54 @@ class LogReferral(models.Model):
         ]
 
     def __str__(self):
-        return "%s ← %s" % (self.target_user, self.subject.title)
+        return "%s ← %s" % (self.target_label, self.subject.title)
+
+    @property
+    def target_label(self):
+        """المحال إليهم في سطر واحد: أسماء الأشخاص ووحداتهم كما اختارها المحيل."""
+        labels = [r.target_label for r in self.recipients.all()]
+        if labels:
+            return "، ".join(labels)
+        if self.target_user_id:
+            return self.target_user.get_full_name() or self.target_user.username
+        return "—"
+
+    @property
+    def has_unit_target(self):
+        return any(r.is_unit for r in self.recipients.all())
+
+    def refresh_status(self, save=True):
+        """حساب حالة الإحالة من مستلميها: مفتوحة ما دام أحدهم لم ينتهِ، ثم رد أو إرجاع."""
+        recs = list(self.recipients.all())
+        if not recs:
+            return self.status
+        open_recs = [r for r in recs if r.is_open]
+        if open_recs:
+            # ما دام أحد المستلمين لم ينتهِ: «تم الاستلام» إن استلمها أحدهم فعلاً، وإلا «بانتظار الاستلام»
+            new_status = self.Status.RECEIVED if any(r.received_at is not None for r in recs) else self.Status.PENDING
+        elif all(r.status == self.Status.RETURNED for r in recs):
+            new_status = self.Status.RETURNED
+        else:
+            new_status = self.Status.RESPONDED
+        latest = None
+        for r in recs:
+            stamp = r.responded_at or r.received_at
+            if stamp is None:
+                continue
+            if latest is None or stamp >= (latest.responded_at or latest.received_at):
+                latest = r
+        self.status = new_status
+        if latest is not None:
+            self.received_at = latest.received_at
+            self.received_by = latest.received_by
+            self.responded_at = latest.responded_at
+            self.response_notes = latest.response_notes
+            self.returned_at = latest.returned_at
+            self.returned_reason = latest.returned_reason
+        if save:
+            self.save(update_fields=["status", "received_at", "received_by", "responded_at", "response_notes",
+                                     "returned_at", "returned_reason"])
+        return self.status
 
     @property
     def due_date(self):
@@ -187,3 +237,65 @@ class LogReferral(models.Model):
         if not self.is_open or not self.due_date:
             return False
         return self.due_date < timezone.localdate()
+
+
+class LogReferralRecipient(models.Model):
+    """مستلم إحالة في السجل الإداري: شخص بعينه أو وحدة كاملة (أو أكثر من مستلم في نفس الإحالة).
+
+    نفس نموذج ReferralRecipient في الاتصالات الإدارية: المستلم الشخصي هو صاحب الخطوة، ومستلم
+    الوحدة يستلم ويرد نيابة عنها أي موظف حالي في تلك الوحدة (نفس قاعدة _my_active_recipient).
+    """
+
+    class Status(models.TextChoices):
+        PENDING = "PENDING", "بانتظار الاستلام"
+        RECEIVED = "RECEIVED", "تم الاستلام"
+        RESPONDED = "RESPONDED", "تم الرد"
+        RETURNED = "RETURNED", "مُرجعة إلى المحيل"
+
+    referral = models.ForeignKey(LogReferral, on_delete=models.CASCADE, related_name="recipients", verbose_name="الإحالة")
+    sequence_order = models.PositiveSmallIntegerField("الترتيب", default=1)
+    target_user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT,
+                                    related_name="+", verbose_name="المحال إليه")
+    target_unit = models.ForeignKey("organization.OrgUnit", null=True, blank=True, on_delete=models.PROTECT,
+                                    related_name="+", verbose_name="الوحدة المحال إليها")
+    status = models.CharField("حالة الاستلام والرد", max_length=20, choices=Status.choices, default=Status.PENDING)
+    received_at = models.DateTimeField("تاريخ الاستلام", null=True, blank=True)
+    received_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                    related_name="+", verbose_name="المستلم الفعلي")
+    responded_at = models.DateTimeField("تاريخ الرد", null=True, blank=True)
+    response_notes = models.TextField("الرد / الإفادة", blank=True)
+    returned_at = models.DateTimeField("تاريخ الإرجاع", null=True, blank=True)
+    returned_reason = models.TextField("سبب الإرجاع", blank=True)
+    created_at = models.DateTimeField("تاريخ الإضافة", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "مستلم إحالة سجل إداري"
+        verbose_name_plural = "مستلمو إحالات السجل الإداري"
+        ordering = ["sequence_order", "id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=(models.Q(target_user__isnull=False) | models.Q(target_unit__isnull=False)),
+                name="adminlog_referral_recipient_has_target",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["target_user", "status"]),
+            models.Index(fields=["target_unit", "status"]),
+        ]
+
+    def __str__(self):
+        return self.target_label
+
+    @property
+    def target_label(self):
+        if self.target_user_id:
+            return self.target_user.get_full_name() or self.target_user.username
+        return self.target_unit.name if self.target_unit_id else "—"
+
+    @property
+    def is_unit(self):
+        return self.target_user_id is None and self.target_unit_id is not None
+
+    @property
+    def is_open(self):
+        return self.status in (self.Status.PENDING, self.Status.RECEIVED)

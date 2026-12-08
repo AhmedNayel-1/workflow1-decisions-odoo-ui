@@ -20,20 +20,21 @@
   </div>
   <div class="al-card" style="margin-top:14px">
     <div class="al-h">الإحالة (اختياري)</div>
-    {% if referral_targets %}
-    <div class="al-sub" style="margin-bottom:8px">اختر المحال إليه لتُسجَّل الإحالة مع الموضوع في خطوة واحدة، فتظهر في «الوارد» لديه مباشرة. تظهر هنا فقط الجهات والأشخاص المسموح لك بالإحالة إليهم.</div>
-    <label class="l">المحال إليه</label><select name="refer_target" id="al-refer-target"><option value="">بدون إحالة</option>{% for u in referral_targets %}<option value="{{ u.id }}"{% if pf.refer_target == u.id|stringformat:"s" %} selected{% endif %}>{{ u.get_full_name|default:u.username }}</option>{% endfor %}</select>
-    <div id="al-refer-box" hidden>
-      <label class="l" style="margin-top:10px">المطلوب من المحال إليه *</label><textarea name="refer_required" id="al-refer-required" placeholder="ما المطلوب عمله بالضبط...">{{ pf.refer_required }}</textarea>
-      <div style="display:flex;gap:14px;margin-top:12px"><div style="flex:1"><label class="l">الحالة بعد الإحالة *</label><select name="refer_state">{% for c in states %}<option value="{{ c.id }}"{% if pf.refer_state == c.id|stringformat:"s" %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
-      <div style="flex:1"><label class="l">تاريخ الاستحقاق</label><input type="date" name="refer_due" value="{{ pf.refer_due }}"></div></div>
-      <label class="l" style="margin-top:10px">توجيه / ملاحظات</label><textarea name="refer_note" placeholder="توجيه للمحال إليه...">{{ pf.refer_note }}</textarea>
-    </div>
+    {% if referral_tree %}
+    <div class="al-sub" style="margin-bottom:8px">اختر شخصاً أو وحدة كاملة (أو أكثر من واحد) لتُسجَّل الإحالة مع الموضوع في خطوة واحدة، فتظهر في «الوارد» لديهم مباشرة. تظهر فقط الجهات والأشخاص التابعون لك.</div>
+    {% include "adminlog/_routing_tree.html" with unit_name="refer_unit_ids" user_name="refer_user_ids" rt_id="al-refer-q" %}
+    <label class="l" style="margin-top:10px">المطلوب من المحال إليه</label><textarea name="refer_required" id="al-refer-required" placeholder="ما المطلوب عمله بالضبط...">{{ pf.refer_required }}</textarea>
+    <div style="display:flex;gap:14px;margin-top:12px"><div style="flex:1"><label class="l">الحالة بعد الإحالة</label><select name="refer_state">{% for c in states %}<option value="{{ c.id }}"{% if pf.refer_state == c.id|stringformat:"s" %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+    <div style="flex:1"><label class="l">تاريخ الاستحقاق</label><input type="date" name="refer_due" value="{{ pf.refer_due }}"></div></div>
+    <label class="l" style="margin-top:10px">توجيه / ملاحظات</label><textarea name="refer_note" placeholder="توجيه للمحال إليه...">{{ pf.refer_note }}</textarea>
     {% else %}
     <div class="al-sub">لا يوجد أشخاص متاحون لك للإحالة من هذه الشاشة. يُحفظ الموضوع باسمك، ويمكنك إحالته من صفحته بعد الحفظ.</div>
     {% endif %}
   </div>
   <div style="display:flex;gap:10px;margin-top:14px"><button class="al-btn" type="submit">حفظ</button><a class="al-btn sec" href="{% url 'adminlog:browse' %}">إلغاء</a></div>
 </form>
-<script>(function(){var t=document.getElementById('al-refer-target');if(!t)return;var b=document.getElementById('al-refer-box'),r=document.getElementById('al-refer-required');function upd(){var on=!!t.value;b.hidden=!on;r.required=on}t.addEventListener('change',upd);upd()})();</script>
+{{ pf.refer_users|json_script:"al-pf-users" }}{{ pf.refer_units|json_script:"al-pf-units" }}
+<script>(function(){var fu=JSON.parse(document.getElementById('al-pf-users').textContent||'[]'),un=JSON.parse(document.getElementById('al-pf-units').textContent||'[]');
+fu.forEach(function(v){var i=document.querySelector('input[name="refer_user_ids"][value="'+v+'"]');if(i)i.checked=true});
+un.forEach(function(v){var i=document.querySelector('input[name="refer_unit_ids"][value="'+v+'"]');if(i)i.checked=true})})();</script>
 {% endblock content %}

@@ -1,4 +1,5 @@
-<label class="l">المحال إليه *</label><select name="target_user" required><option value="">اختر المستخدم</option>{% for u in referral_targets %}<option value="{{ u.id }}">{{ u.get_full_name|default:u.username }}</option>{% endfor %}</select>
+<label class="l">المحال إليه / الوحدة المحال إليها *</label>
+{% include "adminlog/_routing_tree.html" with unit_name="target_unit_ids" user_name="target_user_ids" rt_id="al-ref-q" empty_text="لا يوجد أشخاص متاحون لك للإحالة من هنا؛ تظهر فقط الجهات والأشخاص المسموح لك بالإحالة إليهم." %}
 <label class="l" style="margin-top:10px">المطلوب من المحال إليه *</label><textarea name="required" required placeholder="ما المطلوب عمله بالضبط..."></textarea>
 <label class="l" style="margin-top:10px">الحالة بعد الإحالة *</label><select name="state" required>{% for c in states %}<option value="{{ c.id }}"{% if c.name == "تحت الإجراء" %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
 <label class="l" style="margin-top:10px">تاريخ الإجراء *</label><input type="date" name="action_date" required value="{{ today }}">

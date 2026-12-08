@@ -43,7 +43,7 @@ class LogReferralTests(TestCase):
 
     def refer(self, s, who="employee", to="colleague", required="مراجعة المستندات وإبداء الرأي",
               state="تحت الإجراء", due=None, note="توجيه للمختص", action_date=None, follow=False):
-        data = {"target_user": self.u[to].id, "required": required,
+        data = {"target_user_ids": [self.u[to].id], "required": required,
                 "state": State.objects.get(name=state).id, "action_date": action_date or self.today, "note": note}
         if due:
             data["due_date"] = due
@@ -219,11 +219,11 @@ class LogReferralTests(TestCase):
         s = self.mk()
         html = self.cl("employee").get(reverse("adminlog:detail", args=[s.id])).content.decode()
         self.assertIn("+ إحالة إلى مستخدم", html)
-        picker = html.split('name="target_user"', 1)[1].split("</select>", 1)[0]
-        self.assertIn(">colleague</option>", picker)
-        self.assertIn(">secretary</option>", picker)
-        self.assertNotIn(">general_manager</option>", picker)
-        self.assertNotIn(">other_sector</option>", picker)
+        picker = html.split('id="al-ref-q"', 1)[1].split("المطلوب من المحال إليه", 1)[0]
+        self.assertIn('name="target_user_ids" value="%d"' % self.u["colleague"].id, picker)
+        self.assertIn('name="target_user_ids" value="%d"' % self.u["secretary"].id, picker)
+        self.assertNotIn('value="%d"' % self.u["general_manager"].id, picker)
+        self.assertNotIn('value="%d"' % self.u["other_sector"].id, picker)
 
     def test_14_out_of_scope_recipient_is_rejected(self):
         s = self.mk()
@@ -238,6 +238,6 @@ class LogReferralTests(TestCase):
         self.refer(s, to="colleague")  # colleague يصبح طرفاً ويرى الموضوع
         html = self.cl("colleague").get(reverse("adminlog:detail", args=[s.id])).content.decode()
         self.assertIn("لا يوجد أشخاص متاحون لك للإحالة", html)
-        self.assertNotIn('name="target_user"', html)
+        self.assertNotIn('name="target_user_ids"', html)
         r = self.refer(s, who="colleague", to="employee", follow=True)
         self.assertIn("غير متاح لك للإحالة", r.content.decode())
