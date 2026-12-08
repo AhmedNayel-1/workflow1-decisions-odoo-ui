@@ -29,6 +29,15 @@ from urllib.parse import urlparse
 ALLOWED_ORIGINS = []
 TOKEN = ""
 
+# ما ينقص على جهاز ويندوز 7 نظيف، ومن أين يُنزَّل. تُعرض للمستخدم عند فشل
+# تشغيل الخدمة أو فشل قراءة الاسكانر، بدل أن يفشل البرنامج بصمت.
+RUNTIME_HELP = (
+    "لو استمر الخطأ، ثبّت حزمة Microsoft Visual C++ 2015-2019 (تضم Universal CRT):\n"
+    "https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist\n"
+    "وعلى Windows 7 تأكد من تثبيت Service Pack 1 (KB976932):\n"
+    "https://www.catalog.update.microsoft.com/Search.aspx?q=KB976932"
+)
+
 
 # ------------------------------- drivers -------------------------------
 class DriverError(Exception):
@@ -293,6 +302,7 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 payload["error"] = str(e)
                 payload["note"] = "الخدمة تعمل، لكن قراءة قائمة الاسكانرات فشلت."
+                payload["help"] = RUNTIME_HELP
             return self._json(200, payload)
         return self._json(404, {"ok": False, "error": "not found"})
 
@@ -458,6 +468,17 @@ def main():
     ap.add_argument("--list", action="store_true", help="اعرض الاسكانرات ثم اخرج")
     ap.add_argument("--stop", action="store_true", help="أوقف نسخة تعمل بالفعل على نفس المنفذ")
     a = ap.parse_args()
+
+    # فحص البيئة قبل فتح المنفذ: على ويندوز 7 نظيف تكون حزمة VC++ (Universal CRT)
+    # ناقصة، فيفشل WIA بصمت. نقول للمستخدم ما ينقص وأين يُنزَّل.
+    if sys.platform.startswith("win"):
+        try:
+            import pythoncom  # noqa: F401  (pywin32)
+            import win32com.client  # noqa: F401
+        except Exception as e:
+            say("تعذر تشغيل خدمة المسح لأن مكوّنات Windows المطلوبة غير مثبتة:\n%s\n\n%s"
+                % (e, RUNTIME_HELP), "برنامج الاسكانر - مكوّنات ناقصة")
+            return 1
 
     if a.stop:
         if stop_running_instance(a.host, a.port):

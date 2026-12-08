@@ -134,7 +134,8 @@
         msg.hidden = false; msg.className = 'pf-msg err';
         msg.innerHTML = 'خدمة الاسكانر غير متاحة على هذا الجهاز. ' +
           (APP ? '<a href="' + APP + '" download>تحميل برنامج الاسكانر</a> (شغّله مرة واحدة؛ ولو نزل ملف مضغوط فك ضغطه وشغّل install_and_run.bat)، ' : '') +
-          'أو استخدم رفع من الجهاز.';
+          'أو استخدم رفع من الجهاز. ' +
+          ' لو ظهرت رسالة عن مكوّنات Windows ناقصة فثبّت حزمة VC++ 2015-2019 ' + '<a href="https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist" target="_blank" rel="noopener">من هنا</a>' + '، وعلى ويندوز 7 تأكد من SP1.';
       }
       fetch(SCAN + '/health', { mode: 'cors', signal: ctl ? ctl.signal : undefined })
         .then(function (r) { return r.json(); })
@@ -146,7 +147,8 @@
           if (h.ok === false || h.ready === false) {
             scan.disabled = false;
             say('خدمة الاسكانر تعمل على جهازك، لكن قراءة الاسكانر فشلت: ' +
-                (h.error || 'خطأ غير معروف') + '. وصّل الاسكانر ثم أعد المحاولة.', 'err');
+                (h.error || 'خطأ غير معروف') + '. وصّل الاسكانر ثم أعد المحاولة. ' +
+                ' لو ظهرت رسالة عن مكوّنات Windows ناقصة فثبّت حزمة VC++ 2015-2019 ' + '<a href="https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist" target="_blank" rel="noopener">من هنا</a>' + '، وعلى ويندوز 7 تأكد من SP1.', 'err');
             return;
           }
           if (!devs.length) {
