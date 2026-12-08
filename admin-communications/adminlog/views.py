@@ -6,6 +6,7 @@ from pathlib import Path
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
 from django.db.models import Case, IntegerField, Q, When
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -16,6 +17,7 @@ from . import referrals
 from .forms_util import active_users, read_action_form, save_files
 from .models import ActionType, LogAction, LogFile, LogReferral, LogSubject, State, SubjectClass
 from .visibility import visible_subjects
+from documents.services import DocumentService
 from notifications.models import Notification
 from notifications.services import NotificationService
 
@@ -57,16 +59,26 @@ def browse(request):
         s.latest = latest.get(s.id)
     inbox_count = _inbox_count(request.user)
     ctx = {"subjects": subjects, "q": q, "cls": cls, "st": st, "dfrom": request.GET.get("from", ""), "dto": request.GET.get("to", ""),
-           "saved": request.GET.get("saved", ""), "inbox_count": inbox_count, **_lookups()}
+           "saved": request.GET.get("saved", ""), "referred": request.GET.get("ref", ""), "inbox_count": inbox_count, **_lookups()}
     return render(request, "adminlog/browse.html", ctx)
 
 
 @login_required
 def new(request):
-    errors, pf = [], {"title": "", "cls": "", "start": date.today().isoformat(), "note": ""}
+    errors = []
+    first_state = State.objects.filter(is_active=True).first()
+    pf = {"title": "", "cls": "", "start": date.today().isoformat(), "note": "",
+          "refer_target": "", "refer_required": "", "refer_state": "", "refer_due": "", "refer_note": ""}
+    # المحال إليهم المتاحون: نفس نطاق الإحالة في الاتصالات الإدارية والمتابعة الإدارية
+    targets = referrals.referral_targets(request.user)
     if request.method == "POST":
         pf.update(title=request.POST.get("title", "").strip(), cls=request.POST.get("classification", ""),
-                  start=request.POST.get("start_date", ""), note=request.POST.get("note", "").strip())
+                  start=request.POST.get("start_date", ""), note=request.POST.get("note", "").strip(),
+                  refer_target=(request.POST.get("refer_target") or "").strip(),
+                  refer_required=(request.POST.get("refer_required") or "").strip(),
+                  refer_state=(request.POST.get("refer_state") or "").strip(),
+                  refer_due=(request.POST.get("refer_due") or "").strip(),
+                  refer_note=(request.POST.get("refer_note") or "").strip())
         sc = SubjectClass.objects.filter(pk=pf["cls"] or 0, is_active=True).first()
         if not pf["title"]:
             errors.append("اكتب عنوان الموضوع.")
@@ -78,14 +90,11 @@ def new(request):
             d = None
             errors.append("اكتب التاريخ.")
         upl = request.FILES.getlist("docfile")
-        from django.core.exceptions import ValidationError
-        from documents.services import DocumentService
         for f in upl:
             try:
                 DocumentService.validate_uploaded_file(f)
             except ValidationError as e:
                 errors.append("%s: %s" % (f.name, "; ".join(e.messages)))
-        first_state = State.objects.filter(is_active=True).first()
         # إجراء التسجيل الأول لا يكون «إحالة»: الإحالة تحتاج مستلماً ومطلوباً محددين
         first_types = ActionType.objects.filter(is_active=True)
         rtype = referrals.referral_type()
@@ -94,16 +103,35 @@ def new(request):
         first_type = first_types.first()
         if not errors and (first_state is None or first_type is None):
             errors.append("لا توجد حالات أو تصنيفات إجراء مفعّلة. أضفها من لوحة الإدارة.")
+        # قسم الإحالة اختياري: بلا مستلم يُحفظ الموضوع وحده كما كان
+        ref_values = None
         if not errors:
-            unit = getattr(request.user, "current_unit", None)
-            s = LogSubject.objects.create(title=pf["title"], classification=sc, start_date=d, owner=request.user,
-                                          created_by=request.user, org_unit=unit, sector=unit.sector if unit else None)
-            a = LogAction.objects.create(subject=s, action_type=first_type, state=first_state, note=pf["note"] or "تسجيل الموضوع.",
-                                         action_date=d, created_by=request.user)
-            save_files(a, upl)
-            s.refresh_current()
-            return redirect("%s?saved=%d" % (reverse("adminlog:browse"), s.pk))
-    return render(request, "adminlog/new.html", {"pf": pf, "errors": errors, **_lookups()})
+            try:
+                ref_values = referrals.parse_create_referral(request.POST, targets=targets, action_date=d)
+            except ValidationError as exc:
+                errors.extend(exc.messages)
+        if not errors:
+            try:
+                with transaction.atomic():
+                    unit = getattr(request.user, "current_unit", None)
+                    s = LogSubject.objects.create(title=pf["title"], classification=sc, start_date=d, owner=request.user,
+                                                  created_by=request.user, org_unit=unit, sector=unit.sector if unit else None)
+                    a = LogAction.objects.create(subject=s, action_type=first_type, state=first_state, note=pf["note"] or "تسجيل الموضوع.",
+                                                 action_date=d, created_by=request.user)
+                    save_files(a, upl)
+                    s.refresh_current()
+                    if ref_values is not None:
+                        # التسجيل والإحالة في خطوة واحدة: إجراء «إحالة» + وارد المحال إليه
+                        referrals.create_referral(subject=s, referred_by=request.user, **ref_values)
+            except ValidationError as exc:
+                errors.extend(exc.messages)
+            else:
+                return redirect("%s?saved=%d%s" % (reverse("adminlog:browse"), s.pk,
+                                                  "&ref=1" if ref_values is not None else ""))
+    if not pf["refer_state"]:
+        default_state = State.objects.filter(name="تحت الإجراء", is_active=True).first() or first_state
+        pf["refer_state"] = str(default_state.pk) if default_state is not None else ""
+    return render(request, "adminlog/new.html", {"pf": pf, "errors": errors, "refer_targets": targets, **_lookups()})
 
 
 @login_required

@@ -63,6 +63,64 @@ def _notify(recipient, title, message, link_url, category=Notification.Category.
     NotificationService.notify(recipient=recipient, title=title, message=message, category=category, link_url=link_url)
 
 
+def referral_targets(user):
+    """المستخدمون الذين يجوز إحالة موضوع إليهم من شاشة «موضوع جديد».
+
+    نفس نطاق الإحالة المستخدم في الاتصالات الإدارية والمتابعة الإدارية (subjects.views._routing_scope):
+    الهرمية للأسفل فقط مع عزل القطاعات والوحدات، فلا تُعرض كل حسابات النظام، ولا يُوسَّع نطاق
+    رؤية أحد بما يخالف قواعد العزل. تُستخدم نفس الدالة في التحقق عند الحفظ أيضاً.
+    """
+    from django.contrib.auth import get_user_model
+
+    from core.models import ConfidentialityLevel
+    from organization.models import Sector
+    from subjects.views import _routing_scope
+
+    users = get_user_model().objects
+    unit = getattr(user, "current_unit", None)
+    sector = unit.sector if (unit is not None and unit.sector_id) else Sector.objects.filter(is_active=True).first()
+    # أقل درجة سرية: الإحالة من شاشة التسجيل لا ترفع درجة السرية ولا تخفضها. إن لم تُضبط الدرجات
+    # بعد يُستخدم مستوى غير محفوظ يخضع للهرمية، فلا تختفي القائمة بصمت.
+    conf = ConfidentialityLevel.objects.filter(is_active=True, overrides_hierarchy=False).order_by("rank").first()
+    if conf is None:
+        conf = ConfidentialityLevel(rank=0, overrides_hierarchy=False)
+    if sector is None:
+        return users.none()
+    user_ids, _unit_ids, _root = _routing_scope(user, sector, conf)
+    if not user_ids:
+        return users.none()
+    return users.filter(id__in=user_ids, is_active=True).exclude(id=user.pk).select_related(
+        "employee__current_unit").order_by("first_name", "last_name", "username")
+
+
+def parse_create_referral(post, *, targets, action_date):
+    """قراءة قسم الإحالة في نموذج «موضوع جديد». يرجع None إن لم تُطلب إحالة."""
+    raw_target = (post.get("refer_target") or "").strip()
+    if not raw_target:
+        return None
+    target = targets.filter(pk=raw_target).first() if raw_target.isdigit() else None
+    if target is None:
+        raise ValidationError("المحال إليه المختار غير متاح لك للإحالة.")
+    required = (post.get("refer_required") or "").strip()
+    if not required:
+        raise ValidationError("اكتب المطلوب من المحال إليه.")
+    raw_state = (post.get("refer_state") or "").strip()
+    state = State.objects.filter(pk=raw_state, is_active=True).first() if raw_state.isdigit() else None
+    if state is None:
+        raise ValidationError("اختر الحالة بعد الإحالة.")
+    due = None
+    raw_due = (post.get("refer_due") or "").strip()
+    if raw_due:
+        try:
+            due = date.fromisoformat(raw_due)
+        except ValueError:
+            raise ValidationError("اكتب تاريخ الاستحقاق بالصيغة الصحيحة (سنة-شهر-يوم).")
+    if due is not None and action_date is not None and due < action_date:
+        raise ValidationError("تاريخ الاستحقاق قبل تاريخ الموضوع.")
+    return {"target_user": target, "required": required, "state": state, "action_date": action_date,
+            "due_date": due, "note": (post.get("refer_note") or "").strip()}
+
+
 def parse_referral_form(post):
     """قراءة نموذج الإحالة. يرفع ValidationError بأول خطأ واضح للمستخدم."""
     from django.contrib.auth import get_user_model
