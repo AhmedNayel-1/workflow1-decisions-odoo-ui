@@ -27,6 +27,7 @@ class ScannerDownloadTests(TestCase):
         self.assertEqual(r.status_code, 302)
         self.assertIn("/accounts/login/", r["Location"])
 
+    @override_settings(SCANNER_APP_PATH="")
     def test_serves_real_zip_package(self):
         """الرابط يعطي ZIP فعلياً يحتوي برنامج المسح، لا صفحة HTML."""
         self.login()

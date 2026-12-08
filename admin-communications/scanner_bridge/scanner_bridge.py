@@ -35,6 +35,28 @@ class DriverError(Exception):
     pass
 
 
+def com_initialize():
+    """تهيئة COM للخيط الحالي. ترجع كائن pythoncom أو None لو غير متاح (لينكس/ماك)."""
+    try:
+        import pythoncom  # من pywin32، ويندوز فقط
+    except Exception:
+        return None
+    try:
+        pythoncom.CoInitialize()
+    except Exception:
+        return None
+    return pythoncom
+
+
+def com_uninitialize(com):
+    if com is None:
+        return
+    try:
+        com.CoUninitialize()
+    except Exception:
+        pass
+
+
 class BaseDriver(object):
     name = "base"
 
@@ -70,7 +92,12 @@ class MockDriver(BaseDriver):
 
 
 class WiaDriver(BaseDriver):
-    """WIA على ويندوز: يكتشف أي اسكانر USB موصل تلقائياً (أي موديل)."""
+    """WIA على ويندوز: يكتشف أي اسكانر USB موصل تلقائياً (أي موديل).
+
+    WIA كائن COM، وكل خيط في الخادم (ThreadingHTTPServer) خيط جديد لا يعرف
+    شيئاً عن COM، فيرمي Dispatch الخطأ ‎-2147221008 CoInitialize has not been
+    called. ولذلك كل عملية تلمس WIA تُهيَّأ لها COM في أولها وتُنظَّف في آخرها.
+    """
     name = "wia"
 
     def _dm(self):
@@ -81,6 +108,20 @@ class WiaDriver(BaseDriver):
         return win32com.client.Dispatch("WIA.DeviceManager")
 
     def devices(self):
+        com = com_initialize()
+        try:
+            return self._devices()
+        finally:
+            com_uninitialize(com)
+
+    def scan_pages(self, device_id=None, source="flatbed"):
+        com = com_initialize()
+        try:
+            return self._scan_pages(device_id, source)
+        finally:
+            com_uninitialize(com)
+
+    def _devices(self):
         out = []
         dm = self._dm()
         for info in dm.DeviceInfos:
@@ -100,7 +141,7 @@ class WiaDriver(BaseDriver):
             out.append({"id": str(info.DeviceID), "name": name, "feeder": feeder})
         return out
 
-    def scan_pages(self, device_id=None, source="flatbed"):
+    def _scan_pages(self, device_id, source):
         dm = self._dm()
         target = None
         for info in dm.DeviceInfos:
@@ -224,24 +265,35 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/status", "/status/"):
             payload = {"ok": True, "driver": DRIVER.name, "busy": STATE["busy"],
                        "last_scan_at": STATE["last_at"], "last_scan_bytes": STATE["last_bytes"],
-                       "last_device": STATE["last_device"]}
+                       "last_device": STATE["last_device"], "devices": [], "ready": False}
             try:
                 payload["devices"] = DRIVER.devices()
+                payload["ready"] = True
             except Exception as e:
-                payload["devices"] = []
                 payload["error"] = str(e)
             return self._json(200, payload)
         if path == "/devices":
+            payload = {"ok": True, "devices": [], "ready": False}
             try:
-                return self._json(200, {"ok": True, "devices": DRIVER.devices()})
+                payload["devices"] = DRIVER.devices()
+                payload["ready"] = True
             except Exception as e:
-                return self._json(200, {"ok": False, "devices": [], "error": str(e)})
+                payload["error"] = str(e)
+            return self._json(200, payload)
         if path == "/health":
+            # ok = الخدمة شغالة وردّت. ready = قراءة قائمة الاسكانرات نجحت.
+            # الخدمة الشغالة لا تقول عن نفسها غائبة لأن الاسكانر مش موصول أو
+            # لأن قراءته فشلت: الفرق يظهر في ready وnote وerror.
+            payload = {"ok": True, "driver": DRIVER.name, "devices": [], "ready": False}
             try:
-                devs = DRIVER.devices()
-                return self._json(200, {"ok": True, "driver": DRIVER.name, "devices": devs})
+                payload["devices"] = DRIVER.devices()
+                payload["ready"] = True
+                if not payload["devices"]:
+                    payload["note"] = "الخدمة تعمل، لكن لا يوجد اسكانر موصول بالجهاز."
             except Exception as e:
-                return self._json(200, {"ok": False, "driver": DRIVER.name, "devices": [], "error": str(e)})
+                payload["error"] = str(e)
+                payload["note"] = "الخدمة تعمل، لكن قراءة قائمة الاسكانرات فشلت."
+            return self._json(200, payload)
         return self._json(404, {"ok": False, "error": "not found"})
 
     def _token_ok(self):

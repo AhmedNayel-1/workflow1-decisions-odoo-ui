@@ -524,7 +524,10 @@
           .then(function(r){ return r.json(); })
           .then(function(h){
             clearTimeout(t);
-            if (!h || h.ok === false || !h.devices || !h.devices.length) throw new Error('down');
+            if (!h || h.ok === false || h.ready === false || !h.devices || !h.devices.length) {
+              if (opts) opts.hidden = true;   /* الخدمة ردّت لكن مفيش اسكانر جاهز */
+              return;
+            }
             if (devS) {
               devS.innerHTML = '';
               h.devices.forEach(function(d){
@@ -579,7 +582,21 @@
           .then(function(r){ return r.json(); })
           .then(function(h){
             clearTimeout(timer);
-            if (!h || h.ok === false) throw new Error('down');
+            if (!h) throw new Error('down');
+            var devs = h.devices || [];
+            /* الخدمة ردّت: نفسّر الفرق بين «مفيش اسكانر» و«القراءة فشلت» */
+            if (h.ok === false || h.ready === false) {
+              scan.disabled = false;
+              say('خدمة الاسكانر تعمل على جهازك، لكن قراءة الاسكانر فشلت: ' +
+                  (h.error || 'خطأ غير معروف') + '. وصّل الاسكانر ثم أعد المحاولة.', 'err');
+              return;
+            }
+            if (!devs.length) {
+              scan.disabled = false;
+              say('خدمة الاسكانر تعمل على جهازك، لكن مفيش اسكانر موصول. وصّل الاسكانر بكابل USB ثم اضغط سحب من الاسكانر مرة أخرى.', 'err');
+              return;
+            }
+            if (!device) device = devs[0].id;
             say('جارٍ سحب الصفحات من الاسكانر…', 'busy');
             return fetch(SCAN + '/scan', { method:'POST', headers: hdrs({'Content-Type':'application/json'}),
                                            body: JSON.stringify({ device: device, source: source, format: format }) });

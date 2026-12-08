@@ -1,0 +1,90 @@
+# -*- coding: utf-8 -*-
+"""عقد /health: خدمة تعمل لا تُعلن نفسها غائبة لأن قراءة الاسكانر فشلت.
+
+الخطأ الذي دفع لهذا الاختبار: الخدمة كانت تعمل وتردّ، لكن قراءة WIA فشلت
+بخطأ COM (CoInitialize has not been called) لأن كل طلب يعمل على خيط جديد،
+فكان الرد {"ok": false} والصفحة تقول «الخدمة غير متاحة» وهي متاحة.
+"""
+import json
+import os
+import sys
+import threading
+import unittest
+import urllib.request
+from http.server import ThreadingHTTPServer
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(HERE, "scanner_bridge"))
+
+import scanner_bridge as bridge  # noqa: E402
+
+
+class OkDriver(bridge.BaseDriver):
+    name = "stub-ok"
+
+    def devices(self):
+        return [{"id": "dev-1", "name": "HP ScanJet", "feeder": False}]
+
+
+class EmptyDriver(bridge.BaseDriver):
+    name = "stub-empty"
+
+    def devices(self):
+        return []
+
+
+class BrokenDriver(bridge.BaseDriver):
+    name = "stub-broken"
+
+    def devices(self):
+        raise bridge.DriverError(
+            "(-2147221008, 'CoInitialize has not been called.', None, None)")
+
+
+class HealthContractTests(unittest.TestCase):
+    def serve(self, driver):
+        bridge.DRIVER = driver
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), bridge.Handler)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        return srv
+
+    def get(self, srv, path):
+        port = srv.server_address[1]
+        with urllib.request.urlopen("http://127.0.0.1:%d%s" % (port, path), timeout=5) as r:
+            return r.status, json.loads(r.read().decode("utf-8"))
+
+    def test_health_ok_with_a_device(self):
+        code, body = self.get(self.serve(OkDriver()), "/health")
+        self.assertEqual(code, 200)
+        self.assertTrue(body["ok"])
+        self.assertTrue(body["ready"])
+        self.assertEqual(len(body["devices"]), 1)
+        self.assertNotIn("error", body)
+
+    def test_health_running_with_no_scanner_attached(self):
+        code, body = self.get(self.serve(EmptyDriver()), "/health")
+        self.assertEqual(code, 200)
+        self.assertTrue(body["ok"], "الخدمة شغالة، فلا يجوز أن تقول ok=false")
+        self.assertTrue(body["ready"])
+        self.assertEqual(body["devices"], [])
+        self.assertIn("note", body)
+
+    def test_health_scan_read_failure_is_not_service_absence(self):
+        code, body = self.get(self.serve(BrokenDriver()), "/health")
+        self.assertEqual(code, 200)
+        self.assertTrue(body["ok"], "خدمة تردّ ليست غائبة")
+        self.assertFalse(body["ready"])
+        self.assertIn("CoInitialize", body["error"])
+
+    def test_devices_endpoint_same_contract(self):
+        code, body = self.get(self.serve(BrokenDriver()), "/devices")
+        self.assertEqual(code, 200)
+        self.assertTrue(body["ok"])
+        self.assertFalse(body["ready"])
+        self.assertIn("error", body)
+
+
+if __name__ == "__main__":
+    unittest.main()

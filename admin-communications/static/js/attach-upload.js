@@ -140,9 +140,22 @@
         .then(function (r) { return r.json(); })
         .then(function (h) {
           clearTimeout(timer);
-          if (!h || h.ok === false) throw new Error('down');
+          if (!h) throw new Error('down');
+          var devs = h.devices || [];
+          /* الخدمة ردّت، لكن قراءة الاسكانر فشلت: نقول السبب ولا نقول إنها غير متاحة */
+          if (h.ok === false || h.ready === false) {
+            scan.disabled = false;
+            say('خدمة الاسكانر تعمل على جهازك، لكن قراءة الاسكانر فشلت: ' +
+                (h.error || 'خطأ غير معروف') + '. وصّل الاسكانر ثم أعد المحاولة.', 'err');
+            return;
+          }
+          if (!devs.length) {
+            scan.disabled = false;
+            say('خدمة الاسكانر تعمل على جهازك، لكن مفيش اسكانر موصول. وصّل الاسكانر بكابل USB ثم اضغط سحب من الاسكانر مرة أخرى.', 'err');
+            return;
+          }
           say('جارٍ سحب الصفحات من الاسكانر…', 'busy');
-          var dev = (h.devices && h.devices.length) ? h.devices[0].id : '';
+          var dev = devs[0].id;
           return fetch(SCAN + '/scan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device: dev, source: 'flatbed', format: 'pdf' }) });
         })
         .then(function (r) { if (!r.ok) throw new Error('scan'); return r.blob(); })
