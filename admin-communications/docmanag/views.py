@@ -1156,15 +1156,30 @@ def get_qrar_detils(request,id):
     return  render(request,'test2.html',{'qrar_detils':qrar_detils})
 
 @login_required
-@login_required
 def scanner_app_file(request):
-    """تقديم ملف رفيق المسح (exe واحد) للتحميل من داخل التطبيق."""
+    """تقديم برنامج المسح المحلي للتحميل من داخل التطبيق.
+
+    إن وُجد ملف exe مبني على السيرفر (SCANNER_APP_PATH) يُقدَّم كما هو.
+    وإلا تُقدَّم حزمة ZIP مبنية من مجلد scanner_bridge في المستودع نفسه،
+    فلا يبقى التحميل معطّلاً بسبب ملف ثنائي لم يُرفع إلى media.
+    """
     from django.conf import settings as dj_settings
-    from django.http import FileResponse
+    from django.http import FileResponse, HttpResponse
+    from .scanner_package import ZIP_NAME, build_bridge_zip
+
     path = getattr(dj_settings, 'SCANNER_APP_PATH', '') or ''
-    if not path or not os.path.exists(path):
-        raise Http404('برنامج الاسكانر غير مرفوع على السيرفر')
-    return FileResponse(open(path, 'rb'), as_attachment=True, filename='scanner_app.exe')
+    if path and os.path.exists(path):
+        return FileResponse(open(path, 'rb'), as_attachment=True, filename='scanner_app.exe')
+
+    data = build_bridge_zip(getattr(dj_settings, 'BASE_DIR', ''))
+    if not data:
+        return HttpResponse(
+            'برنامج الاسكانر غير متوفر على هذا السيرفر.',
+            status=404, content_type='text/plain; charset=utf-8')
+    resp = HttpResponse(data, content_type='application/zip')
+    resp['Content-Disposition'] = 'attachment; filename="%s"' % ZIP_NAME
+    resp['Content-Length'] = str(len(data))
+    return resp
 
 
 def all_detils(request,id):                                                        
