@@ -1,0 +1,63 @@
+name: Build scanner_app.exe (Windows)
+
+# Builds scanner_app.exe: one Windows executable that runs the scanner bridge
+# with no Python installed. PyInstaller cannot cross-compile from Linux, so the
+# build runs on a real Windows runner.
+#
+# Trigger it from the Actions tab, or it runs on changes to scanner_bridge.
+# Result: artifact scanner_app-windows-x64 -> put the exe at
+# admin-communications/media/downloads/scanner_app.exe (git add -f) so
+# /archive/scanner-app/ serves it instead of the zip package.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [merge-archive]
+    paths:
+      - "admin-communications/scanner_bridge/**"
+      - ".github/workflows/build-scanner-exe.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pyinstaller pywin32 pillow requests
+
+      - name: Build one-file windowed exe
+        working-directory: admin-communications/scanner_bridge
+        run: >
+          pyinstaller --noconfirm --clean --onefile --noconsole --name scanner_app
+          --collect-submodules win32com --collect-submodules pythoncom
+          --hidden-import win32timezone --hidden-import win32api
+          scanner_bridge.py
+
+      - name: Show size, hash and PE signature
+        working-directory: admin-communications/scanner_bridge
+        shell: pwsh
+        run: |
+          $f = "dist/scanner_app.exe"
+          if (-not (Test-Path $f)) { throw "dist/scanner_app.exe not built" }
+          Get-Item $f | Select-Object Name, Length | Format-List
+          "sha256: " + (Get-FileHash $f -Algorithm SHA256).Hash
+          $b = [System.IO.File]::ReadAllBytes($f)
+          "first-bytes: {0:X2} {1:X2}" -f $b[0], $b[1]
+
+      - name: Upload exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: scanner_app-windows-x64
+          path: admin-communications/scanner_bridge/dist/scanner_app.exe
+          if-no-files-found: error
+          retention-days: 30
