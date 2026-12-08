@@ -83,6 +83,10 @@ class LogReferralTests(TestCase):
         self.assertTrue(AuditLog.objects.filter(action="ADMINLOG_REFERRAL_CREATED",
                                                actor_user=self.u["employee"]).exists())
 
+    def test_01b_registration_action_is_never_the_referral_type(self):
+        s = self.mk()
+        self.assertNotEqual(s.actions.first().action_type.name, "إحالة")
+
     def test_02_required_text_is_mandatory(self):
         s = self.mk()
         r = self.refer(s, required="", follow=True)

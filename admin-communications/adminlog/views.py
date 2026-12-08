@@ -86,7 +86,12 @@ def new(request):
             except ValidationError as e:
                 errors.append("%s: %s" % (f.name, "; ".join(e.messages)))
         first_state = State.objects.filter(is_active=True).first()
-        first_type = ActionType.objects.filter(is_active=True).first()
+        # إجراء التسجيل الأول لا يكون «إحالة»: الإحالة تحتاج مستلماً ومطلوباً محددين
+        first_types = ActionType.objects.filter(is_active=True)
+        rtype = referrals.referral_type()
+        if rtype is not None:
+            first_types = first_types.exclude(pk=rtype.pk)
+        first_type = first_types.first()
         if not errors and (first_state is None or first_type is None):
             errors.append("لا توجد حالات أو تصنيفات إجراء مفعّلة. أضفها من لوحة الإدارة.")
         if not errors:
