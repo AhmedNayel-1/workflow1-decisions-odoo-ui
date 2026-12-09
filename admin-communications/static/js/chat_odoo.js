@@ -109,8 +109,8 @@
     return h("div", { class: "oxc-nav" }, tabs.map(([k, t, ic]) => h("button", { class: k === S.filter ? "on" : "", type: "button", onclick: () => { S.filter = k; onPick(); } },
       h("span", { html: ic }), h("span", { text: t }))));
   }
-  const filtered = () => {
-    const q = (S.q || "").trim(); const st = stars();
+  const filtered = (q0) => {
+    const q = (q0 || "").trim(); const st = stars();
     return (S.st ? S.st.conversations : []).filter((c) => (S.filter === "starred" ? st.has(c.id) : true) && (!q || (c.display_title || "").includes(q)));
   };
   function listBox() {
@@ -119,7 +119,7 @@
       box.append(h("div", { class: "oxc-notify" }, h("span", { text: "🔔" }), h("div", { class: "oxc-info" }, h("b", { text: "تفعيل الإشعارات" }), h("div", { text: "ابقَ على اطلاع: فعّل إشعارات المتصفح." })),
         h("button", { class: "oxc-enable", type: "button", text: "تفعيل", onclick: () => { try { Notification.requestPermission().finally(() => { S.notifHidden = true; renderPanel(); }); } catch (e) { S.notifHidden = true; renderPanel(); } } })));
     }
-    const list = filtered();
+    const list = filtered(S.q);
     if (!list.length) box.append(h("div", { class: "oxc-empty", text: S.filter === "starred" ? "لا توجد محادثات مميزة. اضغط النجمة جنب أى محادثة." : "لا توجد محادثات. اضغط «+ محادثة» لبدء واحدة." }));
     rowsFor(list, {}).forEach((n) => box.append(n));
     return box;
@@ -257,7 +257,7 @@
     navBox.textContent = "";
     navBox.append(navTabs(() => fillMaxList()));
     listBoxEl.textContent = "";
-    const list = filtered();
+    const list = filtered(S.mq);
     if (!list.length) listBoxEl.append(h("div", { class: "oxc-empty", text: S.filter === "starred" ? "لا توجد محادثات مميزة." : "لا توجد محادثات." }));
     rowsFor(list, { keepView: true }).forEach((n) => listBoxEl.append(n));
   }
