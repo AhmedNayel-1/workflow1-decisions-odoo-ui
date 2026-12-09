@@ -794,3 +794,16 @@ body[data-login-bg="glass"] .auth{background-color:#2a1c2b;background-image:radi
 body[data-login-bg="watermark"] .auth{background:#f4f5f7 url("../img/wdepc-logo.png") center / 820px auto no-repeat}
 body[data-login-bg="watermark"] .auth-art,body[data-login-bg="split"] .auth-art{color:#2b2430}
 body[data-login-bg="split"] .auth{background:#f6f7f9}
+
+/* صفحة الدخول: نص البانل أبيض واضح على كل الخلفيات، والأشرطة سطح فاتح شفاف بنص فاتح
+   (app.css فيه h1..h4 { color: var(--ink) } فالعنوان لازم يتحدد صريح، الوراثة مش كفاية) */
+.auth-art h2{color:#fff}
+.auth-art .auth-f div{background:rgb(255 255 255 / 14%);border:1px solid rgb(255 255 255 / 26%);color:#fff}
+.auth-art .auth-f div svg,.auth-art .auth-f div i{color:#fff;stroke:currentColor}
+body[data-login-bg="watermark"] .auth-art h2,body[data-login-bg="watermark"] .auth-art p,
+body[data-login-bg="watermark"] .auth-art small,body[data-login-bg="watermark"] .auth-art b,
+body[data-login-bg="watermark"] .auth-art span,
+body[data-login-bg="split"] .auth-art h2,body[data-login-bg="split"] .auth-art p,
+body[data-login-bg="split"] .auth-art small,body[data-login-bg="split"] .auth-art b,
+body[data-login-bg="split"] .auth-art span{color:#2b2430}
+body[data-login-bg="watermark"] .auth-art .auth-f div,body[data-login-bg="split"] .auth-art .auth-f div{background:rgb(43 36 48 / 6%);border:1px solid rgb(43 36 48 / 14%);color:#2b2430}
