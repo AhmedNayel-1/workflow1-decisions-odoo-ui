@@ -197,7 +197,16 @@ if LOCAL_SQLITE_MODE:
     REPORTS_DB_ENGINE = ""
 
 if REPORTS_DB_ENGINE == "mssql":
+    from config.odbc_driver import OdbcDriverError
     from config.odbc_driver import from_environment as _resolve_odbc_driver
+
+    try:
+        _reports_driver = _resolve_odbc_driver("REPORTS_DB_ODBC_DRIVER")
+    except OdbcDriverError as _reports_driver_error:
+        # قاعدة التقارير اختيارية: نقص الدرايفر لا يمنع تشغيل المنظومة،
+        # ويظهر أثره عند الاتصال بها فقط. الرسالة تشرح السبب فوراً.
+        print(_reports_driver_error, file=sys.stderr)
+        _reports_driver = os.environ.get("REPORTS_DB_ODBC_DRIVER", "ODBC Driver 17 for SQL Server")
 
     DATABASES["reports"] = {
         "ENGINE": "mssql",
@@ -207,7 +216,7 @@ if REPORTS_DB_ENGINE == "mssql":
         "HOST": os.environ.get("REPORTS_DB_HOST", ""),
         "PORT": os.environ.get("REPORTS_DB_PORT", "1433"),
         "OPTIONS": {
-            "driver": _resolve_odbc_driver("REPORTS_DB_ODBC_DRIVER"),
+            "driver": _reports_driver,
             "extra_params": os.environ.get("REPORTS_DB_EXTRA_PARAMS", "TrustServerCertificate=yes;"),
         },
     }
