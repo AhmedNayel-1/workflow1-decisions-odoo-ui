@@ -1299,6 +1299,7 @@ def subject_detail(request, subject_id: int):
             "actionable_recipient": actionable_recipient,
             "fd_holder": __import__("followup.views", fromlist=["x"]).holder_label(subject),
             "fd_finished": subject.status in {"CLOSED", "COMPLETED", "CANCELLED", "REJECTED"},
+            "fd_unreferred": (not referrals) and subject.current_owner_id == request.user.id,
             "tasks": tasks,
             "memos": memos,
             "draft_memo": draft_memo,
