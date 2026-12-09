@@ -50,10 +50,10 @@
   .dt-page .dt-drop-t{font-weight:700;margin:10px 0 4px;font-size:15px}
   .dt-page .dt-drop-s{font-size:13px;color:var(--dt-muted);margin:0 0 14px;line-height:1.8}
   .dt-page .dt-file{display:none}
-  .dt-page .dt-big{display:none!important}
+  .dt-page .dt-big{display:block;margin:12px 0 0;border:1px solid var(--dt-line);border-radius:10px;overflow:hidden;background:#fafafb}
   .dt-page .dt-big-old{position:relative;margin:12px auto 0;width:fit-content;max-width:100%;border:1px solid var(--dt-line);border-radius:10px;overflow:hidden;background:#fafafb}
-  .dt-page .dt-big-body{display:flex;align-items:center;justify-content:center;min-height:0;max-height:260px;overflow:hidden}
-  .dt-page .dt-big-body img{max-width:100%;max-height:260px;width:auto;height:auto;display:block}
+  .dt-page .dt-big-body{display:flex;align-items:center;justify-content:center;min-height:280px;max-height:520px;overflow:auto;padding:10px}
+  .dt-page .dt-big-body img{max-width:100%;max-height:500px;width:auto;height:auto;display:block}
   .dt-page .dt-big-pdf{width:min(100%,420px);height:240px;border:0;background:#fff;display:block}
   .dt-page .dt-big-none{padding:34px 14px;color:var(--dt-muted);font-size:14px;text-align:center}
   .dt-page .dt-big-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;border-top:1px solid #eceef2;background:#fff}
@@ -66,6 +66,12 @@
   .dt-page .dt-thumb canvas{width:100%;height:100%;object-fit:cover;display:block}
   .dt-page .dt-big-body canvas{max-width:100%;height:auto;display:block;margin:0 auto}
   .dt-page .dt-big-pdf-img{display:block;text-align:center;padding:14px;color:var(--dt-muted)}
+  .dt-page .dt-big-note{font-size:12px;color:var(--dt-muted);text-align:center;padding:4px 8px 10px}
+  .dt-page .dt-big-note a{color:#1a73e8;font-weight:700;text-decoration:none}
+  .dt-page .dt-filecard{display:flex;flex-direction:column;align-items:center;gap:10px;padding:30px 16px;text-align:center}
+  .dt-page .dt-filecard-ico{font-size:34px;color:#c9ced8;line-height:1}
+  .dt-page .dt-filecard-name{font-size:14px;font-weight:700;color:#111;word-break:break-word}
+  .dt-page .dt-filecard-ext{font-size:12px;color:var(--dt-muted)}
   .dt-page .dt-thumb iframe{width:216px;height:288px;border:0;transform:scale(0.361);transform-origin:top left;pointer-events:none}
   .dt-page .dt-thumb-ext{display:flex;align-items:center;justify-content:center;height:100%;font-size:12px;color:var(--dt-muted);font-weight:700}
   .dt-page .dt-att{position:relative;transition:background .15s,border-color .15s}
@@ -328,7 +334,7 @@
             <div class="dt-big-actions">
               <span class="dt-big-name" id="dtBigName">{{ f.files.name|doc_name }}</span>
               <span class="dt-big-btns">
-                <button type="button" class="dt-btn dt-btn-sm" data-pv-btn>{% icon 'eye' 'sm' %} معاينة</button>
+                <button type="button" class="dt-btn dt-btn-sm" data-pv-btn>{% icon 'eye' 'sm' %} الصفحة الكاملة</button>
                 <a class="dt-btn dt-btn-sm" id="dtBigDl" href="{% url 'docmanag:archive_file' f.id %}" download>{% icon 'download' 'sm' %} تنزيل</a>
                 {% if firstfile %}<button type="button" class="dt-btn dt-btn-sm" onclick="printImage()">{% icon 'print' 'sm' %} طباعة الصورة</button>{% endif %}
               </span>
@@ -423,40 +429,69 @@
         window.addEventListener('dragover', function(e){e.preventDefault();});
         window.addEventListener('drop', function(e){e.preventDefault();});
       })();
-      /* شريط المصغرات: يبدّل المعاينة الكبيرة ويبقي زر المعاينة والتنزيل يعملان */
+      /* لوحة المرفقات: عارض داخل اللوحة نفسها — الصورة، أو الصفحة الأولى من PDF عبر pdf.js،
+         أو بطاقة الملف لبقية الأنواع. اختيار أي مصغّرة يبدّل ما يعرضه العارض،
+         و«الصفحة الكاملة» تفتح المعاينة الكبيرة كما كانت. */
       (function(){
         var big=document.getElementById('dtBig'), body=document.getElementById('dtBigBody'),
             nm=document.getElementById('dtBigName'), dl=document.getElementById('dtBigDl');
         var thumbs=document.querySelectorAll('.dt-thumb');
-        if(!big||!thumbs.length) return;
+        if(!big||!body) return;
+        function note(url){
+          var n=document.createElement('div'); n.className='dt-big-note';
+          var a=document.createElement('a'); a.href=url; a.target='_blank'; a.rel='noopener'; a.textContent='فتح الملف كاملاً';
+          n.appendChild(document.createTextNode('معاينة الصفحة الأولى فقط — ')); n.appendChild(a);
+          return n;
+        }
+        function fileCard(name,url){
+          var wrap=document.createElement('div'); wrap.className='dt-filecard';
+          var ic=document.createElement('div'); ic.className='dt-filecard-ico'; ic.textContent='\u{1F4C4}';
+          var t=document.createElement('div'); t.className='dt-filecard-name'; t.textContent=name;
+          var e=document.createElement('div'); e.className='dt-filecard-ext'; e.textContent='لا تتوفر معاينة مباشرة لهذا النوع';
+          var a=document.createElement('a'); a.className='dt-btn dt-btn-sm'; a.href=url; a.setAttribute('download',''); a.textContent='تنزيل';
+          wrap.appendChild(ic); wrap.appendChild(t); wrap.appendChild(e); wrap.appendChild(a);
+          return wrap;
+        }
+        function renderViewer(t){
+          var url=t.getAttribute('data-t-url'), kind=(t.getAttribute('data-t-kind')||'').toLowerCase(),
+              name=t.getAttribute('data-t-name')||'';
+          big.setAttribute('data-pv-url',url); big.setAttribute('data-pv-dl',url);
+          big.setAttribute('data-pv-page',url); big.setAttribute('data-pv-kind',kind);
+          big.setAttribute('data-pv-name',name);
+          if(nm) nm.textContent=name;
+          if(dl) dl.href=url;
+          body.innerHTML='';
+          if(kind.indexOf('image')>=0){
+            var im=document.createElement('img'); im.className='product-image'; im.id='dtBigImg';
+            im.src=url; im.alt=name; body.appendChild(im);
+          } else if(kind.indexOf('pdf')>=0){
+            var ph=document.createElement('span'); ph.className='dt-big-pdf-img'; ph.textContent='جارٍ تجهيز معاينة الصفحة الأولى…';
+            body.appendChild(ph);
+            var fallback=function(){
+              body.innerHTML='';
+              var fr=document.createElement('iframe'); fr.className='dt-big-pdf'; fr.id='dtBigFrame';
+              fr.src=url+'#page=1&view=FitH'; fr.title=name; body.appendChild(fr); body.appendChild(note(url));
+            };
+            if(window.litePdfInto){
+              window.litePdfInto({url:url, withCredentials:true}, ph, 480).then(function(cv){
+                cv.style.cssText='max-width:100%;height:auto;display:block;margin:0 auto';
+                body.appendChild(note(url));
+              }).catch(fallback);
+            } else fallback();
+          } else {
+            body.appendChild(fileCard(name,url));
+          }
+        }
         thumbs.forEach(function(t){
           t.addEventListener('click', function(){
             thumbs.forEach(function(x){x.classList.remove('active')});
             t.classList.add('active');
-            var url=t.getAttribute('data-t-url'), kind=(t.getAttribute('data-t-kind')||'').toLowerCase(),
-                name=t.getAttribute('data-t-name')||'';
-            big.setAttribute('data-pv-url',url); big.setAttribute('data-pv-dl',url);
-            big.setAttribute('data-pv-page',url); big.setAttribute('data-pv-kind',kind);
-            big.setAttribute('data-pv-name',name);
-            if(nm) nm.textContent=name;
-            if(dl) dl.href=url;
-            if(!body) return;
-            body.innerHTML='';
-            if(kind.indexOf('image')>=0){
-              var im=document.createElement('img'); im.className='product-image'; im.id='dtBigImg';
-              im.src=url; im.alt=name; body.appendChild(im);
-            } else if(kind.indexOf('pdf')>=0){
-              var ph=document.createElement('span'); ph.className='dt-big-pdf-img'; ph.textContent='جارٍ تجهيز معاينة الصفحة الأولى…'; body.appendChild(ph);
-              var fallback=function(){ body.innerHTML=''; var fr=document.createElement('iframe'); fr.className='dt-big-pdf'; fr.id='dtBigFrame'; fr.src=url+'#page=1&view=FitH'; fr.title=name; body.appendChild(fr); };
-              if(window.litePdfInto){ window.litePdfInto({url:url, withCredentials:true}, ph, 560).then(function(cv){ cv.style.cssText='max-width:100%;height:auto;display:block;margin:0 auto'; }).catch(fallback); }
-              else fallback();
-            } else {
-              var dv=document.createElement('div'); dv.className='dt-big-none';
-              dv.textContent='لا تتوفر معاينة مباشرة لهذا النوع'; body.appendChild(dv);
-            }
+            renderViewer(t);
           });
         });
-        /* معاينات PDF المحفوظة: ترسم صفحتها الأولى بـpdf.js داخل الشريط والمعاينة الكبيرة */
+        function init(){ if(thumbs.length) renderViewer(thumbs[0]); }
+        if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
+        /* معاينات PDF المحفوظة داخل شريط المصغرات */
         document.addEventListener('DOMContentLoaded', function(){ if(window.liteScanPdfThumbs){ try { window.liteScanPdfThumbs(document); } catch(e){} } });
       })();
       // تبويبات البطاقة
