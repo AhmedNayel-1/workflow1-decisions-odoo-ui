@@ -107,3 +107,9 @@
 .oxc-max-thread{display:flex;flex-direction:column;min-height:0;background:var(--oxc-view)}
 .oxc-max-thread .oxc-msgs{background:transparent}
 @media (max-width:900px){.oxc-max-body{grid-template-columns:minmax(0,1fr)}.oxc-max-list{display:none}}
+.oxc-max-th{display:flex;align-items:center;gap:var(--ox-s3);flex:none;padding:var(--ox-s3) var(--ox-s4);border-bottom:var(--ox-px-1) solid var(--ox-line);background:var(--ox-bg)}
+.oxc-max-th .oxc-av{margin:0;width:36px;height:36px;font-size:var(--ox-fs-base)}
+.oxc-max-ti{min-width:0}
+.oxc-max-ti b{display:block;font-size:var(--ox-fs-lg);color:var(--ox-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.oxc-max-ti small{display:block;font-size:var(--ox-fs-sm);color:var(--ox-muted)}
+.oxc-day{align-self:center;margin:var(--ox-s2) 0;padding:2px 10px;border-radius:999px;background:rgb(0 0 0 / 6%);color:var(--ox-muted);font-size:var(--ox-fs-sm)}
