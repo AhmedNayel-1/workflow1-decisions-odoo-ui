@@ -741,3 +741,34 @@ body[data-apps-bg="glass"] .ox-hero-date{color:rgb(255 255 255 / 85%)}
 .sw-watermark{background:#f4f5f7 url("../img/wdepc-logo.png") center / 34px auto no-repeat}
 .sw-split{background:linear-gradient(105deg,#f6f7f9 0 52%,#6a4661 52% 100%)}
 .sw-glass{background:radial-gradient(circle at 25% 30%,#714B67,transparent 60%),radial-gradient(circle at 80% 25%,#18A5A0,transparent 60%),radial-gradient(circle at 60% 85%,#c0440a,transparent 60%),#2f2430}
+
+/* ===== الخلفيات الداكنة: زجاج مصنفر وأيقونات بيضاء وشريط داكن ===== */
+body[data-apps-bg="glass"] .page:has(>.ox-apps){
+  background-color:#2a1c2b;
+  background-image:
+    radial-gradient(58% 52% at 90% 14%, rgb(24 175 170 / 62%), transparent 72%),
+    radial-gradient(52% 46% at 4% 94%, rgb(255 96 32 / 48%), transparent 74%),
+    radial-gradient(85% 70% at 45% -10%, rgb(124 78 116 / 92%), transparent 78%),
+    linear-gradient(158deg,#3b2542 0%,#2a1e2e 55%,#191a20 100%);
+  background-size:100% 100%;
+  background-repeat:no-repeat;
+}
+body[data-apps-bg="glass"] .page:has(>.ox-apps)::before{content:none}
+
+body:is([data-apps-bg="plum"],[data-apps-bg="charcoal"],[data-apps-bg="glass"]) .ox-app-icon{
+  background:rgb(255 255 255 / 12%);
+  border:1px solid rgb(255 255 255 / 22%);
+  backdrop-filter:blur(12px) saturate(1.25);
+  box-shadow:0 10px 24px rgb(0 0 0 / 22%);
+  color:#fff;
+}
+body:is([data-apps-bg="plum"],[data-apps-bg="charcoal"],[data-apps-bg="glass"]) .ox-app:hover .ox-app-icon{
+  background:rgb(255 255 255 / 18%);
+  box-shadow:0 12px 28px rgb(0 0 0 / 28%);
+}
+body:is([data-apps-bg="plum"],[data-apps-bg="charcoal"],[data-apps-bg="glass"]) .ox-apps-notice{
+  color:#f4eef2;
+  background:rgb(18 12 18 / 38%);
+  border-inline-start-color:rgb(255 255 255 / 38%);
+  backdrop-filter:blur(8px);
+}
