@@ -146,7 +146,7 @@
           h("span", { class: "oxc-bottom" },
             h("span", { class: "oxc-prevwrap" },
               att ? h("span", { class: "oxc-thumb", text: FILE_ICON[att.preview_kind] || FILE_ICON.other }) : null,
-              h("span", { class: "oxc-prev", text: snippet })),
+              h("span", { class: "oxc-prev" + (att && !lm.text ? " ltr" : ""), text: snippet })),
             c.unread_count ? h("span", { class: "oxc-ub", text: c.unread_count }) : null)),
         h("button", { class: "oxc-star" + (st.has(c.id) ? " on" : ""), type: "button", "aria-label": "تمييز المحادثة", title: "تمييز المحادثة",
           html: I.star, onclick: (e) => { e.stopPropagation(); const set = stars(); set.has(c.id) ? set.delete(c.id) : set.add(c.id); saveStars(set); render(); } }));
