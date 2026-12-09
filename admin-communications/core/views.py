@@ -11,8 +11,9 @@ from .guidance import build_dashboard_guidance
 from django.db import IntegrityError, connection
 from django.db.models import Count, OuterRef, Q, Subquery
 from django.db.models.deletion import ProtectedError
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -71,7 +72,72 @@ def apps_home(request):
         "url": reverse("hr_decisions:monthly_budget_report"),
     })
     from django.conf import settings as _st
-    return render(request, "apps/home.html", {"apps": apps_list, "apps_notice": getattr(_st, "APPS_NOTICE_TEXT", "")})
+    return render(
+        request,
+        "apps/home.html",
+        {
+            "apps": apps_list,
+            "apps_notice": getattr(_st, "APPS_NOTICE_TEXT", ""),
+            "apps_bg": _apps_background(request.user),
+            "apps_clock": _apps_clock(request.user),
+        },
+    )
+
+
+APPS_BG_KEYS = ("", "plum", "charcoal", "brand", "watermark", "split", "glass")
+
+
+def _apps_background(user):
+    """خلفية شاشة التطبيقات المحفوظة للمستخدم (فارغ = الخلفية الفاتحة الافتراضية)."""
+    try:
+        return user.appearance.apps_background or ""
+    except Exception:
+        return ""
+
+
+def _apps_clock(user):
+    """الوقت والتاريخ والتحية بتوقيت القاهرة (أرقام لاتينية)."""
+    from zoneinfo import ZoneInfo
+
+    now = timezone.now().astimezone(ZoneInfo("Africa/Cairo"))
+    months = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
+    days = ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"]
+    hour = now.hour
+    twelve = hour % 12 or 12
+    suffix = "ص" if hour < 12 else "م"
+    full = (getattr(user, "get_full_name", lambda: "")() or "").strip()
+    name = (getattr(user, "first_name", "") or "").strip() or full or getattr(user, "username", "")
+    first = name.split()[0] if name.split() else ""
+    greet = "صباح الخير" if hour < 12 else "مساء الخير"
+    return {
+        "time": "%d:%02d %s" % (twelve, now.minute, suffix),
+        "date": "%s %d %s %d" % (days[now.weekday()], now.day, months[now.month - 1], now.year),
+        "greeting": ("%s يا %s" % (greet, first)).strip(),
+    }
+
+
+@login_required
+@require_POST
+def apps_background_save(request):
+    """حفظ خلفية شاشة التطبيقات على حساب المستخدم لتبقى بعد الخروج والدخول."""
+    from .models import UserAppearance
+
+    try:
+        payload = json.loads(request.body.decode("utf-8") or "{}")
+    except Exception:
+        payload = {}
+    if not isinstance(payload, dict):
+        payload = {}
+    key = str(payload.get("bg", "") or "").strip()
+    if key not in APPS_BG_KEYS:
+        return JsonResponse({"ok": False, "error": "unknown_background"}, status=400)
+    try:
+        obj, _created = UserAppearance.objects.get_or_create(user=request.user)
+        obj.apps_background = key
+        obj.save(update_fields=["apps_background", "updated_at"])
+    except Exception:
+        return JsonResponse({"ok": False, "error": "save_failed"}, status=500)
+    return JsonResponse({"ok": True, "bg": key})
 
 
 @never_cache

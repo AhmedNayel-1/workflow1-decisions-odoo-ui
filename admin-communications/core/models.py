@@ -302,3 +302,26 @@ class StoredBlob(models.Model):
 
     def __str__(self):
         return "%s (%d بايت)" % (self.name, self.size or 0)
+
+
+class UserAppearance(models.Model):
+    """تفضيلات المظهر الشخصية للمستخدم (خلفية شاشة التطبيقات)."""
+
+    user = models.OneToOneField(
+        "accounts.User",
+        on_delete=models.CASCADE,
+        related_name="appearance",
+        verbose_name="المستخدم",
+    )
+    apps_background = models.CharField(
+        "خلفية شاشة التطبيقات", max_length=24, blank=True, default="",
+        help_text="فارغ = الخلفية الفاتحة الافتراضية؛ وإلا مفتاح الخلفية المختارة.",
+    )
+    updated_at = models.DateTimeField("آخر تحديث", auto_now=True)
+
+    class Meta:
+        verbose_name = "تفضيلات المظهر"
+        verbose_name_plural = "تفضيلات المظهر"
+
+    def __str__(self):
+        return "%s — %s" % (self.user_id, self.apps_background or "light")

@@ -7,6 +7,7 @@ app_name = "core"
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
     path("apps/", views.apps_home, name="apps"),
+    path("apps/background/", views.apps_background_save, name="apps_background"),
     path("archive-search/", unified_search.old_archive_search, name="archive_search"),
     path("guide/", views.user_guide_view, name="user_guide"),
     path("db-admin/", views.database_admin_view, name="db_admin"),

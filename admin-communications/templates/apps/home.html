@@ -5,6 +5,11 @@
 {% block cp %}{% endblock %}
 {% block content %}
 {% if apps_notice %}<div class="ox-apps-notice" role="note">{{ apps_notice }}</div>{% endif %}
+<section class="ox-hero" aria-label="الوقت والتاريخ">
+  <div class="ox-hero-time" data-ox-clock="time">{{ apps_clock.time }}</div>
+  <div class="ox-hero-date" data-ox-clock="date">{{ apps_clock.date }}</div>
+  <div class="ox-hero-greet" data-ox-clock="greeting">{{ apps_clock.greeting }}</div>
+</section>
 <section class="ox-apps" aria-label="التطبيقات">
   {% for app in apps %}
   <a class="ox-app" href="{{ app.url }}" data-app="{{ app.key }}"{% if app.external %} target="_blank" rel="noopener"{% endif %}>

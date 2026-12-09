@@ -16,11 +16,11 @@
   <link rel="icon" href="{% static 'favicon.ico' %}">
   <link rel="stylesheet" href="{% static 'css/odoo/index.css' %}?v=23">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="{% static 'css/odoo-refined.css' %}?v=24">
+  <link rel="stylesheet" href="{% static 'css/odoo-refined.css' %}?v=25">
   <link rel="stylesheet" href="{% static 'app/attach-upload.css' %}?v=1">
   {% block extra_head %}{% endblock %}
 </head>
-<body{% if request.user.is_authenticated %} class="odoo-ui"{% endif %}>
+<body{% if request.user.is_authenticated %} class="odoo-ui"{% endif %}{% if apps_bg %} data-apps-bg="{{ apps_bg }}"{% endif %}>
   <a class="skip" href="#main">تخطَّ إلى المحتوى</a>
   {% if request.user.is_authenticated %}
   <div class="shell">
@@ -30,6 +30,7 @@
         {% nav_app as navapp %}{% if navapp == 'followup' %}{% include "partials/followup_navbar.html" %}{% elif navapp == 'administration' %}{% include "partials/admin_navbar.html" %}{% elif navapp == 'apps' %}{% include "partials/apps_navbar.html" %}{% elif navapp == 'archive' %}{% include "partials/archive_navbar.html" %}{% else %}{% include "partials/odoo_navbar.html" %}{% endif %}
         <span class="ox-spacer"></span>
         <button type="button" class="ox-systray-btn" data-drawer="dr-notif" aria-label="التنبيهات">{% icon 'bell' %}<span id="notif-badge" class="ox-count" data-poll="1" {% if not unread_notifications_count and not overdue_alerts_count %}hidden{% endif %}>{{ unread_notifications_count|add:overdue_alerts_count }}</span></button>
+        {% if navapp == 'apps' %}<div class="ox-bg-wrap"><button type="button" class="ox-systray-btn" data-apps-bg-toggle data-save-url="{% url 'core:apps_background' %}" aria-label="تغيير الخلفية" title="تغيير الخلفية" aria-haspopup="true" aria-expanded="false">{% icon 'palette' %}</button><div class="ox-bg-pop" id="od-bg" hidden><div class="ox-bg-t">خلفية شاشة التطبيقات</div><div class="ox-bg-grid"><button type="button" class="ox-bg-opt{% if not apps_bg %} is-on{% endif %}" data-bg=""><span class="ox-bg-sw sw-light"></span><span class="ox-bg-name">فاتح</span></button><button type="button" class="ox-bg-opt{% if apps_bg == 'plum' %} is-on{% endif %}" data-bg="plum"><span class="ox-bg-sw sw-plum"></span><span class="ox-bg-name">بنفسجي</span></button><button type="button" class="ox-bg-opt{% if apps_bg == 'charcoal' %} is-on{% endif %}" data-bg="charcoal"><span class="ox-bg-sw sw-charcoal"></span><span class="ox-bg-name">فحمي داكن</span></button><button type="button" class="ox-bg-opt{% if apps_bg == 'brand' %} is-on{% endif %}" data-bg="brand"><span class="ox-bg-sw sw-brand"></span><span class="ox-bg-name">تدرّج العلامة</span></button><button type="button" class="ox-bg-opt{% if apps_bg == 'watermark' %} is-on{% endif %}" data-bg="watermark"><span class="ox-bg-sw sw-watermark"></span><span class="ox-bg-name">شعار مائي</span></button><button type="button" class="ox-bg-opt{% if apps_bg == 'split' %} is-on{% endif %}" data-bg="split"><span class="ox-bg-sw sw-split"></span><span class="ox-bg-name">انقسام قطري</span></button><button type="button" class="ox-bg-opt{% if apps_bg == 'glass' %} is-on{% endif %}" data-bg="glass"><span class="ox-bg-sw sw-glass"></span><span class="ox-bg-name">زجاجي</span></button></div><div class="ox-bg-err" id="od-bg-err" hidden>تعذّر حفظ الاختيار. حاول مرة أخرى.</div></div></div>{% endif %}
         <button type="button" class="ox-systray-btn" data-ox-chat="toggle" aria-label="المحادثات" aria-haspopup="true">{% icon 'chat' %}<span id="chat-badge" class="ox-count" {% if not chat_unread_count %}hidden{% endif %}>{{ chat_unread_count }}</span></button>
         <div class="ox-user"><button type="button" class="ox-user-btn" data-pop="od-me" aria-haspopup="true"><span class="ox-avatar">{{ request.user.get_full_name|default:request.user.username|initials }}</span><span class="ox-status-dot" aria-hidden="true"></span></button>
           <div class="pop" id="od-me" hidden style="inset-inline-end:0;top:44px;min-width:260px">
@@ -68,6 +69,7 @@
   <script src="{% static 'js/odoo/font-switch.js' %}?v=1" defer></script>
   <script src="{% static 'js/odoo-refined.js' %}?v=1" defer></script>
   <script src="{% static 'js/nav-active.js' %}?v=1" defer></script>
+  <script src="{% static 'js/apps-bg.js' %}?v=1" defer></script>
   <script src="{% static 'js/no-autofill.js' %}?v=1" defer></script>
   <script src="{% static 'js/attach-upload.js' %}?v=5" defer></script>
   <script>setTimeout(function(){var css=getComputedStyle(document.documentElement).getPropertyValue("--ui-version").trim(),js=window.UI_VERSION,bad=[];if(css!=="4")bad.push(css?"ملف التنسيق app.css قديم":"لم يُحمَّل app.css");if(js!==4)bad.push(js?"ملف app.js قديم":"لم يُحمَّل app.js أو توقف بخطأ (F12 ثم Console)");if(!bad.length)return;var d=document.createElement("div");d.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99999;background:#b00020;color:#fff;padding:10px 16px;text-align:center;font:14px Tahoma,sans-serif";d.textContent=bad.join(" · ")+" — يُقدَّم من مسار static قديم أو من الكاش. نفّذ collectstatic ثم Ctrl+F5.";document.body.insertBefore(d,document.body.firstChild)},2500)</script>
