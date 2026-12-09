@@ -336,7 +336,11 @@ class WorkflowEngineService:
             recipient_item.status = ReferralRecipient.RecipientStatus.RECEIVED
             recipient_item.received_at = recipient_item.received_at or now
             recipient_item.received_by = user
-            recipient_item.save(update_fields=["status", "received_at", "received_by"])
+            fields = ["status", "received_at", "received_by"]
+            if response_notes:
+                recipient_item.response_notes = response_notes
+                fields.append("response_notes")
+            recipient_item.save(update_fields=fields)
             AuditService.record_activity(
                 subject=referral.subject,
                 action_type="REFERRAL_RECEIVED",

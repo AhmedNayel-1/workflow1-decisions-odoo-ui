@@ -1,4 +1,58 @@
 /* odoo-version: HTML owns the subject layout; this script handles existing interactions only. */
+/* action forms open in a dialog on every page, including the record view without the old gh-layout shell */
+(function(){
+/* add-actions open the existing form in a dialog (same <form>, moved, not rebuilt) */
+var dlg=null,lastFocus=null;
+function close(){
+  if(!dlg)return;var d=dlg;dlg=null;
+  d.home.appendChild(d.form);d.root.remove();document.removeEventListener('keydown',d.key,true);
+  if(d.details)d.details.open=false;
+  var lf=lastFocus;setTimeout(function(){if(lf&&!lf.offsetParent){var pop=lf.closest&&lf.closest('.od-pop,.ox-dropdown');var tb=pop&&document.querySelector('[data-pop="'+pop.id+'"]');if(tb)lf=tb;}if(lf&&lf.focus)lf.focus();},0);
+}
+function open(details,trigger){
+  close();lastFocus=trigger;var _ap=document.getElementById('od-add-pop');if(_ap)_ap.hidden=true;
+  var form=details.querySelector(':scope>.dd-b');if(!form)return false;
+  var title=(details.querySelector('summary')||{}).textContent||'';title=title.replace(/\s+/g,' ').trim();
+  var root=document.createElement('div');root.className='od-modal';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label',title);
+  root.innerHTML='<div class="od-modal-box"><div class="od-modal-h"><b></b><button type="button" class="iconbtn" data-od-close aria-label="إغلاق">×</button></div><div class="od-modal-b"></div></div>';
+  root.querySelector('b').textContent=title;
+  root.querySelector('.od-modal-b').appendChild(form);
+  document.body.appendChild(root);
+  var sel=form.querySelector('select[name=assigned_to_id]');
+  if(sel&&!sel.querySelector('option[value=""]')){var o=document.createElement('option');o.value='';o.textContent='— اختر المكلَّف —';o.setAttribute('data-od-placeholder','');sel.insertBefore(o,sel.firstChild);sel.value='';}
+  var key=function(e){
+    if(e.key==='Escape'){e.preventDefault();close();return;}
+    if(e.key!=='Tab')return;
+    var f=[].slice.call(root.querySelectorAll('a[href],button,input,select,textarea,[tabindex]')).filter(function(x){return !x.disabled&&x.offsetParent!==null&&x.tabIndex>=0;});
+    if(!f.length)return;var a=f[0],z=f[f.length-1];
+    if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus();}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus();}
+  };
+  document.addEventListener('keydown',key,true);
+  root.addEventListener('mousedown',function(e){if(e.target===root||e.target.closest('[data-od-close]'))close();});
+  root.addEventListener('click',function(e){if(dlg&&e.target.closest('[data-od-close]'))close();});
+  dlg={root:root,form:form,home:details,details:details,key:key};
+  var first=form.querySelector('input:not([type=hidden]),textarea,select');if(first)first.focus({preventScroll:true});root.querySelector('.od-modal-b').scrollTop=0;
+  return true;
+}
+document.addEventListener('click',function(e){
+  var a=e.target.closest('[data-open-details]');if(!a)return;
+  var id=(a.getAttribute('href')||'').slice(1),d=id&&document.getElementById(id);
+  if(!d||d.tagName!=='DETAILS')return;
+  e.preventDefault();e.stopImmediatePropagation();open(d,a);
+},true);
+/* Specialist actions reuse the existing action forms and modal host. */
+document.addEventListener('change',function(e){
+  var select=e.target.closest&&e.target.closest('[data-specialist-action-select]');
+  if(!select)return;
+  var action=select.value;select.value='';
+  if(!action)return;
+  var launcher=document.querySelector('[data-specialist-launch="'+action+'"]');
+  if(!launcher)return;
+  var targetId=(launcher.getAttribute('href')||'').slice(1);
+  var target=targetId&&document.getElementById(targetId);
+  if(target&&target.tagName==='DETAILS')open(target,select);
+});
+})();
 (function(){
   var lay=document.querySelector('.gh-layout'),nav=document.querySelector('[data-subject-nav]');
   if(!lay||!nav)return;
@@ -30,57 +84,6 @@
     var cur=panels.filter(function(x){return x.classList.contains('od-on')})[0];
     try{sessionStorage.setItem(KEEP,JSON.stringify({t:Date.now(),p:cur&&cur.id,y:Math.round(window.scrollY),c:box?box.scrollTop:0}));}catch(_e){}
   },true);
-  /* add-actions open the existing form in a dialog (same <form>, moved, not rebuilt) */
-  var dlg=null,lastFocus=null;
-  function close(){
-    if(!dlg)return;var d=dlg;dlg=null;
-    d.home.appendChild(d.form);d.root.remove();document.removeEventListener('keydown',d.key,true);
-    if(d.details)d.details.open=false;
-    var lf=lastFocus;setTimeout(function(){if(lf&&!lf.offsetParent){var pop=lf.closest&&lf.closest('.od-pop,.ox-dropdown');var tb=pop&&document.querySelector('[data-pop="'+pop.id+'"]');if(tb)lf=tb;}if(lf&&lf.focus)lf.focus();},0);
-  }
-  function open(details,trigger){
-    close();lastFocus=trigger;var _ap=document.getElementById('od-add-pop');if(_ap)_ap.hidden=true;
-    var form=details.querySelector(':scope>.dd-b');if(!form)return false;
-    var title=(details.querySelector('summary')||{}).textContent||'';title=title.replace(/\s+/g,' ').trim();
-    var root=document.createElement('div');root.className='od-modal';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label',title);
-    root.innerHTML='<div class="od-modal-box"><div class="od-modal-h"><b></b><button type="button" class="iconbtn" data-od-close aria-label="إغلاق">×</button></div><div class="od-modal-b"></div></div>';
-    root.querySelector('b').textContent=title;
-    root.querySelector('.od-modal-b').appendChild(form);
-    document.body.appendChild(root);
-    var sel=form.querySelector('select[name=assigned_to_id]');
-    if(sel&&!sel.querySelector('option[value=""]')){var o=document.createElement('option');o.value='';o.textContent='— اختر المكلَّف —';o.setAttribute('data-od-placeholder','');sel.insertBefore(o,sel.firstChild);sel.value='';}
-    var key=function(e){
-      if(e.key==='Escape'){e.preventDefault();close();return;}
-      if(e.key!=='Tab')return;
-      var f=[].slice.call(root.querySelectorAll('a[href],button,input,select,textarea,[tabindex]')).filter(function(x){return !x.disabled&&x.offsetParent!==null&&x.tabIndex>=0;});
-      if(!f.length)return;var a=f[0],z=f[f.length-1];
-      if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus();}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus();}
-    };
-    document.addEventListener('keydown',key,true);
-    root.addEventListener('mousedown',function(e){if(e.target===root||e.target.closest('[data-od-close]'))close();});
-    root.addEventListener('click',function(e){if(dlg&&e.target.closest('[data-od-close]'))close();});
-    dlg={root:root,form:form,home:details,details:details,key:key};
-    var first=form.querySelector('input:not([type=hidden]),textarea,select');if(first)first.focus({preventScroll:true});root.querySelector('.od-modal-b').scrollTop=0;
-    return true;
-  }
-  document.addEventListener('click',function(e){
-    var a=e.target.closest('[data-open-details]');if(!a)return;
-    var id=(a.getAttribute('href')||'').slice(1),d=id&&document.getElementById(id);
-    if(!d||d.tagName!=='DETAILS')return;
-    e.preventDefault();e.stopImmediatePropagation();open(d,a);
-  },true);
-  /* Specialist actions reuse the existing action forms and modal host. */
-  document.addEventListener('change',function(e){
-    var select=e.target.closest&&e.target.closest('[data-specialist-action-select]');
-    if(!select)return;
-    var action=select.value;select.value='';
-    if(!action)return;
-    var launcher=document.querySelector('[data-specialist-launch="'+action+'"]');
-    if(!launcher)return;
-    var targetId=(launcher.getAttribute('href')||'').slice(1);
-    var target=targetId&&document.getElementById(targetId);
-    if(target&&target.tagName==='DETAILS')open(target,select);
-  });
   // after a POST that re-renders with errors nothing is hidden: forms live inside their normal sections
 
   /* viewer docking: existing #pv overlay content is shown inside the activity column while it is open */

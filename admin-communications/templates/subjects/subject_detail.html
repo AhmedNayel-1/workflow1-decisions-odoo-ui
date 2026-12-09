@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load ui_extras static %}
 {% block title %}{{ subject.internal_number }}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/odoo.css' %}?v=16">{% endblock %}
-{% block extra_js %}<script src="{% static 'js/lite-thumbs.js' %}?v=2" defer></script><script src="{% static 'js/odoo.js' %}?v=23" defer></script><script>document.body.classList.add('fd-page','fd-full');(function(){var b=document.querySelector('.fd-more-btn'),p=document.querySelector('.fd-more-pop');if(!b)return;b.addEventListener('click',function(e){e.stopPropagation();p.hidden=!p.hidden});document.addEventListener('click',function(e){if(!e.target.closest('.fd-more-pop')||e.target.closest('a'))p.hidden=true},true);document.addEventListener('click',function(e){if(!e.target.closest('.fd-more-it'))return;var c=document.querySelector('.subnav a.gh-cur');setTimeout(function(){var n=document.querySelector('.subnav a.gh-cur');if(c&&n!==c)c.click()},0)},true)})();
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/odoo.css' %}?v=17">{% endblock %}
+{% block extra_js %}<script src="{% static 'js/lite-thumbs.js' %}?v=2" defer></script><script src="{% static 'js/odoo.js' %}?v=24" defer></script><script>document.body.classList.add('fd-page','fd-full');(function(){var b=document.querySelector('.fd-more-btn'),p=document.querySelector('.fd-more-pop');if(!b)return;b.addEventListener('click',function(e){e.stopPropagation();p.hidden=!p.hidden});document.addEventListener('click',function(e){if(!e.target.closest('.fd-more-pop')||e.target.closest('a'))p.hidden=true},true);document.addEventListener('click',function(e){if(!e.target.closest('.fd-more-it'))return;var c=document.querySelector('.subnav a.gh-cur');setTimeout(function(){var n=document.querySelector('.subnav a.gh-cur');if(c&&n!==c)c.click()},0)},true)})();
 (function(){var nav=document.querySelector('.o_nav');if(!nav)return;var links=[].slice.call(nav.querySelectorAll('a[data-jump]'));var panels=[].slice.call(document.querySelectorAll('.o_panel'));
 function show(id){var found=false;panels.forEach(function(p){var on=(p.id===id);p.hidden=!on;if(on)found=true;});
 links.forEach(function(a){var on=(a.getAttribute('data-jump')===id);a.classList.toggle('on',on);a.setAttribute('aria-selected',on?'true':'false');});
@@ -41,7 +41,6 @@ show(t&&t.classList.contains('o_panel')?h:(links[0]&&links[0].getAttribute('data
     {% if perms.can_suspend %}<a href="#action-specialist-suspension" data-open-details data-specialist-launch="suspension"></a>{% endif %}
   </div>
   {% endif %}
-  {% include "subjects/_fd_stepbar.html" %}
 
   {% if is_specialist_acting %}
   <div class="specialist-action-sources" hidden>
@@ -74,7 +73,6 @@ show(t&&t.classList.contains('o_panel')?h:(links[0]&&links[0].getAttribute('data
     </details>{% endif %}
   </div>
   {% endif %}
-  {% include "subjects/_fd_stepbar.html" %}
   <div class="o_sheet">
     <div class="o_sheet_head">
       <div class="o_name_block">
@@ -88,30 +86,24 @@ show(t&&t.classList.contains('o_panel')?h:(links[0]&&links[0].getAttribute('data
         <div class="o_record_meta">{{ subject.created_by.get_full_name|default:subject.created_by.username }} سجّل الموضوع في <span class="num">{{ subject.created_at|date:"Y-m-d H:i" }}</span>{% if subject.paper_number %} · {{ subject.paper_number_label }}: <bdi dir="ltr">{{ subject.paper_number }}</bdi>{% endif %}</div>
       </div>
       <div class="o_button_box fd-act-btns">{% url 'workflow:referral_create' subject.id as ref_url %}
-        {% if referrals %}
-        {% if subject.status != "CLOSED" %}
-        {% if perms.can_refer %}<a class="btn primary" href="{{ ref_url }}">{% icon 'share' 'sm' %} إحالة</a>{% endif %}
-        {% if perms.can_act %}<a class="btn" href="#action-upload" data-open-details>{% icon 'upload' 'sm' %} رفع مستند</a>{% endif %}
-        {% if perms.can_edit %}<a class="btn" href="#action-edit" data-open-details>{% icon 'edit' 'sm' %} تعديل البيانات</a>{% endif %}
-        {% if perms.can_suspend and subject.status != "SUSPENDED" %}<a class="btn" href="#action-suspend" data-open-details>{% icon 'clock' 'sm' %} تعليق</a>{% endif %}
-        {% if active_suspension and perms.can_resume %}<a class="btn primary" href="#action-resume" data-open-details>{% icon 'refresh' 'sm' %} استئناف بعد التعليق</a>{% endif %}
-        {% if perms.can_close %}<a class="btn" href="#action-close" data-open-details>{% icon 'archive' 'sm' %} إغلاق الموضوع</a>{% endif %}
-        {% if perms.can_memo %}<a class="btn" href="#action-memo" data-open-details>{% icon 'note' 'sm' %} إعداد مذكرة</a>{% endif %}
-        {% if perms.can_annotate %}<a class="btn" href="#action-annotation" data-open-details>{% icon 'edit' 'sm' %} إضافة تأشيرة</a>{% endif %}
-        {% if perms.can_task %}<a class="btn" href="#action-task" data-open-details>{% icon 'task' 'sm' %} تكليف بمهمة</a>{% endif %}
-        {% if perms.can_decide %}<a class="btn" href="{% url 'decisions:decision_create' subject.id %}">{% icon 'gavel' 'sm' %} إعداد قرار</a>{% endif %}
-        {% if guide and guide.primary.href != ref_url %}{% include "partials/guide_act.html" with a=guide.primary cls="btn" %}{% endif %}
-        {% else %}
-        {% if perms.can_reopen %}<a class="btn" href="#action-reopen" data-open-details>{% icon 'refresh' 'sm' %} إعادة فتح</a>{% endif %}
+        {% if subject.status == "CLOSED" %}
+        {% if perms.can_reopen %}<a class="btn primary" href="#action-reopen" data-open-details>{% icon 'refresh' 'sm' %} إعادة فتح</a>{% endif %}
         {% if perms.can_manage_access %}<a class="btn" href="#action-access" data-open-details>{% icon 'lock' 'sm' %} صلاحية اطلاع</a>{% endif %}
-        {% endif %}
-        <a class="btn" href="{% url 'subjects:subject_export_pdf' subject.id %}">{% icon 'download' 'sm' %} تصدير PDF</a>
+        {% else %}
+        {% if actionable_recipient %}
+        {% if actionable_recipient.status == 'PENDING' %}<a class="btn primary" href="#action-receive" data-open-details>{% icon 'check' 'sm' %} استلام</a>{% endif %}
+        <a class="btn{% if actionable_recipient.status != 'PENDING' %} primary{% endif %}" href="#action-complete" data-open-details>{% icon 'check' 'sm' %} إنهاء خطوتي</a>
+        <a class="btn line-bad" href="#{% if is_specialist_acting %}action-specialist-return{% else %}action-return{% endif %}" data-open-details>{% icon 'refresh' 'sm' %} رفض وإرجاع</a>
+        {% if perms.can_refer %}<a class="btn" href="{{ ref_url }}">{% icon 'share' 'sm' %} إحالة</a>{% endif %}
         {% else %}
         {% if perms.can_refer %}<a class="btn primary" href="{{ ref_url }}">{% icon 'share' 'sm' %} إحالة</a>{% endif %}
+        {% endif %}
         {% if perms.can_memo %}<a class="btn" href="#action-memo" data-open-details>{% icon 'note' 'sm' %} إعداد مذكرة</a>{% endif %}
         {% if perms.can_act %}<a class="btn" href="#action-upload" data-open-details>{% icon 'upload' 'sm' %} رفع مستند</a>{% endif %}
         {% if perms.can_edit %}<a class="btn" href="#action-edit" data-open-details>{% icon 'edit' 'sm' %} تعديل البيانات</a>{% endif %}
         <details class="o_more"><summary class="btn">أدوات أخرى</summary><div class="o_more_pop">
+          {% if active_suspension and perms.can_resume %}<a href="#action-resume" data-open-details>{% icon 'refresh' 'sm' %} استئناف بعد التعليق</a>{% endif %}
+          {% if guide and not actionable_recipient and guide.primary.href != ref_url %}{% include "partials/guide_act.html" with a=guide.primary cls="o_menu_item" %}{% endif %}
           {% if perms.can_decide %}<a href="{% url 'decisions:decision_create' subject.id %}">{% icon 'gavel' 'sm' %} إعداد قرار</a>{% endif %}
           {% if perms.can_annotate %}<a href="#action-annotation" data-open-details>{% icon 'edit' 'sm' %} إضافة تأشيرة</a>{% endif %}
           {% if perms.can_task %}<a href="#action-task" data-open-details>{% icon 'task' 'sm' %} تكليف بمهمة</a>{% endif %}
@@ -121,8 +113,7 @@ show(t&&t.classList.contains('o_panel')?h:(links[0]&&links[0].getAttribute('data
         </div></details>
         {% endif %}
       </div>
-    </div>
-    {% if fd_unreferred %}<div class="o_guidance" role="note">خطوتك الآن — الموضوع لديك، ولم يصل إلى أحد بعد. بإمكانك إحالته إلى من ينفّذه، أو العمل عليه بنفسك.</div>{% endif %}
+    {% if actionable_recipient %}<div class="o_guidance" role="note"><b>{% if actionable_recipient.status == 'PENDING' %}بانتظار استلامك{% else %}الموضوع لديك الآن{% endif %}</b> — أحاله {{ actionable_recipient.referral.referred_by.get_full_name|default:actionable_recipient.referral.referred_by.username }} · {{ actionable_recipient.referral.get_purpose_display }}.{% if actionable_recipient.referral.notes %} «{{ actionable_recipient.referral.notes }}»{% endif %} {% if actionable_recipient.status == 'PENDING' %}استلمه أو أنهِ خطوتك، أو أعده للمحيل.{% else %}أنهِ خطوتك، أو أعده للمحيل.{% endif %}</div>{% elif fd_unreferred %}<div class="o_guidance" role="note">خطوتك الآن — الموضوع لديك، ولم يصل إلى أحد بعد. بإمكانك إحالته إلى من ينفّذه، أو العمل عليه بنفسك.</div>{% endif %}
     <div class="o_group">
       <div class="o_field"><span class="o_label">المسؤول الحالي</span><span class="o_value">{{ fd_holder }}</span></div>
       <div class="o_field"><span class="o_label">نوع المعاملة</span><span class="o_value">{{ subject.transaction_type.name }}</span></div>
@@ -249,6 +240,8 @@ show(t&&t.classList.contains('o_panel')?h:(links[0]&&links[0].getAttribute('data
       <label class="fld full"><span>ملاحظات الاستيفاء</span><textarea class="in" name="fulfillment_notes" rows="2"></textarea></label><label class="fld full"><span>المستند المستوفى <small>(اختياري، ويمكن تسجيل الاستيفاء بدونه)</small></span><input data-pf-auto type="file" name="fulfillment_attachment"></label><div class="full"><button class="btn ok" type="submit">استئناف العمل</button></div></form></details>{% endif %}</div>{% endfor %}
 
   {% if subject.status != "CLOSED" %}<div class="grid g2 mt">
+    {% if actionable_recipient.status == "PENDING" %}<details class="dd" name="subject-act" id="action-receive"><summary>{% icon 'check' 'sm' %} استلام الموضوع {% icon 'chevd' 'sm' %}</summary><form class="dd-b col" method="post" action="{% url 'workflow:referral_respond' actionable_recipient.id %}">{% csrf_token %}<input type="hidden" name="next" value="{{ nxt }}"><input type="hidden" name="action" value="receive_only"><label class="fld full"><span>ملاحظة (اختياري)</span><textarea class="in" name="response_notes" rows="2" placeholder="ملاحظة مع الاستلام (اختياري)"></textarea></label><div><button class="btn primary" type="submit">تأكيد الاستلام</button></div></form></details>{% endif %}
+    {% if actionable_recipient %}<details class="dd" name="subject-act" id="action-complete"><summary>{% icon 'check' 'sm' %} إنهاء خطوتي {% icon 'chevd' 'sm' %}</summary><form class="dd-b col" method="post" action="{% url 'workflow:referral_respond' actionable_recipient.id %}">{% csrf_token %}<input type="hidden" name="next" value="{{ nxt }}"><input type="hidden" name="action" value="complete"><label class="fld full"><span>ملاحظة (اختياري)</span><textarea class="in" name="response_notes" rows="2" placeholder="ما تم إنجازه (اختياري)"></textarea></label><div><button class="btn primary" type="submit">إنهاء خطوتي</button></div></form></details>{% endif %}
     {% if actionable_recipient and not is_specialist_acting %}<details class="dd" name="subject-act" id="action-return"><summary>{% icon 'refresh' 'sm' %} إرجاع الموضوع للمحيل {% icon 'chevd' 'sm' %}</summary><form class="dd-b col" method="post" action="{% url 'workflow:referral_reject' actionable_recipient.id %}">{% csrf_token %}<input type="hidden" name="next" value="{{ nxt }}"><label class="fld full"><span>سبب الإرجاع</span><textarea class="in" name="reason" rows="2" required></textarea></label><button class="btn sm primary" type="submit">إرجاع</button></form></details>{% endif %}
     {% if perms.can_act %}<details class="dd" name="subject-act" id="action-outgoing"><summary>{% icon 'share' 'sm' %} مراسلة صادرة: تجهيز أو تسجيل إرسال (لا يرسل النظام شيئاً) {% icon 'chevd' 'sm' %}</summary><form class="dd-b col" method="post">{% csrf_token %}<input type="hidden" name="action" value="record_outgoing"><select class="in" name="kind" required><option value="">— نوع المراسلة —</option>{% for v, l in outgoing_kind_choices %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select><select class="in" name="parent_id"><option value="">— للاستعجال: الطلب الأصلي —</option>{% for r in open_outgoing_requests %}<option value="{{ r.id }}">{{ r.recipient_entity }}: {{ r.title|short:40 }}</option>{% endfor %}</select><input class="in" name="recipient_entity" placeholder="الجهة"><input class="in" name="title" placeholder="موضوع المراسلة"><textarea class="in" name="notes" rows="2" placeholder="ملاحظات (اختياري)"></textarea><label class="row gap-s"><input type="checkbox" name="sent_confirmed" value="1"> أُرسلت فعلاً (بدونها تُحفظ كمسودة ولا يُنتظر ردها)</label><div><button class="btn primary" type="submit">حفظ المراسلة</button></div></form></details>{% endif %}
     {% if perms.can_act %}<details class="dd" name="subject-act" id="action-notice"><summary>{% icon 'check' 'sm' %} تسجيل إخطار تم فعلاً {% icon 'chevd' 'sm' %}</summary><form class="dd-b col" method="post">{% csrf_token %}<input type="hidden" name="action" value="record_notice"><input class="in" name="recipient_name" placeholder="اسم المُخطَر" required><select class="in" name="method" required><option value="">— وسيلة الإخطار —</option>{% for v, l in notice_method_choices %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select><input class="in" name="method_other" placeholder="وسيلة أخرى (اختياري)"><select class="in" name="annotation_id"><option value="">— مرتبط بتأشيرة (اختياري) —</option>{% for a in annotations %}<option value="{{ a.id }}">{{ a.annotation_text|short:40 }}</option>{% endfor %}</select><textarea class="in" name="notes" rows="2" placeholder="ملاحظات (اختياري)"></textarea><div><button class="btn primary" type="submit">تسجيل الإخطار</button></div></form></details>{% endif %}
