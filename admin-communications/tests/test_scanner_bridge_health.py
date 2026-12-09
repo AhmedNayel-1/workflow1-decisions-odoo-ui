@@ -51,6 +51,14 @@ class HealthContractTests(unittest.TestCase):
         self.addCleanup(srv.shutdown)
         return srv
 
+    def post(self, srv, path, body):
+        port = srv.server_address[1]
+        req = urllib.request.Request("http://127.0.0.1:%d%s" % (port, path),
+                                     data=json.dumps(body).encode("utf-8"),
+                                     headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            return r.status, r.headers.get("Content-Type"), r.read()
+
     def get(self, srv, path):
         port = srv.server_address[1]
         with urllib.request.urlopen("http://127.0.0.1:%d%s" % (port, path), timeout=5) as r:
@@ -94,6 +102,32 @@ class HealthContractTests(unittest.TestCase):
         self.assertTrue(body["ok"])
         self.assertFalse(body["ready"])
         self.assertIn("error", body)
+
+
+class ScanOutputTests(unittest.TestCase):
+    """مخرج /scan: الافتراضي صورة JPEG لكل صفحة (تُعاين)، وPDF اختياري."""
+
+    serve = HealthContractTests.serve
+    post = HealthContractTests.post
+
+    def test_default_is_one_jpeg_page(self):
+        code, ctype, body = self.post(self.serve(bridge.MockDriver()), "/scan", {"source": "flatbed"})
+        self.assertEqual(code, 200)
+        self.assertEqual(ctype, "image/jpeg")
+        self.assertTrue(body.startswith(b"\xff\xd8\xff"), "لازم JPEG حقيقي لا PNG بامتداد jpg")
+
+    def test_pdf_still_selectable(self):
+        code, ctype, body = self.post(self.serve(bridge.MockDriver()), "/scan", {"format": "pdf"})
+        self.assertEqual(ctype, "application/pdf")
+        self.assertTrue(body.startswith(b"%PDF"))
+
+    def test_multi_page_names_and_mime_are_honest(self):
+        code, ctype, body = self.post(self.serve(bridge.MockDriver()), "/scan", {"source": "adf"})
+        d = json.loads(body.decode("utf-8"))
+        self.assertEqual(d["count"], 3)
+        for p in d["pages"]:
+            self.assertTrue(p["name"].endswith(".jpg"), p["name"])
+            self.assertEqual(p["mime"], "image/jpeg")
 
 
 class SlowDriver(bridge.BaseDriver):

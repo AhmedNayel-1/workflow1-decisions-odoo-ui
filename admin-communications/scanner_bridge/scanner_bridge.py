@@ -12,7 +12,10 @@
 
 نقاط النهاية:
     GET  /health  -> {"ok": true, "driver": "wia", "devices": [{"id","name"}]}
-    POST /scan    -> {"device": "<id أو فراغ>", "format": "png|pdf"}  => بايتات الصفحة
+    POST /scan    -> {"device": "<id أو فراغ>", "format": "images|pdf"}
+                     images (الافتراضي): صفحة واحدة => بايتات image/jpeg؛ عدة صفحات =>
+                     {"ok":true,"count":N,"pages":[{"name","mime","b64"}]}
+                     pdf: ملف PDF واحد => application/pdf
 """
 import argparse
 import io
@@ -30,7 +33,7 @@ ALLOWED_ORIGINS = []
 TOKEN = ""
 # بصمة النسخة: تظهر في /health و/status حتى نعرف أي بناء هو الشغال فعلاً
 # على جهاز المستخدم (النسخة القديمة كانت تردّ أيضاً على /health).
-BUILD = "2026-12-09c"
+BUILD = "2026-12-09d"
 
 # ما ينقص على جهاز ويندوز 7 نظيف، ومن أين يُنزَّل. تُعرض للمستخدم عند فشل
 # تشغيل الخدمة أو فشل قراءة الاسكانر، بدل أن يفشل البرنامج بصمت.
@@ -425,7 +428,8 @@ class Handler(BaseHTTPRequestHandler):
     def _dev_payload(self):
         st = dev_state()
         payload = {"build": BUILD, "devices": st["devices"] or [],
-                   "ready": st["devices"] is not None, "pending": st["pending"]}
+                   "ready": st["devices"] is not None, "pending": st["pending"],
+                   "formats": ["images", "pdf"], "default_format": "images"}
         if st["at"]:
             payload["age_s"] = round(time.time() - st["at"], 1)
         if st["error"]:
@@ -460,7 +464,9 @@ class Handler(BaseHTTPRequestHandler):
             payload = {}
         device = payload.get("device") or None
         source = (payload.get("source") or "flatbed").lower()
-        fmt = (payload.get("format") or "pdf").lower()
+        # الافتراضي: صورة لكل صفحة. PDF اختياري. الصفحة تعرض صورة مباشرة،
+        # وملف PDF واحد لا يُعاين، وكان هو الافتراضي فيصل للمستخدم كشارة PDF.
+        fmt = (payload.get("format") or "images").lower()
         STATE["busy"] = True
         try:
             pages = DRIVER.scan_pages(device, source)
@@ -483,12 +489,37 @@ class Handler(BaseHTTPRequestHandler):
             buf = io.BytesIO()
             imgs[0].save(buf, format="PDF", save_all=True, append_images=imgs[1:])
             data, ctype = buf.getvalue(), "application/pdf"
-        else:  # صور منفصلة: JSON فيه الصفحات
+        else:  # صورة لكل صفحة (الافتراضي): JPEG، وPNG لو طُلبت صراحةً
             import base64
+            from PIL import Image
             stamp = time.strftime("%Y%m%d_%H%M%S")
-            payload_out = {"ok": True, "pages": [
-                {"name": "scan_%s_p%d.png" % (stamp, i + 1), "mime": "image/png",
-                 "b64": base64.b64encode(b).decode("ascii")} for i, b in enumerate(pages)]}
+            ext, mime, pil_fmt = ("png", "image/png", "PNG") if fmt == "png" else ("jpg", "image/jpeg", "JPEG")
+            encoded = []
+            for b in pages:
+                im = Image.open(io.BytesIO(b)).convert("RGB")
+                out = io.BytesIO()
+                if pil_fmt == "JPEG":
+                    im.save(out, format="JPEG", quality=88, optimize=True)
+                else:
+                    im.save(out, format="PNG")
+                encoded.append(out.getvalue())
+            names = ["scan_%s_p%d.%s" % (stamp, i + 1, ext) for i in range(len(encoded))]
+            STATE["last_bytes"] = sum(len(x) for x in encoded)
+            if len(encoded) == 1:
+                # صفحة واحدة: البايتات نفسها بنوع صورة صحيح، فيعرضها <img> أو blob مباشرة
+                self.send_response(200)
+                self.send_header("Content-Type", mime)
+                self.send_header("Content-Disposition", 'inline; filename="%s"' % names[0])
+                self.send_header("Content-Length", str(len(encoded[0])))
+                self._cors()
+                self.end_headers()
+                self.wfile.write(encoded[0])
+                return
+            payload_out = {"ok": True, "format": "png" if ext == "png" else "images",
+                           "mime": mime, "count": len(encoded),
+                           "pages": [{"name": names[i], "mime": mime,
+                                      "b64": base64.b64encode(encoded[i]).decode("ascii")}
+                                     for i in range(len(encoded))]}
             body = json.dumps(payload_out).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
