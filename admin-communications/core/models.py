@@ -287,18 +287,3 @@ class ActionChoice(models.Model):
 
     def __str__(self):
         return self.name
-
-
-class StoredBlob(models.Model):
-    """بايتات ملف مرفوع، محفوظة في قاعدة البيانات بدل قرص الخادم (القرص غير دائم)."""
-    name = models.CharField("اسم التخزين", max_length=500, unique=True)
-    size = models.BigIntegerField("الحجم بالبايت", default=0)
-    data = models.BinaryField("المحتوى")
-    created = models.DateTimeField("تاريخ الحفظ", auto_now_add=True)
-
-    class Meta:
-        verbose_name = "ملف محفوظ"
-        verbose_name_plural = "الملفات المحفوظة في قاعدة البيانات"
-
-    def __str__(self):
-        return "%s (%d بايت)" % (self.name, self.size or 0)

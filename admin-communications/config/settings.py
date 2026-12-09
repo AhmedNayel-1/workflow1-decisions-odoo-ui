@@ -267,7 +267,7 @@ if os.environ.get("DJANGO_BEHIND_TLS_PROXY", "False").lower() in ("1", "true", "
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 STORAGES = {
-    "default": {"BACKEND": "core.dbstorage.DatabaseStorage"},
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
 }
 
