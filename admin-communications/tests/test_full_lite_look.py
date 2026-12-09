@@ -25,7 +25,8 @@ class FullLook(TestCase):
         s = self.subj("IN_PROGRESS")
         page = client("hr_sec").get(f"/subjects/{s.id}/").content.decode()
         self.assertIn('class="fd-statusbar"', page)
-        self.assertIn('class="fd-panel fd-act"', page)
+        self.assertIn('class="o_form_view"', page)
+        self.assertIn('class="o_button_box fd-act-btns"', page)
         for ident in ("action-upload", "action-memo", "action-annotation", "action-task", "action-edit", "action-suspend", "action-close", "action-outgoing", "action-notice"):
             self.assertIn(f'id="{ident}"', page)
             self.assertIn(f'href="#{ident}"', page)

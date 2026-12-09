@@ -2044,7 +2044,11 @@ def _lite_status_ctx(user, subject):
     """شريط الحالة بنمط «متابعة إدارية»: الحالات التي مر بها الموضوع ومدّتها + خيارات التغيير اليدوي (نفس منطق lite)."""
     from followup.views import _status_steps, _status_options
     steps, more = _status_steps(subject)
-    return {"fd_steps": steps, "fd_steps_more": more, "fd_status_options": _status_options(user, subject)}
+    options = _status_options(user, subject)
+    targets = {o["code"] for o in options}
+    for st in steps:
+        st["target"] = st["code"] in targets
+    return {"fd_steps": steps, "fd_steps_more": more, "fd_status_options": options}
 
 
 @login_required

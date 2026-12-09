@@ -1,7 +1,15 @@
 {% extends "base.html" %}{% load ui_extras static %}
 {% block title %}{{ subject.internal_number }}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/odoo.css' %}?v=15">{% endblock %}
-{% block extra_js %}<script src="{% static 'js/lite-thumbs.js' %}?v=2" defer></script><script src="{% static 'js/odoo.js' %}?v=23" defer></script><script>document.body.classList.add('fd-page','fd-full');(function(){var b=document.querySelector('.fd-more-btn'),p=document.querySelector('.fd-more-pop');if(!b)return;b.addEventListener('click',function(e){e.stopPropagation();p.hidden=!p.hidden});document.addEventListener('click',function(e){if(!e.target.closest('.fd-more-pop')||e.target.closest('a'))p.hidden=true},true);document.addEventListener('click',function(e){if(!e.target.closest('.fd-more-it'))return;var c=document.querySelector('.subnav a.gh-cur');setTimeout(function(){var n=document.querySelector('.subnav a.gh-cur');if(c&&n!==c)c.click()},0)},true)})();</script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/odoo.css' %}?v=16">{% endblock %}
+{% block extra_js %}<script src="{% static 'js/lite-thumbs.js' %}?v=2" defer></script><script src="{% static 'js/odoo.js' %}?v=23" defer></script><script>document.body.classList.add('fd-page','fd-full');(function(){var b=document.querySelector('.fd-more-btn'),p=document.querySelector('.fd-more-pop');if(!b)return;b.addEventListener('click',function(e){e.stopPropagation();p.hidden=!p.hidden});document.addEventListener('click',function(e){if(!e.target.closest('.fd-more-pop')||e.target.closest('a'))p.hidden=true},true);document.addEventListener('click',function(e){if(!e.target.closest('.fd-more-it'))return;var c=document.querySelector('.subnav a.gh-cur');setTimeout(function(){var n=document.querySelector('.subnav a.gh-cur');if(c&&n!==c)c.click()},0)},true)})();
+(function(){var nav=document.querySelector('.o_nav');if(!nav)return;var links=[].slice.call(nav.querySelectorAll('a[data-jump]'));var panels=[].slice.call(document.querySelectorAll('.o_panel'));
+function show(id){var found=false;panels.forEach(function(p){var on=(p.id===id);p.hidden=!on;if(on)found=true;});
+links.forEach(function(a){var on=(a.getAttribute('data-jump')===id);a.classList.toggle('on',on);a.setAttribute('aria-selected',on?'true':'false');});
+if(found){try{history.replaceState(null,'','#'+id);}catch(e){}}}
+links.forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();show(a.getAttribute('data-jump'));});});
+var h=(location.hash||'').replace('#','');var t=document.getElementById(h);
+show(t&&t.classList.contains('o_panel')?h:(links[0]&&links[0].getAttribute('data-jump')));})();
+</script>{% endblock %}
 {% block cp_extra %}{% qs request as subject_detail_qs %}{% if pager %}<nav class="od-pager" aria-label="التنقل بين الموضوعات"><span class="num">{{ pager.pos }} / {{ pager.total }}</span>{% if pager.prev %}<a class="btn sm" href="{% url 'subjects:subject_detail' pager.prev %}{% if subject_detail_qs %}?{{ subject_detail_qs }}{% endif %}" aria-label="الموضوع السابق" title="السابق">&rsaquo;</a>{% else %}<span class="btn sm dis" aria-hidden="true">&rsaquo;</span>{% endif %}{% if pager.next %}<a class="btn sm" href="{% url 'subjects:subject_detail' pager.next %}{% if subject_detail_qs %}?{{ subject_detail_qs }}{% endif %}" aria-label="الموضوع التالي" title="التالي">&lsaquo;</a>{% else %}<span class="btn sm dis" aria-hidden="true">&lsaquo;</span>{% endif %}</nav>{% endif %}
 {% endblock %}
 {% block heading %}<a class="crumb" href="{% url 'subjects:subject_list' %}">الموضوعات</a><span class="crumb-sep" aria-hidden="true">/</span> <span class="num">{{ subject.internal_number }}</span>{% endblock %}
@@ -11,8 +19,8 @@
 
 
 
-<div class="layout-3 gh-layout{% if is_specialist_acting %} specialist-mode{% endif %}">
-<div class="col" style="gap:16px;min-width:0">
+<div class="o_form_view{% if is_specialist_acting %} specialist-mode{% endif %}">
+<div class="o_form_main">
   {% if is_specialist_acting %}
   <section class="panel specialist-action-menu" aria-label="إجراءات الموظف المختص">
     <div class="panel-h"><h3>إجراء</h3><span class="muted xs">اختر الإجراء لفتح نافذة التنفيذ</span></div>
@@ -32,7 +40,7 @@
     {% if perms.can_decide %}<a href="#action-specialist-decision" data-open-details data-specialist-launch="decision"></a>{% endif %}
     {% if perms.can_suspend %}<a href="#action-specialist-suspension" data-open-details data-specialist-launch="suspension"></a>{% endif %}
   </div>
-  {% else %}{% include "subjects/_fd_act.html" %}{% endif %}
+  {% endif %}
   {% include "subjects/_fd_stepbar.html" %}
 
   {% if is_specialist_acting %}
@@ -66,55 +74,84 @@
     </details>{% endif %}
   </div>
   {% endif %}
-  <div class="od-sheet">
-<section class="fd-panel fd-body sd-head">
- <h2 class="fd-title">{{ subject.title }}</h2>
- <div class="fd-badges"><span class="fd-bd fd-bd-num"><bdi dir="ltr">{{ subject.internal_number }}</bdi></span><span class="fd-bd fd-bd-st">{{ subject.get_status_display }}</span><span class="fd-bd fd-bd-hot">{% icon 'alert' 'sm' %} {{ subject.priority.name }}</span><span class="fd-bd fd-bd-hot">{% icon 'lock' 'sm' %} {{ subject.confidentiality.name }}</span>{% if subject.is_overdue %}<span class="fd-bd fd-bd-late">{% icon 'clock' 'sm' %} متأخر</span>{% endif %}</div>
- <div class="fd-reg">{{ subject.created_by.get_full_name|default:subject.created_by.username }} سجّل الموضوع في <span class="num">{{ subject.created_at|date:"Y-m-d H:i" }}</span>{% if subject.paper_number %} · {{ subject.paper_number_label }}: <bdi dir="ltr">{{ subject.paper_number }}</bdi>{% endif %}</div>
- <div class="fd-stats"><a data-jump="sec-documents" href="#sec-documents"><b>{{ doc_links|length }}</b> المستندات</a><a data-jump="sec-memos" href="#sec-memos"><b>{{ memos|length }}</b> المذكرات</a><a data-jump="sec-referrals" href="#sec-referrals"><b>{{ referrals|length }}</b> الإحالات</a><a data-jump="sec-timeline" href="#sec-timeline"><b>{{ workflow_stages|length|add:activity_logs.count }}</b> مراحل وسجل النشاط</a></div>
- <div class="fd-grid">
-  <div class="fd-item"><span>المسؤول الحالي</span><b>{{ fd_holder }}</b></div>
-  <div class="fd-item"><span>نوع المعاملة</span><b>{{ subject.transaction_type.name }}</b></div>
-  <div class="fd-item"><span>الاستحقاق</span><b class="num{% if subject.is_overdue %} fd-late{% endif %}">{{ subject.due_date|date:"Y-m-d"|default:"—" }}</b></div>
-  <div class="fd-item"><span>الأولوية / السرية</span><b>{{ subject.priority.name }} · {{ subject.confidentiality.name }}</b></div>
-  <div class="fd-item"><span>الاتجاه</span><b>{% if subject.direction == "OUT" %}صادر{% elif subject.direction == "IN" %}وارد{% else %}داخلي{% endif %}</b></div>
-  {% if subject.origin_unit or subject.origin_external %}<div class="fd-item"><span>{% if subject.direction == "OUT" %}الصادر إلى{% else %}الوارد من{% endif %}</span><b>{% if subject.origin_unit %}{{ subject.origin_unit.name }}{% else %}{{ subject.origin_external.name }}{% endif %}</b></div>{% endif %}
-  <div class="fd-item"><span>{{ subject.paper_number_label }}</span><b>{{ subject.paper_number|default:"—" }}</b></div>
-  {% if subject.received_date or subject.sent_date %}<div class="fd-item"><span>{% if subject.direction == "OUT" %}تاريخ الإرسال{% else %}تاريخ الاستلام{% endif %}</span><b class="num">{{ subject.sent_date|default:subject.received_date|date:"Y-m-d" }}</b></div>{% endif %}
-  {% if subject.signer_name %}<div class="fd-item"><span>الموقّع</span><b>{{ subject.signer_name }}</b></div>{% endif %}
-  {% if subject.applicant_name %}<div class="fd-item"><span>مقدم الطلب / المعني</span><b>{{ subject.applicant_name }}</b></div>{% endif %}
-  <div class="fd-item"><span>القطاع / الوحدة</span><b>{{ subject.sector.name }} — {{ subject.org_unit.name }}</b></div>
-  <div class="fd-item"><span>تاريخ التسجيل</span><b class="num">{{ subject.created_at|date:"Y-m-d H:i" }}</b></div>
-  <div class="fd-item"><span>سجّله</span><b>{{ subject.created_by.get_full_name|default:subject.created_by.username }}</b></div>
-  {% if subject.closure_outcome or subject.closure_notes %}<div class="fd-item"><span>{% if subject.status != 'CLOSED' %}نتيجة الإغلاق السابق{% else %}نتيجة الإغلاق{% endif %}</span><b>{{ subject.closure_outcome|default:"—" }}</b></div><div class="fd-item"><span>{% if subject.status != 'CLOSED' %}مبرر الإغلاق السابق{% else %}مبرر الإغلاق{% endif %}</span><b>{{ subject.closure_notes|default:"—" }}</b></div>{% endif %}
- </div>
- {% if subject.description %}<p class="fd-desc">{{ subject.description }}</p>{% endif %}
-</section>
-
-
-
-<nav class="subnav" aria-label="أقسام الموضوع" data-subject-nav><a href="#sec-documents" data-jump="sec-documents">المستندات <span class="cnt">{{ doc_links|length }}</span></a><a href="#sec-memos" data-jump="sec-memos">المذكرات <span class="cnt">{{ memos|length }}</span></a><a href="#sec-referrals" data-jump="sec-referrals">الإحالات <span class="cnt">{{ referrals|length }}</span></a><a href="#sec-tasks" data-jump="sec-tasks">القرارات</a><a href="#sec-closure" data-jump="sec-closure">الإجراءات</a><a href="#sec-stages" data-jump="sec-stages" data-gh-first>التفاصيل</a></nav>
-
-  </div>
-  <section class="panel gh-side od-detail" id="sec-stages"><div class="panel-b">
-  <div class="sd-side-sec"><small>المرحلة <span class="num">{% for st in workflow_steps %}{% if st.current %}{{ st.id }}{% endif %}{% endfor %}</span> من <span class="num">{{ workflow_steps|length }}</span></small>
-  <div class="sd-bar" aria-hidden="true">{% for st in workflow_steps %}<i class="{% if st.done %}done{% elif st.current %}now{% endif %}"></i>{% endfor %}</div>
-  <div class="steps">{% for st in workflow_steps %}<div class="step {% if st.done %}done{% endif %} {% if st.current %}now{% endif %}"><i>{% if st.done %}✓{% else %}{{ st.id }}{% endif %}</i><span>{{ st.title }}</span></div>{% endfor %}</div></div>
-  <div class="case-meta">
-    <div data-sd-people hidden><small>شاركوا في النشاط</small><span class="sd-people"></span></div>
-    <div><small>الارتباطات</small><b class="sd-links">{{ doc_links|length }} مستند · {{ referrals|length }} إحالة · {{ memos|length }} مذكرة</b></div>
-    <div class="sd-full"><details><summary>بيانات المعاملة الكاملة</summary><div class="sd-full-b">
-    <div><small>{{ subject.paper_number_label }}</small><b>{{ subject.paper_number|default:"—" }}</b></div>
-    <div><small>تاريخ التسجيل</small><b class="num">{{ subject.created_at|date:"Y-m-d H:i" }}</b></div>
-    <div><small>نوع المعاملة</small><b>{{ subject.transaction_type.name }}</b></div>
-    <div><small>القطاع / الوحدة</small><b>{{ subject.sector.name }} — {{ subject.org_unit.name }}</b></div>
-    {% if subject.applicant_name %}<div><small>مقدم الطلب</small><b>{{ subject.applicant_name }}</b></div>{% endif %}
-    {% if subject.external_source %}<div><small>{% if out_origin %}الجهة الموجّه إليها{% else %}الجهة الواردة{% endif %}</small><b>{{ subject.external_source }}</b></div>{% endif %}
-    </div></details></div>
-  </div>
-  </div></section>
-  {# ====================== المستندات ====================== #}
-<section class="panel" id="sec-documents"><div class="panel-h"><h3>{% icon 'file' %} المستندات والمرفقات</h3><a class="btn sm" href="{% url 'documents:document_create' %}?subject_id={{ subject.id }}">مستند بنموذج كامل</a></div>
+  {% include "subjects/_fd_stepbar.html" %}
+  <div class="o_sheet">
+    <div class="o_sheet_head">
+      <div class="o_name_block">
+        <h1 class="o_record_name">{{ subject.title }}</h1>
+        <div class="o_tag_list">
+          <span class="o_tag o_tag_ref"><bdi dir="ltr">{{ subject.internal_number }}</bdi></span>
+          <span class="o_tag">{% if subject.direction == "OUT" %}صادر{% elif subject.direction == "IN" %}وارد{% else %}داخلي{% endif %}</span>
+          <span class="o_tag">{{ subject.confidentiality.name }}</span>
+          {% if subject.is_overdue %}<span class="o_tag o_tag_late">متأخر</span>{% endif %}
+        </div>
+        <div class="o_record_meta">{{ subject.created_by.get_full_name|default:subject.created_by.username }} سجّل الموضوع في <span class="num">{{ subject.created_at|date:"Y-m-d H:i" }}</span>{% if subject.paper_number %} · {{ subject.paper_number_label }}: <bdi dir="ltr">{{ subject.paper_number }}</bdi>{% endif %}</div>
+      </div>
+      <div class="o_button_box fd-act-btns">{% url 'workflow:referral_create' subject.id as ref_url %}
+        {% if referrals %}
+        {% if subject.status != "CLOSED" %}
+        {% if perms.can_refer %}<a class="btn primary" href="{{ ref_url }}">{% icon 'share' 'sm' %} إحالة</a>{% endif %}
+        {% if perms.can_act %}<a class="btn" href="#action-upload" data-open-details>{% icon 'upload' 'sm' %} رفع مستند</a>{% endif %}
+        {% if perms.can_edit %}<a class="btn" href="#action-edit" data-open-details>{% icon 'edit' 'sm' %} تعديل البيانات</a>{% endif %}
+        {% if perms.can_suspend and subject.status != "SUSPENDED" %}<a class="btn" href="#action-suspend" data-open-details>{% icon 'clock' 'sm' %} تعليق</a>{% endif %}
+        {% if active_suspension and perms.can_resume %}<a class="btn primary" href="#action-resume" data-open-details>{% icon 'refresh' 'sm' %} استئناف بعد التعليق</a>{% endif %}
+        {% if perms.can_close %}<a class="btn" href="#action-close" data-open-details>{% icon 'archive' 'sm' %} إغلاق الموضوع</a>{% endif %}
+        {% if perms.can_memo %}<a class="btn" href="#action-memo" data-open-details>{% icon 'note' 'sm' %} إعداد مذكرة</a>{% endif %}
+        {% if perms.can_annotate %}<a class="btn" href="#action-annotation" data-open-details>{% icon 'edit' 'sm' %} إضافة تأشيرة</a>{% endif %}
+        {% if perms.can_task %}<a class="btn" href="#action-task" data-open-details>{% icon 'task' 'sm' %} تكليف بمهمة</a>{% endif %}
+        {% if perms.can_decide %}<a class="btn" href="{% url 'decisions:decision_create' subject.id %}">{% icon 'gavel' 'sm' %} إعداد قرار</a>{% endif %}
+        {% if guide and guide.primary.href != ref_url %}{% include "partials/guide_act.html" with a=guide.primary cls="btn" %}{% endif %}
+        {% else %}
+        {% if perms.can_reopen %}<a class="btn" href="#action-reopen" data-open-details>{% icon 'refresh' 'sm' %} إعادة فتح</a>{% endif %}
+        {% if perms.can_manage_access %}<a class="btn" href="#action-access" data-open-details>{% icon 'lock' 'sm' %} صلاحية اطلاع</a>{% endif %}
+        {% endif %}
+        <a class="btn" href="{% url 'subjects:subject_export_pdf' subject.id %}">{% icon 'download' 'sm' %} تصدير PDF</a>
+        {% else %}
+        {% if perms.can_refer %}<a class="btn primary" href="{{ ref_url }}">{% icon 'share' 'sm' %} إحالة</a>{% endif %}
+        {% if perms.can_memo %}<a class="btn" href="#action-memo" data-open-details>{% icon 'note' 'sm' %} إعداد مذكرة</a>{% endif %}
+        {% if perms.can_act %}<a class="btn" href="#action-upload" data-open-details>{% icon 'upload' 'sm' %} رفع مستند</a>{% endif %}
+        {% if perms.can_edit %}<a class="btn" href="#action-edit" data-open-details>{% icon 'edit' 'sm' %} تعديل البيانات</a>{% endif %}
+        <details class="o_more"><summary class="btn">أدوات أخرى</summary><div class="o_more_pop">
+          {% if perms.can_decide %}<a href="{% url 'decisions:decision_create' subject.id %}">{% icon 'gavel' 'sm' %} إعداد قرار</a>{% endif %}
+          {% if perms.can_annotate %}<a href="#action-annotation" data-open-details>{% icon 'edit' 'sm' %} إضافة تأشيرة</a>{% endif %}
+          {% if perms.can_task %}<a href="#action-task" data-open-details>{% icon 'task' 'sm' %} تكليف بمهمة</a>{% endif %}
+          {% if perms.can_suspend and subject.status != "SUSPENDED" %}<a href="#action-suspend" data-open-details>{% icon 'clock' 'sm' %} تعليق الموضوع</a>{% endif %}
+          {% if perms.can_close %}<a href="#action-close" data-open-details>{% icon 'archive' 'sm' %} إغلاق الموضوع</a>{% endif %}
+          <a href="{% url 'subjects:subject_export_pdf' subject.id %}">{% icon 'download' 'sm' %} تصدير PDF</a>
+        </div></details>
+        {% endif %}
+      </div>
+    </div>
+    {% if fd_unreferred %}<div class="o_guidance" role="note">خطوتك الآن — الموضوع لديك، ولم يصل إلى أحد بعد. بإمكانك إحالته إلى من ينفّذه، أو العمل عليه بنفسك.</div>{% endif %}
+    <div class="o_group">
+      <div class="o_field"><span class="o_label">المسؤول الحالي</span><span class="o_value">{{ fd_holder }}</span></div>
+      <div class="o_field"><span class="o_label">نوع المعاملة</span><span class="o_value">{{ subject.transaction_type.name }}</span></div>
+      <div class="o_field"><span class="o_label">الاستحقاق</span><span class="o_value num{% if subject.is_overdue %} fd-late{% endif %}">{{ subject.due_date|date:"Y-m-d"|default:"—" }}</span></div>
+      <div class="o_field"><span class="o_label">الأولوية / السرية</span><span class="o_value">{{ subject.priority.name }} · {{ subject.confidentiality.name }}</span></div>
+      <div class="o_field"><span class="o_label">الاتجاه</span><span class="o_value">{% if subject.direction == "OUT" %}صادر{% elif subject.direction == "IN" %}وارد{% else %}داخلي{% endif %}</span></div>
+      {% if subject.origin_unit or subject.origin_external %}<div class="o_field"><span class="o_label">{% if subject.direction == "OUT" %}الصادر إلى{% else %}الوارد من{% endif %}</span><span class="o_value">{% if subject.origin_unit %}{{ subject.origin_unit.name }}{% else %}{{ subject.origin_external.name }}{% endif %}</span></div>{% endif %}
+      <div class="o_field"><span class="o_label">{{ subject.paper_number_label }}</span><span class="o_value">{{ subject.paper_number|default:"—" }}</span></div>
+      {% if subject.received_date or subject.sent_date %}<div class="o_field"><span class="o_label">{% if subject.direction == "OUT" %}تاريخ الإرسال{% else %}تاريخ الاستلام{% endif %}</span><span class="o_value num">{{ subject.sent_date|default:subject.received_date|date:"Y-m-d" }}</span></div>{% endif %}
+      {% if subject.signer_name %}<div class="o_field"><span class="o_label">الموقّع</span><span class="o_value">{{ subject.signer_name }}</span></div>{% endif %}
+      {% if subject.applicant_name %}<div class="o_field"><span class="o_label">مقدم الطلب / المعني</span><span class="o_value">{{ subject.applicant_name }}</span></div>{% endif %}
+      <div class="o_field"><span class="o_label">القطاع / الوحدة</span><span class="o_value">{{ subject.sector.name }} — {{ subject.org_unit.name }}</span></div>
+      <div class="o_field"><span class="o_label">تاريخ التسجيل</span><span class="o_value num">{{ subject.created_at|date:"Y-m-d H:i" }}</span></div>
+      <div class="o_field"><span class="o_label">سجّله</span><span class="o_value">{{ subject.created_by.get_full_name|default:subject.created_by.username }}</span></div>
+      {% if subject.closure_outcome or subject.closure_notes %}<div class="o_field"><span class="o_label">{% if subject.status != 'CLOSED' %}نتيجة الإغلاق السابق{% else %}نتيجة الإغلاق{% endif %}</span><span class="o_value">{{ subject.closure_outcome|default:"—" }}</span></div><div class="o_field"><span class="o_label">{% if subject.status != 'CLOSED' %}مبرر الإغلاق السابق{% else %}مبرر الإغلاق{% endif %}</span><span class="o_value">{{ subject.closure_notes|default:"—" }}</span></div>{% endif %}
+    </div>
+    {% if subject.description %}<p class="fd-desc">{{ subject.description }}</p>{% endif %}
+    <div class="o_notebook">
+      <nav class="o_nav subnav" role="tablist" aria-label="أقسام الموضوع" data-subject-nav>
+        <a role="tab" href="#sec-documents" data-jump="sec-documents" class="on">المستندات <span class="cnt">{{ doc_links|length }}</span></a>
+        <a role="tab" href="#sec-memos" data-jump="sec-memos">المذكرات <span class="cnt">{{ memos|length }}</span></a>
+        <a role="tab" href="#sec-referrals" data-jump="sec-referrals">الإحالات <span class="cnt">{{ referrals|length }}</span></a>
+        <a role="tab" href="#sec-tasks" data-jump="sec-tasks">القرارات</a>
+        <a role="tab" href="#sec-closure" data-jump="sec-closure">الإجراءات</a>
+        <a role="tab" href="#sec-stages" data-jump="sec-stages">التفاصيل <span class="cnt">{{ workflow_stages|length }}</span></a>
+      </nav>
+      <div class="o_panels">
+{# ====================== المستندات ====================== #}
+<section class="panel o_panel" role="tabpanel" id="sec-documents"><div class="panel-h"><h3>{% icon 'file' %} المستندات والمرفقات</h3><a class="btn sm" href="{% url 'documents:document_create' %}?subject_id={{ subject.id }}">مستند بنموذج كامل</a></div>
   <div class="panel-b">
     {% if all_doc_groups|length > 1 %}<div class="chips mb"><a class="chip {% if not selected_doc_type %}on{% endif %}" href="?#sec-documents">الكل</a>{% for g in all_doc_groups %}<a class="chip {% if selected_doc_type == g.doc_type.id|stringformat:'s' %}on{% endif %}" href="?doc_type={{ g.doc_type.id }}#sec-documents">{{ g.doc_type.name }} ({{ g.count }})</a>{% endfor %}</div>{% endif %}
     {% for g in filtered_doc_groups %}{% for link in g.links %}{% with doc=link.document %}
@@ -144,8 +181,9 @@
       <div class="full"><button class="btn primary" type="submit">رفع وتسجيل</button></div></form></details>{% endif %}
   </div></section>
 
+
 {# ====================== المذكرات ====================== #}
-<section class="panel" id="sec-memos"><div class="panel-h"><h3>{% icon 'note' %} مذكرات العرض والرأي</h3><span class="muted xs" data-memo-count>{{ memos|length }} مذكرة</span></div><div class="panel-b"><div class="memo-tools"><label class="search-in grow">{% icon 'search' 'sm' %}<input class="in sm" type="search" data-memo-search placeholder="ابحث في عنوان المذكرة أو رقمها أو نصها…" aria-label="بحث في المذكرات"></label><button class="btn sm ghost" type="button" data-memo-clear>مسح البحث</button></div>
+<section class="panel o_panel" role="tabpanel" hidden id="sec-memos"><div class="panel-h"><h3>{% icon 'note' %} مذكرات العرض والرأي</h3><span class="muted xs" data-memo-count>{{ memos|length }} مذكرة</span></div><div class="panel-b"><div class="memo-tools"><label class="search-in grow">{% icon 'search' 'sm' %}<input class="in sm" type="search" data-memo-search placeholder="ابحث في عنوان المذكرة أو رقمها أو نصها…" aria-label="بحث في المذكرات"></label><button class="btn sm ghost" type="button" data-memo-clear>مسح البحث</button></div>
   {% for m in memos %}<div class="item" data-memo-item><div class="ficon">{% icon 'note' %}</div><div class="grow"><div class="row between wrap"><h5>{{ m.title }}</h5><span class="pill {{ m.status|tone }}">{{ m.get_status_display }}</span></div>
     <div class="row wrap gap-s"><span class="tag code">{{ m.memo_number }}</span><span class="tag">{{ m.get_memo_type_display }}</span><span class="muted xs">إلى: {{ m.directed_to }} · {{ m.author.get_full_name|default:m.author.username }} · {{ m.created_at|date:"Y-m-d" }}</span></div>
     <p class="muted sm mt-s" style="white-space:pre-wrap">{{ m.body|short:400 }}</p>
@@ -162,8 +200,9 @@
     <div class="full"><button class="btn primary" type="submit">حفظ المذكرة</button></div></form></details>{% endif %}
 </div></section>
 
+
 {# ====================== الإحالات ====================== #}
-<section class="panel" id="sec-referrals"><div class="panel-h"><h3>{% icon 'share' %} الإحالات وخط السير</h3>{% if perms.can_refer and not is_specialist_acting %}<a class="btn sm primary" href="{% url 'workflow:referral_create' subject.id %}">{% icon 'plus' 'sm' %}إحالة جديدة</a>{% endif %}</div><div class="panel-b">
+<section class="panel o_panel" role="tabpanel" hidden id="sec-referrals"><div class="panel-h"><h3>{% icon 'share' %} الإحالات وخط السير</h3>{% if perms.can_refer and not is_specialist_acting %}<a class="btn sm primary" href="{% url 'workflow:referral_create' subject.id %}">{% icon 'plus' 'sm' %}إحالة جديدة</a>{% endif %}</div><div class="panel-b">
   {% for ref in referrals %}<div class="item" style="flex-direction:column"><div class="row between wrap" style="width:100%"><div class="row gap-s"><span class="avatar sm">{{ ref.referred_by|initials }}</span><b>{{ ref.referred_by }}</b><span class="pill brand nodot">{{ ref.get_purpose_display }}</span><span class="tag">{{ ref.get_routing_mode_display }}</span>{% if ref.is_withdrawn %}<span class="pill nodot">مسحوبة</span>{% elif ref.is_completed %}<span class="pill ok">مكتملة</span>{% endif %}</div><span class="muted xs num">{{ ref.created_at|date:"Y-m-d H:i" }}{% if ref.due_date %} · الاستحقاق {{ ref.due_date|date:"Y-m-d" }}{% endif %}</span></div>
     {% if ref.notes %}<p class="muted sm">{{ ref.notes }}</p>{% endif %}
     <div class="col" style="width:100%;gap:6px">{% for rec in ref.recipients.all %}<div class="row between wrap note" style="margin:0"><span class="row gap-s">{% if rec.target_user %}<span class="avatar sm">{{ rec.target_user|initials }}</span>{{ rec.target_user }}{% else %}{% icon 'tree' 'sm' %}{{ rec.target_unit }}{% endif %}{% if ref.routing_mode != "DIRECT" %}<span class="muted xs">#{{ rec.sequence_order }}</span>{% endif %}</span><span class="row gap-s"><span class="muted xs num">{% if rec.viewed_at %}اطّلع {{ rec.viewed_at|date:"Y-m-d H:i" }}{% else %}لم يطّلع بعد{% endif %}{% if rec.received_at %} · استلم {{ rec.received_at|date:"Y-m-d H:i" }}{% endif %}</span>{% if ref.due_date and not ref.is_completed and rec.status != "RESPONDED" and rec.status != "VIEWED_ONLY" and ref.due_date < today_date %}<span class="pill bad">متأخر</span>{% endif %}<span class="pill {{ rec.status|tone }}">{{ rec.get_status_display }}</span>{% if rec.response_notes %}<span class="muted xs" title="{{ rec.response_notes }}">{% icon 'chat' 'sm' %}</span>{% endif %}</span></div>{% endfor %}</div>
@@ -179,8 +218,9 @@
   <details id="action-reassign" class="dd mt"><summary>{% icon 'users' 'sm' %} إعادة تكليف مستلم إحالة {% icon 'chevd' 'sm' %}</summary><div class="dd-b col">{% for ref in referrals %}{% for rec in ref.recipients.all %}{% if rec.status == "PENDING" or rec.status == "RECEIVED" %}<form method="post" action="{% url 'workflow:referral_reassign' rec.id %}" class="row wrap gap-s">{% csrf_token %}<input type="hidden" name="next" value="{{ nxt }}"><span class="grow">{{ rec.target_user|default:rec.target_unit }}</span><select class="in sm" name="new_user_id" style="max-width:220px">{% for u in reassign_candidates %}<option value="{{ u.id }}">{{ u.get_full_name|default:u.username }}</option>{% endfor %}</select><input class="in sm" name="reason" placeholder="السبب" required style="max-width:200px"><button class="btn sm" type="submit">نقل</button></form>{% endif %}{% endfor %}{% endfor %}</div></details>{% endif %}
 </div></section>
 
+
 {# ====================== المهام والقرارات ====================== #}
-<section class="panel" id="sec-tasks"><div class="panel-h"><h3>{% icon 'task' %} القرارات والمهام المرتبطة</h3>{% if perms.can_decide and not is_specialist_acting %}<a class="btn sm" href="{% url 'decisions:decision_create' subject.id %}">{% icon 'gavel' 'sm' %}قرار جديد</a>{% endif %}</div><div class="panel-b">
+<section class="panel o_panel" role="tabpanel" hidden id="sec-tasks"><div class="panel-h"><h3>{% icon 'task' %} القرارات والمهام المرتبطة</h3>{% if perms.can_decide and not is_specialist_acting %}<a class="btn sm" href="{% url 'decisions:decision_create' subject.id %}">{% icon 'gavel' 'sm' %}قرار جديد</a>{% endif %}</div><div class="panel-b">
   <h4 class="sm muted mb">القرارات</h4>
   {% for d in decisions %}<a class="item" href="{% url 'decisions:decision_detail' d.id %}" style="color:inherit"><div class="ficon">{% icon 'gavel' %}</div><div class="grow"><div class="row between"><h5>{{ d.title }}</h5><span class="pill {{ d.status|tone }}">{{ d.get_status_display }}</span></div><span class="tag code">{{ d.decision_number }}</span> <span class="muted xs">{{ d.execution_items.all|length }} بند تنفيذ</span></div></a>{% empty %}<p class="muted sm mb">لا توجد قرارات مرتبطة.</p>{% endfor %}
   {% if committee_items %}<h4 class="sm muted mb mt">العرض على اللجان</h4>{% for ci in committee_items %}<a class="item" href="{% url 'committees:meeting_detail' ci.meeting_id %}" style="color:inherit"><div class="ficon">{% icon 'calendar' %}</div><div class="grow"><h5>{{ ci.meeting.committee.name }} — جلسة {{ ci.meeting.meeting_number }}</h5><span class="muted xs num">{{ ci.meeting.meeting_date|date:"Y-m-d" }}</span> {% if ci.resolution_type %}<span class="pill info nodot">{{ ci.resolution_type }}</span>{% endif %}</div></a>{% endfor %}{% endif %}
@@ -195,8 +235,9 @@
     <label class="fld"><span>الموعد النهائي</span><input class="in" type="date" name="due_date"></label><div class="full"><button class="btn primary" type="submit">تكليف</button></div></form></details>{% endif %}
 </div></section>
 
+
 {# ====================== التأشيرات والتعليق والإغلاق ====================== #}
-<section class="panel" id="sec-closure"><div class="panel-h"><h3>{% icon 'shield' %} الإجراءات: تأشيرة، مراسلة، تعليق، إغلاق، إرجاع</h3></div><div class="panel-b"><p class="muted xs">اختر الإجراء المطلوب من القائمة أسفل هذا القسم. التأشيرات والملاحظات الموجودة تظهر هنا.</p>
+<section class="panel o_panel" role="tabpanel" hidden id="sec-closure"><div class="panel-h"><h3>{% icon 'shield' %} الإجراءات: تأشيرة، مراسلة، تعليق، إغلاق، إرجاع</h3></div><div class="panel-b"><p class="muted xs">اختر الإجراء المطلوب من القائمة أسفل هذا القسم. التأشيرات والملاحظات الموجودة تظهر هنا.</p>
   {% if closure_blockers and subject.status != "CLOSED" %}<div class="note warn"><b>ملاحظات تمنع الإغلاق:</b><ul style="margin:6px 0 0;padding-inline-start:20px">{% for b in closure_blockers %}<li>{{ b }}</li>{% endfor %}</ul></div>{% endif %}
   {% for a in annotations %}<div class="note brand"><b>{{ a.author.get_full_name|default:a.author.username }}</b> <span class="muted xs num">{{ a.annotation_date|date:"Y-m-d H:i" }}</span>{% if a.outcome %}<span class="pill brand nodot" data-annotation-outcome>{{ a.get_outcome_display }}{% if a.outcome_other %}: {{ a.outcome_other }}{% endif %}</span>{% elif a.outcome_other %}<span class="pill nodot">{{ a.outcome_other }}</span>{% endif %}<p>{{ a.annotation_text }}</p>{% if a.required_action %}<small class="muted">المطلوب: {{ a.required_action }}{% if a.assigned_unit %} — {{ a.assigned_unit }}{% endif %}</small>{% endif %}</div>{% endfor %}
   {% for n in notice_records %}<div class="note ok" data-notice-record><b>تم الإخطار ({{ n.get_method_display }}{% if n.method_other %}: {{ n.method_other }}{% endif %})</b> <span class="muted xs num">{{ n.notified_at|date:"Y-m-d H:i" }}</span><p>المُخطَر: {{ n.recipient_name }}</p>{% if n.notes %}<small class="muted">{{ n.notes }}</small>{% endif %}<small class="muted xs"> سجّله: {{ n.recorded_by.get_full_name|default:n.recorded_by.username }}</small></div>{% endfor %}
@@ -222,9 +263,26 @@
   {% if perms.can_reopen %}<details id="action-reopen" class="dd"><summary>{% icon 'refresh' 'sm' %} إعادة فتح الموضوع {% icon 'chevd' 'sm' %}</summary><form class="dd-b col" method="post" data-confirm="إعادة فتح الموضوع؟">{% csrf_token %}<input type="hidden" name="action" value="reopen_subject"><textarea class="in" name="reopen_reason" rows="2" placeholder="سبب إعادة الفتح" required></textarea><div><button class="btn primary" type="submit">إعادة الفتح</button></div></form></details>{% endif %}{% endif %}
   {% if perms.can_manage_access %}<details id="action-access" class="dd mt"><summary>{% icon 'lock' 'sm' %} منح / منع صلاحية اطلاع {% icon 'chevd' 'sm' %}</summary><form class="dd-b form" method="post">{% csrf_token %}<input type="hidden" name="action" value="grant_access"><label class="fld"><span>المستخدم</span><select class="in" name="target_user_id">{% for u in users %}<option value="{{ u.id }}">{{ u.get_full_name|default:u.username }}</option>{% endfor %}</select></label><label class="fld"><span>الإجراء</span><select class="in" name="access_type"><option value="GRANT">منح</option><option value="DENY">منع</option></select></label><label class="fld full"><span>السبب</span><input class="in" name="access_reason" required></label><div class="full"><button class="btn primary" type="submit">تنفيذ</button></div></form></details>{% endif %}
 </div></section>
-
-</div>
-
+<section class="panel gh-side od-detail o_panel" role="tabpanel" hidden id="sec-stages"><div class="panel-b">
+  <div class="sd-side-sec"><small>المرحلة <span class="num">{% for st in workflow_steps %}{% if st.current %}{{ st.id }}{% endif %}{% endfor %}</span> من <span class="num">{{ workflow_steps|length }}</span></small>
+  <div class="sd-bar" aria-hidden="true">{% for st in workflow_steps %}<i class="{% if st.done %}done{% elif st.current %}now{% endif %}"></i>{% endfor %}</div>
+  <div class="steps">{% for st in workflow_steps %}<div class="step {% if st.done %}done{% endif %} {% if st.current %}now{% endif %}"><i>{% if st.done %}✓{% else %}{{ st.id }}{% endif %}</i><span>{{ st.title }}</span></div>{% endfor %}</div></div>
+  <div class="case-meta">
+    <div data-sd-people hidden><small>شاركوا في النشاط</small><span class="sd-people"></span></div>
+    <div><small>الارتباطات</small><b class="sd-links">{{ doc_links|length }} مستند · {{ referrals|length }} إحالة · {{ memos|length }} مذكرة</b></div>
+    <div class="sd-full"><details><summary>بيانات المعاملة الكاملة</summary><div class="sd-full-b">
+    <div><small>{{ subject.paper_number_label }}</small><b>{{ subject.paper_number|default:"—" }}</b></div>
+    <div><small>تاريخ التسجيل</small><b class="num">{{ subject.created_at|date:"Y-m-d H:i" }}</b></div>
+    <div><small>نوع المعاملة</small><b>{{ subject.transaction_type.name }}</b></div>
+    <div><small>القطاع / الوحدة</small><b>{{ subject.sector.name }} — {{ subject.org_unit.name }}</b></div>
+    {% if subject.applicant_name %}<div><small>مقدم الطلب</small><b>{{ subject.applicant_name }}</b></div>{% endif %}
+    {% if subject.external_source %}<div><small>{% if out_origin %}الجهة الموجّه إليها{% else %}الجهة الواردة{% endif %}</small><b>{{ subject.external_source }}</b></div>{% endif %}
+    </div></details></div>
+  </div>
+  </div></section>
+      </div>
+    </div>
+  </div>
 <div class="od-chatter" id="od-chatter">
 <section class="panel sd-stream" id="sec-timeline" data-activity-root>
     <div class="panel-h"><h3>{% icon 'clock' %} الخط الزمني للموضوع</h3><span class="muted xs">{{ completed_stages_count }} من {{ workflow_stages|length }} مرحلة مكتملة</span></div>
@@ -275,6 +333,7 @@
 
 
 
+</div>
 </div>
 </div>
 {% endwith %}

@@ -18,15 +18,16 @@ class FullCard(TestCase):
         Subject.objects.filter(id=s.id).update(current_owner=gm, status="IN_PROGRESS", created_by=User.objects.get(username="hr_sec"))
         html = client("personnel_gm").get(f"/subjects/{s.id}/").content.decode()
         lite = client("personnel_gm").get(f"/followup/subjects/{s.id}/").content.decode()
-        self.assertIn("الموضوع عند <b>", html)
-        self.assertIn("إغلاق الموضوع", html.split('fd-act-btns')[1].split('</section>')[0])
-        self.assertIn("> إحالة</a>", html.split('fd-act-btns')[1].split('</section>')[0])
-        self.assertNotIn("إحالة الموضوع", html.split('fd-act-btns')[1].split('</section>')[0])
+        self.assertIn('class="o_form_view"', html)
+        self.assertIn('class="o_record_name"', html)
+        self.assertIn("إغلاق الموضوع", html.split('fd-act-btns')[1].split('class="o_group"')[0])
+        self.assertIn("> إحالة</a>", html.split('fd-act-btns')[1].split('class="o_group"')[0])
+        self.assertNotIn("إحالة الموضوع", html.split('fd-act-btns')[1].split('class="o_group"')[0])
         for label in ("نوع المعاملة", "الاستحقاق", "الأولوية / السرية", "الاتجاه", "القطاع / الوحدة", "تاريخ التسجيل", "سجّله"):
-            self.assertIn(f"<span>{label}</span>", html, label)
+            self.assertIn(f'class="o_label">{label}</span>', html, label)
             self.assertIn(f"<span>{label}</span>", lite, label)
         # ترتيب الأزرار المشتركة: إحالة ثم رفع مستند ثم تعليق ثم إغلاق، وبعدها الإضافات
-        b = html.split('fd-act-btns')[1].split('</section>')[0]
+        b = html.split('fd-act-btns')[1].split('class="o_group"')[0]
         pos = [b.find(x) for x in ("> إحالة</a>", "رفع مستند", "تعليق", "إغلاق الموضوع")]
         self.assertEqual(pos, sorted(pos))
         self.assertTrue(all(p >= 0 for p in pos))
@@ -45,7 +46,7 @@ class ReferralButton(TestCase):
         Subject.objects.filter(id=s.id).update(current_owner=hr_head, status="IN_PROGRESS")
         c = client("hr_head")
         html = c.get(f"/subjects/{s.id}/").content.decode()
-        card = html.split("fd-act-btns")[1].split("</section>")[0]
+        card = html.split("fd-act-btns")[1].split('class="o_group"')[0]
         m = re.search(r'<a class="btn primary" href="(/workflow/referrals/create/\d+/)">[^<]*<[^>]*>[^<]*(?:<[^>]*>)*\s*إحالة</a>', card) or re.search(r'href="(/workflow/referrals/create/\d+/)"', card)
         self.assertTrue(m, "زر الإحالة يجب أن يكون رابطاً لصفحة الإحالة")
         href = m.group(1)
