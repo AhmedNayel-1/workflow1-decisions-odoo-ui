@@ -49,6 +49,18 @@
     );
     if (!items.length) return;
 
+    /* تبويب شاشة التسجيل (موضوع/مستند/قرار جديد) هو البند الحالي وحده */
+    var createTab = nav.querySelector(".nav-create");
+    if (createTab) {
+      items.forEach(function (el) {
+        el.classList.remove("is-active");
+        el.removeAttribute("aria-current");
+      });
+      createTab.classList.add("is-active");
+      createTab.setAttribute("aria-current", "page");
+      return;
+    }
+
     items.forEach(function (el) {
       el.classList.remove("is-active");
       el.removeAttribute("aria-current");

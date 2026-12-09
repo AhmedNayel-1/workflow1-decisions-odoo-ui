@@ -1,7 +1,7 @@
-{% load ui_extras %}{% with v=request.resolver_match.view_name a=request.resolver_match.app_name c=gmail_folder_counts %}
+{% load ui_extras static %}{% with v=request.resolver_match.view_name a=request.resolver_match.app_name c=gmail_folder_counts %}
 <aside class="rail" id="main-rail" aria-label="القائمة الرئيسية">
   <div class="rail-brand">
-    <span class="logo">غ د</span>
+    <span class="logo-chip"><img src="{% static 'img/wdepc-logo.png' %}" alt="شركة غرب الدلتا لإنتاج الكهرباء WDEPC"></span>
     <div><b>الاتصالات الإدارية</b><small>غرب الدلتا لإنتاج الكهرباء</small></div>
   </div>
   <nav class="rail-scroll" aria-label="روابط النظام">

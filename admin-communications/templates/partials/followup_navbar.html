@@ -4,7 +4,7 @@
 <a class="ox-brand" href="{% url 'followup:home' %}"><span class="ox-brand-logo" aria-hidden="true"></span><span>متابعة إدارية</span></a>
 <nav class="ox-menus" id="od-main-nav" aria-label="القوائم">
   <a class="ox-menu-btn"{% if v == 'followup:home' %} aria-current="page"{% endif %} href="{% url 'followup:home' %}">مهامي{% if c.inbox %} <span class="ox-count-inline">{{ c.inbox }}</span>{% endif %}</a>
-  <a class="ox-menu-btn"{% if v == 'followup:list' or v == 'followup:detail' or v == 'followup:create' %} aria-current="page"{% endif %} href="{% url 'followup:list' %}">الموضوعات</a>
+  <a class="ox-menu-btn"{% if v == 'followup:list' or v == 'followup:detail' %} aria-current="page"{% endif %} href="{% url 'followup:list' %}">الموضوعات</a>{% if v == 'followup:create' %}<span class="ox-menu-btn nav-create" aria-current="page">موضوع جديد</span>{% endif %}
   <a class="ox-menu-btn"{% if v == 'followup:inbox' %} aria-current="page"{% endif %} href="{% url 'followup:inbox' %}">صندوق الإحالات{% if c.pending %} <span class="ox-count-inline">{{ c.pending }}</span>{% endif %}</a>
   <a class="ox-menu-btn"{% if v == 'followup:report' %} aria-current="page"{% endif %} href="{% url 'followup:report' %}">التقارير</a>
 </nav>

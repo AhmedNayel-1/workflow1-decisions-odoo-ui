@@ -12,6 +12,7 @@
       <a href="/archive/search/?scope=employees">قرارات الموظفين</a>
       <a href="{% url 'docmanag:delivery_report' %}">تقرير التسليم</a>
     </div></details>
+  {% if request.resolver_match.view_name == 'docmanag:order_entry' or request.resolver_match.view_name == 'docmanag:order_entry2' %}<span class="ox-menu-btn nav-create" aria-current="page">قرار جديد</span>{% endif %}
   <details class="ar-dd" data-nav-prefix="/archive/detils_user/"><summary class="ox-menu-btn">قراراتي</summary><div class="ar-dd-list">
       <a href="{% url 'docmanag:all_orders_user' %}">كل قراراتي</a>
       <a href="{% url 'docmanag:notdone' %}">لم تُستلم بعد</a>

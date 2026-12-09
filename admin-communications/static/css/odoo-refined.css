@@ -666,3 +666,15 @@ mark.search-match,.search-match{font-weight:inherit!important}
 @media (max-width:1000px){
   .dl-arch .tbl th.dl-pinned,.dl-arch .tbl td.dl-pinned{position:static!important;left:auto!important;box-shadow:none!important}
 }
+
+/* شعار الشركة المصغّر بدل الحرفين «غ د» */
+.logo-chip{display:inline-flex;align-items:center;justify-content:center;background:#fff;border-radius:9px;padding:3px 5px;box-shadow:0 1px 3px rgb(0 0 0 / 18%)}
+.logo-chip img{display:block;height:24px;width:auto}
+.rail-brand .logo-chip{width:34px;height:34px;border-radius:8px;padding:2px;box-shadow:none}
+.rail-brand .logo-chip img{height:22px}
+
+/* صفحة الدخول: اللوجو والعنوان والوصف والحقول على محور واحد */
+.login-card h1,.login-card p{text-align:center}
+
+/* تبويب شاشة التسجيل في الترويسة */
+.odoo-ui .ox-menu-btn.nav-create{cursor:default}
