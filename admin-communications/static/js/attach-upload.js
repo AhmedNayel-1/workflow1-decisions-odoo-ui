@@ -133,8 +133,9 @@
         if (!msg) return;
         var why = (e && e.message) ? (' <small>(' + e.message + ')</small>') : '';
         msg.hidden = false; msg.className = 'pf-msg err';
-        msg.innerHTML = 'خدمة الاسكانر غير متاحة على هذا الجهاز. ' +
-          (APP ? '<a href="' + APP + '" download>تحميل برنامج الاسكانر</a> (شغّله مرة واحدة؛ ولو نزل ملف مضغوط فك ضغطه وشغّل install_and_run.bat)، ' : '') +
+        msg.innerHTML = 'تعذر الاتصال بخدمة الاسكانر على جهازك. ' +
+          '<a href="' + SCAN + '/health" target="_blank" rel="noopener">افتح /health للتأكد</a>. ' +
+          (APP ? '<a href="' + APP + '" download>تحميل برنامج الاسكانر</a> (شغّله مرة واحدة)، ' : '') +
           'أو استخدم رفع من الجهاز. ' +
           ' لو ظهرت رسالة عن مكوّنات Windows ناقصة فثبّت حزمة VC++ 2015-2019 ' + '<a href="https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist" target="_blank" rel="noopener">من هنا</a>' + '، وعلى ويندوز 7 تأكد من SP1.' + why;
       }
@@ -142,7 +143,7 @@
         .then(function (r) { return r.json(); })
         .then(function (h) {
           clearTimeout(timer);
-          if (!h) throw new Error('down');
+          if (!h || typeof h !== 'object') throw new Error('الخدمة ردّت برد غير مفهوم');
           var devs = h.devices || [];
           /* الخدمة ردّت، لكن قراءة الاسكانر فشلت: نقول السبب ولا نقول إنها غير متاحة */
           if (h.ok === false || h.ready === false) {
@@ -154,16 +155,37 @@
           }
           if (!devs.length) {
             scan.disabled = false;
-            say('خدمة الاسكانر تعمل على جهازك، لكن مفيش اسكانر موصول. وصّل الاسكانر بكابل USB ثم اضغط سحب من الاسكانر مرة أخرى.', 'err');
+            /* الخدمة شغالة وويندوز مش شايف اسكانر: نسأل /diagnose عن السبب
+               (خدمة WIA واقفة؟ تعريف TWAIN فقط؟) بدل رسالة عامة. */
+            say('خدمة الاسكانر شغالة على جهازك، لكن ويندوز مش شايف أي اسكانر. جارٍ التشخيص…', 'busy');
+            fetch(SCAN + '/diagnose', { mode: 'cors' })
+              .then(function (r) { return r.json(); })
+              .then(function (d) {
+                var sum = d && d.diagnose && d.diagnose.summary;
+                say('خدمة الاسكانر شغالة على جهازك، لكن ويندوز مش شايف أي اسكانر. ' +
+                    (sum || 'اتأكد إن الاسكانر موصول بكابل USB ومشغّل، وظاهر في «الأجهزة والطابعات».') +
+                    ' <a href="' + SCAN + '/diagnose" target="_blank" rel="noopener">تفاصيل التشخيص</a>', 'err');
+              })
+              .catch(function () {
+                say('خدمة الاسكانر شغالة على جهازك، لكن ويندوز مش شايف أي اسكانر. اتأكد إنه موصول بكابل USB ومشغّل، وظاهر في «الأجهزة والطابعات».', 'err');
+              });
             return;
           }
           say('جارٍ سحب الصفحات من الاسكانر…', 'busy');
-          var dev = devs[0].id;
+          var dev = devs[0] && devs[0].id;
+          if (!dev) throw new Error('قائمة الاسكانرات وصلت بلا معرّف جهاز');
           return fetch(SCAN + '/scan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device: dev, source: 'flatbed', format: 'pdf' }) });
         })
-        .then(function (r) { if (!r.ok) throw new Error('scan'); return r.blob(); })
+        /* أي فرع فوق بينتهي بلا طلب مسح يرجع null، والسلسلة كانت تكمل وتقرأ
+           r.ok من undefined فترمي TypeError وتستبدل الرسالة الصحيحة بسطر أحمر. */
+        .then(function (r) {
+          if (!r) return null;
+          if (!r.ok) throw new Error('المسح رفض الطلب (' + r.status + ')');
+          return r.blob();
+        })
         .then(function (bl) {
           down = true; scan.disabled = false;
+          if (!bl) return;
           var name = 'scan_' + Date.now() + (bl.type === 'application/pdf' ? '.pdf' : '.png');
           var f = new File([bl], name, { type: bl.type || 'image/png' });
           setFiles(files().concat([f]));

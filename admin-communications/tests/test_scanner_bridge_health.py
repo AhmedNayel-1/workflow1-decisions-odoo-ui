@@ -79,6 +79,15 @@ class HealthContractTests(unittest.TestCase):
         self.assertFalse(body["ready"])
         self.assertIn("CoInitialize", body["error"])
 
+    def test_diagnose_explains_why_no_device(self):
+        code, body = self.get(self.serve(EmptyDriver()), "/diagnose")
+        self.assertEqual(code, 200)
+        diag = body["diagnose"]
+        self.assertIn("summary", diag)
+        self.assertTrue(diag["summary"], "التشخيص لازم يقول سبباً ولو جملة واحدة")
+        self.assertIn("devices", diag)
+        self.assertIn("twain_sources", diag)
+
     def test_devices_endpoint_same_contract(self):
         code, body = self.get(self.serve(BrokenDriver()), "/devices")
         self.assertEqual(code, 200)

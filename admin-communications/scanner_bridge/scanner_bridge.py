@@ -30,7 +30,7 @@ ALLOWED_ORIGINS = []
 TOKEN = ""
 # بصمة النسخة: تظهر في /health و/status حتى نعرف أي بناء هو الشغال فعلاً
 # على جهاز المستخدم (النسخة القديمة كانت تردّ أيضاً على /health).
-BUILD = "2026-12-09b"
+BUILD = "2026-12-09c"
 
 # ما ينقص على جهاز ويندوز 7 نظيف، ومن أين يُنزَّل. تُعرض للمستخدم عند فشل
 # تشغيل الخدمة أو فشل قراءة الاسكانر، بدل أن يفشل البرنامج بصمت.
@@ -275,6 +275,77 @@ def device_refresher(stop_event):
         refresh_devices()
 
 
+_DIAG = {"at": 0.0, "data": None}
+
+
+def wia_diagnostics():
+    """لماذا لا يرى WIA اسكانراً: حالة خدمة WIA، عدد الأجهزة، وهل فيه تعريف TWAIN.
+
+    كثير من ماكينات المكاتب شبكة أو تعريفها TWAIN فقط، فلا يظهر منها شيء في WIA،
+    وكانت الصفحة تقول «الخدمة غير متاحة» بدل أن تقول ذلك.
+    """
+    st = dev_state()
+    info = {"platform": sys.platform, "devices": st["devices"] or [],
+            "wia_error": st["error"], "services": {}, "twain_sources": [],
+            "twain_dll": False}
+    if not sys.platform.startswith("win"):
+        return info
+    import subprocess
+    for name in ("stisvc", "WiaRpc"):
+        try:
+            out = subprocess.run(["sc", "query", name], capture_output=True, text=True, timeout=8)
+            state = None
+            for line in (out.stdout or "").splitlines():
+                if "STATE" in line.upper():
+                    state = line.split(":", 1)[-1].strip()
+            info["services"][name] = state or ((out.stdout or "").strip()[:120] or "rc=%d" % out.returncode)
+        except Exception as e:  # noqa: BLE001
+            info["services"][name] = "error: %s" % e
+    try:
+        import winreg
+        names = []
+        for path in (r"SOFTWARE\Twain\Data Sources", r"SOFTWARE\WOW6432Node\Twain\Data Sources"):
+            try:
+                key = winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, path)
+            except OSError:
+                continue
+            i = 0
+            while True:
+                try:
+                    names.append(winreg.EnumKey(key, i))
+                    i += 1
+                except OSError:
+                    break
+        info["twain_sources"] = sorted(set(names))
+    except Exception as e:  # noqa: BLE001
+        info["twain_error"] = str(e)
+    info["twain_dll"] = os.path.exists(os.path.join(os.environ.get("WINDIR", "C:\\Windows"), "twain_32.dll"))
+    return info
+
+
+def diagnose_summary(info):
+    """جملة واحدة بالعربي تقول السبب المحتمل ومالخطوة التالية."""
+    devs = info.get("devices") or []
+    if devs:
+        return "ويندوز شايف %d اسكانر: %s." % (
+            len(devs), "، ".join((d.get("name") or d.get("id") or "?") for d in devs))
+    parts = []
+    stisvc = str((info.get("services") or {}).get("stisvc") or "")
+    if "RUNNING" in stisvc.upper():
+        parts.append("خدمة Windows Image Acquisition شغالة، لكن مفيش اسكانر ظاهر لها.")
+    elif stisvc:
+        parts.append("خدمة Windows Image Acquisition (stisvc) حالتها: %s. افتح services.msc وشغّلها "
+                     "واجعل بدء التشغيل تلقائي." % stisvc)
+    tw = info.get("twain_sources") or []
+    if tw:
+        parts.append("فيه تعريف TWAIN مثبّت (%s) وWIA مش شايفه، وغالباً الاسكانر شبكة أو تعريفه TWAIN فقط."
+                     % "، ".join(tw[:5]))
+    elif not info.get("twain_dll"):
+        parts.append("مفيش WIA ولا TWAIN ظاهرين، فالأرجح إن تعريف الاسكانر نفسه غير مثبّت على الجهاز.")
+    parts.append("اتأكد إن الاسكانر موصول بكابل USB ومشغّل، وظاهر في «الأجهزة والطابعات».")
+    return " ".join(parts)
+
+
 def dev_state():
     with _DEV_LOCK:
         return dict(_DEV)
@@ -331,6 +402,15 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, payload)
         if path == "/devices":
             payload = {"ok": True}
+            payload.update(self._dev_payload())
+            return self._json(200, payload)
+        if path in ("/diagnose", "/diagnose/"):
+            now = time.time()
+            if not _DIAG["data"] or now - _DIAG["at"] > 30:
+                data = wia_diagnostics()
+                data["summary"] = diagnose_summary(data)
+                _DIAG["data"], _DIAG["at"] = data, now
+            payload = {"ok": True, "driver": DRIVER.name, "diagnose": _DIAG["data"]}
             payload.update(self._dev_payload())
             return self._json(200, payload)
         if path == "/health":
@@ -650,10 +730,11 @@ def main():
         "ارجع لصفحة القرارات واضغط «سحب من الاسكانر».\n\n"
         "لو الصفحة قالت إن الخدمة غير متاحة: افتح هذا الرابط في المتصفح\n"
         "http://%s:%d/health\n"
-        "لو ظهر كلام فيه devices فالخدمة شغالة والمشكلة في الصفحة نفسها.\n\n"
+        "لو ظهر كلام فيه devices فالخدمة شغالة والمشكلة في الصفحة نفسها.\n"
+        "ولو مفيش اسكانر ظاهر افتح http://%s:%d/diagnose لمعرفة السبب.\n\n"
         "السجل: %s\n"
         "للإيقاف: نقر مزدوج على نفس الملف واختيار «نعم»."
-        % (a.host, a.port, a.host, a.port, log_path()),
+        % (a.host, a.port, a.host, a.port, a.host, a.port, log_path()),
         "برنامج الاسكانر")
     try:
         while thread.is_alive():
