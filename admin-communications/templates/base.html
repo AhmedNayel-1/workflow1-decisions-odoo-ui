@@ -16,11 +16,11 @@
   <link rel="icon" href="{% static 'favicon.ico' %}">
   <link rel="stylesheet" href="{% static 'css/odoo/index.css' %}?v=23">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="{% static 'css/odoo-refined.css' %}?v=27">
+  <link rel="stylesheet" href="{% static 'css/odoo-refined.css' %}?v=28">
   <link rel="stylesheet" href="{% static 'app/attach-upload.css' %}?v=1">
   {% block extra_head %}{% endblock %}
 </head>
-<body{% if request.user.is_authenticated %} class="odoo-ui"{% endif %}{% if apps_bg %} data-apps-bg="{{ apps_bg }}"{% endif %}>
+<body{% if request.user.is_authenticated %} class="odoo-ui"{% endif %}{% if apps_bg %} data-apps-bg="{{ apps_bg }}"{% endif %}{% if login_bg %} data-login-bg="{{ login_bg }}"{% endif %}>
   <a class="skip" href="#main">تخطَّ إلى المحتوى</a>
   {% if request.user.is_authenticated %}
   <div class="shell">

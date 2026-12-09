@@ -781,3 +781,16 @@ body:is([data-apps-bg="plum"],[data-apps-bg="charcoal"],[data-apps-bg="glass"]) 
 .ox-hero-greet{font-size:19px;font-weight:500;margin-top:8px;color:#714B67}
 .page:has(>.ox-apps)>.ox-apps-notice{margin-top:12px;padding:11px 20px}
 .page:has(>.ox-apps)>.ox-apps{margin-top:8px}
+
+/* صفحة الدخول: تأخذ خلفية شاشة التطبيقات، والبطاقة تبقى بيضاء */
+body[data-login-bg] .auth{background-color:#f6f7f9;background-image:none}
+body[data-login-bg] .auth-form{background:transparent}
+body[data-login-bg] .auth-card{background:#fff;padding:26px 24px;border-radius:16px;box-shadow:0 18px 44px rgb(0 0 0 / 14%)}
+body[data-login-bg] .auth-art{background:transparent;color:#fff}
+body[data-login-bg="plum"] .auth{background:#714B67}
+body[data-login-bg="charcoal"] .auth{background-color:#24262b;background-image:linear-gradient(135deg,#714B67 0%,#4a2f44 42%,#24262b 100%);background-size:100% 100%;background-repeat:no-repeat}
+body[data-login-bg="brand"] .auth{background-color:#18A5A0;background-image:linear-gradient(140deg,#714B67 0%,#4f6f7a 45%,#18A5A0 100%);background-size:100% 100%;background-repeat:no-repeat}
+body[data-login-bg="glass"] .auth{background-color:#2a1c2b;background-image:radial-gradient(58% 52% at 90% 14%,rgb(24 175 170 / 62%),transparent 72%),radial-gradient(52% 46% at 4% 94%,rgb(255 96 32 / 48%),transparent 74%),radial-gradient(85% 70% at 45% -10%,rgb(124 78 116 / 92%),transparent 78%),linear-gradient(158deg,#3b2542 0%,#2a1e2e 55%,#191a20 100%);background-size:100% 100%;background-repeat:no-repeat}
+body[data-login-bg="watermark"] .auth{background:#f4f5f7 url("../img/wdepc-logo.png") center / 820px auto no-repeat}
+body[data-login-bg="watermark"] .auth-art,body[data-login-bg="split"] .auth-art{color:#2b2430}
+body[data-login-bg="split"] .auth{background:#f6f7f9}

@@ -362,3 +362,7 @@ if os.environ.get("DJANGO_SIGNED_COOKIE_SESSIONS", "").lower() in ("1", "true", 
 
 # بداية السنة المالية (شهر 1-12). الافتراضي يوليو. تُستخدم في «سنة الترقيم» للقرارات.
 FISCAL_YEAR_START_MONTH = int(os.environ.get('FISCAL_YEAR_START_MONTH', '7'))
+
+
+# خلفية صفحة الدخول: قيمة عامة يديرها مسؤول النظام عبر متغير البيئة LOGIN_BACKGROUND
+LOGIN_BACKGROUND = os.environ.get("LOGIN_BACKGROUND", "").strip()

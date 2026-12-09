@@ -32,6 +32,20 @@ def _get_client_ip(request):
 from django.utils.http import url_has_allowed_host_and_scheme
 
 
+LOGIN_BG_KEYS = ("", "plum", "charcoal", "brand", "watermark", "split", "glass")
+
+
+def _login_background(request):
+    """خلفية صفحة الدخول: إعداد عام للمنظومة، مع معاينة اختيارية عبر ?bg=."""
+    from django.conf import settings as _settings
+
+    key = (getattr(_settings, "LOGIN_BACKGROUND", "") or "").strip()
+    want = (request.GET.get("bg") or "").strip()
+    if want in LOGIN_BG_KEYS:
+        key = want
+    return key if key in LOGIN_BG_KEYS else ""
+
+
 def login_view(request):
     """شاشة تسجيل الدخول مع تسجيل محاولات الدخول الناجحة والفاشلة."""
     if request.user.is_authenticated:
@@ -75,7 +89,7 @@ def login_view(request):
         )
         messages.error(request, "اسم المستخدم أو كلمة المرور غير صحيحة أو الحساب موقوف.")
 
-    return render(request, "accounts/login.html")
+    return render(request, "accounts/login.html", {"login_bg": _login_background(request)})
 
 
 @login_required
