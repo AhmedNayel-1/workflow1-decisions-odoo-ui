@@ -16,6 +16,7 @@
   if (btn && pop) {
     btn.addEventListener("click", function (e) {
       e.stopPropagation();
+      if (!pop.hidden) { close(); return; }
       pop.hidden = false;
       btn.setAttribute("aria-expanded", "true");
     });
@@ -71,7 +72,7 @@
     var twelve = hour % 12 || 12;
     tEl.textContent = twelve + ":" + t.minute + " " + (hour < 12 ? "ص" : "م");
     var d = parts(new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "short", day: "numeric", month: "numeric", year: "numeric" }));
-    if (dEl) dEl.textContent = (DAYS[d.weekday] || "") + " " + d.day + " " + MONTHS[parseInt(d.month, 10) - 1] + " " + d.year;
+    if (dEl) dEl.textContent = (DAYS[d.weekday] || "") + " " + parseInt(d.day, 10) + " " + MONTHS[parseInt(d.month, 10) - 1] + " " + d.year;
     if (gEl) {
       var name = (gEl.textContent.trim().split(" يا ").pop() || "");
       gEl.textContent = (hour < 12 ? "صباح الخير" : "مساء الخير") + (name ? " يا " + name : "");
