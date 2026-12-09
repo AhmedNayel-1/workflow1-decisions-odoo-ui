@@ -70,13 +70,13 @@
 
 /* ================= هيدر المحادثة (برقوق) ================= */
 .oxc-wh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;min-height:56px;padding:8px 14px;background:var(--ox-brand);color:#fff;cursor:pointer}
-.oxc-wu{display:flex;align-items:center;gap:10px;min-width:0}
+.oxc-wu{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
 .oxc-wu .oxc-av{width:38px;height:38px;font-size:14px;background:rgb(255 255 255 / 22%);color:#fff}
 .oxc-wu .oxc-dot{border-color:var(--ox-brand)}
-.oxc-wt{min-width:0}
+.oxc-wt{min-width:0;overflow:hidden;flex:1}
 .oxc-wt b{display:block;font-size:14px;font-weight:600;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .oxc-wt small{display:block;font-size:11.5px;color:rgb(255 255 255 / 78%)}
-.oxc-acts{display:flex;align-items:center;gap:12px}
+.oxc-acts{display:flex;align-items:center;gap:12px;flex:none}
 .oxc-acts span{display:flex;align-items:center;cursor:pointer;font-size:15px;line-height:1;opacity:.85;color:#fff}
 .oxc-acts span:hover{opacity:1}
 .oxc-acts svg{width:16px;height:16px;fill:currentColor}

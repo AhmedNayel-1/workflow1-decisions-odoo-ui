@@ -194,14 +194,20 @@
     viewer.querySelector(".oxc-v-x").focus();
   }
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && viewer) { e.stopImmediatePropagation(); closeViewer(); } }, true);
-  function attNode(a) {
-    const open = () => openViewer(a);
-    if (a.preview_kind === "image") return h("button", { class: "oxc-th", type: "button", "aria-label": "فتح الصورة " + a.name, onclick: open }, h("img", { src: a.preview_url, alt: a.name, loading: "lazy" }));
+  function fileCard(a, open) {
     const kind = a.preview_kind === "pdf" || /\.pdf$/i.test(a.name || "") ? " · PDF" : "";
     return h("button", { class: "oxc-att", type: "button", onclick: open },
       h("span", { class: "oxc-att-th", text: FILE_ICON[a.preview_kind] || FILE_ICON.other }),
       h("span", { class: "oxc-att-i" }, h("span", { class: "oxc-att-n", text: a.name }), h("span", { class: "oxc-att-s", text: fmtSize(a.size) + kind })),
       h("span", { class: "oxc-att-dl", html: I.download }));
+  }
+  function attNode(a) {
+    const open = () => openViewer(a);
+    if (a.preview_kind !== "image") return fileCard(a, open);
+    const img = h("img", { src: a.preview_url, alt: a.name, loading: "lazy" });
+    const btn = h("button", { class: "oxc-th", type: "button", "aria-label": "فتح الصورة " + a.name, onclick: open }, img);
+    img.addEventListener("error", () => { const c = fileCard(a, open); if (btn.parentNode) btn.replaceWith(c); });
+    return btn;
   }
   function dayLabel(d) {
     const pad = (n) => String(n).padStart(2, "0");
