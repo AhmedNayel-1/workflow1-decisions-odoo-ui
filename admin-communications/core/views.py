@@ -50,7 +50,7 @@ def apps_home(request):
     from .app_registry import APPS
     from .modules import launcher_visible, user_module_keys
     allowed = set(user_module_keys(request.user))
-    apps_list = [{**a, "url": reverse(a["url_name"])} for a in APPS if a["key"] in allowed and launcher_visible(request.user, a)]
+    apps_list = [{**a, "url": reverse(a["url_name"]) + ("?folder=inbox&tab=primary" if a["url_name"] == "core:dashboard" else "")} for a in APPS if a["key"] in allowed and launcher_visible(request.user, a)]
     # بلاطة خارجية: أرشيف القرارات (تطبيق منفصل تماماً - رابط عادي بدون أي مشاركة بيانات).
     # يُضبط العنوان من متغير البيئة DECISIONS_ARCHIVE_URL.
     apps_list.append({
@@ -78,6 +78,9 @@ def apps_home(request):
 @login_required
 def dashboard(request):
     """صندوق البريد الإداري المطابق لـ Gmail مع التبويبات الـ 4 وتطبيق طبقة الصلاحيات المنطقية والأداء العالي."""
+    # الجذر "/" بلا أي معاملات = شاشة اختيار التطبيقات (الصفحة الأولى للجميع). روابط الوارد تحمل folder فتبقى كما هي.
+    if request.method == "GET" and not request.GET:
+        return redirect("core:apps")
     folder = request.GET.get("folder", "inbox")
     tab = request.GET.get("tab", "primary")
     q = request.GET.get("q", "").strip()

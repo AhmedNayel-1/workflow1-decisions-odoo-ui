@@ -3,7 +3,7 @@ from django.urls import reverse
 
 
 def build_dashboard_guidance(tab_counts: dict) -> dict:
-    home = reverse("core:dashboard")
+    home = reverse("core:apps")
     overdue = int(tab_counts.get("overdue") or 0)
     primary = int(tab_counts.get("primary") or 0)
     tasks = int(tab_counts.get("tasks") or 0)
