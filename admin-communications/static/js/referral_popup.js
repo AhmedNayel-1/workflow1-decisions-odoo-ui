@@ -21,8 +21,18 @@
       var cancel = body.querySelector(".rf-act [data-rf-cancel]");
       if (cancel) cancel.addEventListener("click", function (ev) { ev.preventDefault(); d.close(); });
       d.addEventListener("close", function () { d.remove(); });
+      d.addEventListener("cancel", function (ev) { ev.preventDefault(); d.close(); });
       document.body.appendChild(d);
       d.showModal();
     }).catch(function () { window.location.href = a.href; });
+  }, true);
+  /* Esc closes the referral dialog like every other dialog on the page; other Escape handlers focus the top bar */
+  window.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape" && e.key !== "Esc") return;
+    var d = document.querySelector("dialog.rf-dlg[open]");
+    if (!d) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    d.close();
   }, true);
 })();
