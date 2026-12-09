@@ -65,13 +65,32 @@ OKINDS = ["قرار إداري", "خطاب رسمي", "مذكرة داخلية",
 
 
 class Command(BaseCommand):
-    help = "Create unmanaged tables on SQLite and regenerate fake demo data"
+    help = "Create unmanaged tables on SQLite and seed fake demo data (idempotent unless --force)"
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--force",
+            action="store_true",
+            help="امسح بيانات الأرشيف التجريبية وأعد زرعها من جديد (للعروض). بدونها يُتخطى الزرع إن كانت البيانات موجودة.",
+        )
+
+    def demo_present(self):
+        """هل توجد بيانات أرشيف تجريبية مزروعة بالفعل؟ (آمن لو الجداول غير موجودة)."""
+        from docmanag import models as dm
+        try:
+            return dm.OrdersPost.objects.exists() or dm.Employee.objects.exists()
+        except Exception:
+            return False
 
     def handle(self, *args, **opts):
         if settings.DATABASES["default"]["ENGINE"] != "django.db.backends.sqlite3":
             self.stdout.write("not sqlite; seed_demo skipped")
             return
         self.create_unmanaged_tables()
+        force = bool(opts.get("force")) or os.environ.get("FORCE_DEMO_RESEED", "").lower() in ("1", "true", "yes")
+        if not force and self.demo_present():
+            self.stdout.write("demo archive data present; skipped wipe/reseed (use --force or FORCE_DEMO_RESEED=1 to rebuild)")
+            return
         self.wipe()
         self.seed()
 

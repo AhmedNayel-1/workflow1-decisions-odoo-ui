@@ -14,19 +14,27 @@ python manage.py migrate --noinput
 
 # معاينة فقط: تعيين كلمة مرور حساب المدير الأعلى (an) من متغير بيئة في لوحة الاستضافة،
 # وليس من المستودع. لو لم يكن المتغير مضبوطاً لا يتغير شيء.
+# لا نعيد صياغة كلمة المرور إن كانت مطابقة: تغيير البصمة مع كل إقلاع كان يُبطل جلسة
+# المسؤول في كل نشرة (دجانجو يقارن بصمة الجلسة ببصمة كلمة المرور الحالية).
 if [ -n "$PREVIEW_ADMIN_PASSWORD" ]; then
   python manage.py shell -c "
 import os
 from django.contrib.auth import get_user_model
 U = get_user_model()
 u, _ = U.objects.get_or_create(username='an')
-u.is_staff = True
-u.is_superuser = True
-u.is_system_admin = True
-u.is_active = True
-u.set_password(os.environ['PREVIEW_ADMIN_PASSWORD'])
-u.save()
-print('preview admin password applied from environment')
+changed = False
+if not u.check_password(os.environ['PREVIEW_ADMIN_PASSWORD']):
+    u.set_password(os.environ['PREVIEW_ADMIN_PASSWORD'])
+    changed = True
+for field in ('is_staff', 'is_superuser', 'is_system_admin', 'is_active'):
+    if not getattr(u, field, False):
+        setattr(u, field, True)
+        changed = True
+if changed:
+    u.save()
+    print('preview admin account updated from environment')
+else:
+    print('preview admin account unchanged')
 "
 fi
 if [ -n "$DATABASE_URL" ]; then

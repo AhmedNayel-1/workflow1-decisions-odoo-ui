@@ -9,6 +9,13 @@ from accounts.models import User
 class Command(BaseCommand):
     help = "يُنشئ بيانات العرض التجريبية إن كانت قاعدة البيانات فارغة (آمن للتكرار)."
 
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--reseed",
+            action="store_true",
+            help="أعد زرع بيانات الأرشيف التجريبية من الصفر (يمسحها أولاً) — للعروض فقط.",
+        )
+
     def handle(self, *args, **options):
         if User.objects.filter(username="an").exists() and User.objects.filter(username="hr_head").exists():
             self.stdout.write("البيانات التجريبية موجودة.")
@@ -23,4 +30,8 @@ class Command(BaseCommand):
             # موظفون وهميون فقط ليعمل قسم «الموظفون داخل القرار» على المعاينة
             call_command("seed_fake_employees")
             return
-        call_command("seed_demo")
+        if options.get("reseed") or os.environ.get("FORCE_DEMO_RESEED", "").lower() in ("1", "true", "yes"):
+            self.stdout.write("إعادة زرع بيانات الأرشيف التجريبية (reseed).")
+            call_command("seed_demo", force=True)
+        else:
+            call_command("seed_demo")
