@@ -16,7 +16,7 @@
   <div class="dl-split"><div class="dl-list"><section class="panel od-list-view dl-arch">
     <div class="tbl-wrap">
       <table id="table_id" class="tbl">
-        <thead><tr><th>رقم القرار</th><th>نوع القرار</th><th>تصنيف القرار</th><th>تاريخ القرار</th><th>اعتبارا من</th><th>ملاحظات القرار</th><th class="c-flag">ترقيات</th><th class="c-flag">تقارير</th><th class="c-flag">علاوات</th><th class="c-flag">اسقاط فترة</th><th class="dl-pin">إجراءات</th></tr></thead>
+        <thead><tr><th>رقم القرار</th><th>نوع القرار</th><th>تصنيف القرار</th><th>تاريخ القرار</th><th>اعتبارا من</th><th>ملاحظات القرار</th><th class="c-flag">ترقيات</th><th class="c-flag">تقارير</th><th class="c-flag">علاوات</th><th class="c-flag">اسقاط فترة</th><th class="c-act dl-pin">إجراءات</th></tr></thead>
         <tbody>
         {% for item in all_orders %}<tr class="dl-row" tabindex="0" data-id="{{ item.id }}">
           <td><b class="num">{{ item.order_code }}/{{ item|numbering_label }}</b>{% if item.confidentiality.rank > 1 or item.confidentiality.overrides_hierarchy %} <span title="{{ item.confidentiality.name }}"><small class="muted">· {{ item.confidentiality.name }}</small></span>{% endif %}</td>
@@ -71,7 +71,7 @@
       $.fn.dataTable.moment( 'MMM D, YYYY' );
       $.fn.dataTable.moment( 'D-MMM-YY' );
       var emptyMsg='<div class="ol-empty">لا توجد قرارات مطابقة</div>';
-      $('#table_id').DataTable({order: [],
+      $('#table_id').DataTable({autoWidth:false, order: [],
         language: Object.assign({}, window.ARCH_DT, {search:'', searchPlaceholder:'ابحث برقم القرار أو الملاحظات...', zeroRecords:emptyMsg, emptyTable:emptyMsg}),
         dom: '<"toolbar od-list-toolbar"B<"spacer"><"ol-bar-r"lf>>rt<"toolbar od-list-toolbar"ip>',
         columnDefs: [{orderable:false, targets:[6,7,8,9,10]}],
