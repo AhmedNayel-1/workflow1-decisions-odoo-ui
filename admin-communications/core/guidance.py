@@ -19,7 +19,7 @@ def build_dashboard_guidance(tab_counts: dict) -> dict:
         return {
             "tone": "danger", "eyebrow": "يحتاج انتباهك الآن",
             "title": f"لديك {overdue} موضوع متأخر أو عاجل",
-            "text": "ابدأ بالمتأخر قبل غيره؛ كل موضوع يفتح لك فيه إجراء واضح للخطوة التالية.",
+            "text": "ابدأ بالمتأخر قبل غيره؛ كل موضوع يفتح لك إجراءً واضحاً للخطوة التالية.",
             "primary": link("ابدأ بالمتأخر", "overdue"),
             "secondary": ([link(f"عهدتي ({primary})", "primary")] if primary else []) + ([link(f"المهام ({tasks})", "tasks")] if tasks else []),
         }

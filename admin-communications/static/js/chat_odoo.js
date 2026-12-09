@@ -124,7 +124,7 @@
         h("button", { class: "oxc-ndismiss", type: "button", "aria-label": "إخفاء", title: "إخفاء", text: "✕", onclick: close })));
     }
     const list = filtered(S.q);
-    if (!list.length) box.append(h("div", { class: "oxc-empty", text: S.filter === "starred" ? "لا توجد محادثات مميزة. اضغط النجمة جنب أى محادثة." : "لا توجد محادثات. اضغط «+ محادثة» لبدء واحدة." }));
+    if (!list.length) box.append(h("div", { class: "oxc-empty", text: S.filter === "starred" ? "لا توجد محادثات مميزة. اضغط النجمة بجوار أي محادثة." : "لا توجد محادثات. اضغط «+ محادثة» لبدء واحدة." }));
     rowsFor(list, {}).forEach((n) => box.append(n));
     return box;
   }

@@ -1,6 +1,6 @@
 {% load ui_extras %}{% url 'workflow:referral_create' subject.id as ref_url %}<section class="fd-panel fd-act" aria-label="الخطوة التالية"><div class="fd-act-info">
   <div class="fd-act-title">{% icon 'send' 'sm' %} {% if actionable_recipient %}خطوتك الآن{% elif fd_finished %}الموضوع {{ subject.get_status_display }}{% else %}الخطوة التالية{% endif %}</div>
-  <div class="fd-act-desc">{% if actionable_recipient %}الموضوع عندك الآن. استلمه أو أنهِ خطوتك أو أعده من الشريط أسفل.{% elif fd_finished %}لا إجراءات مطلوبة.{% if perms.can_reopen %} يمكن إعادة فتحه عند الحاجة.{% endif %}{% else %}الموضوع عند <b>{{ fd_holder }}</b>.{% endif %}</div></div>
+  <div class="fd-act-desc">{% if actionable_recipient %}الموضوع لديك الآن. استلمه أو أنهِ خطوتك أو أعده من الشريط السفلي.{% elif fd_finished %}لا إجراءات مطلوبة.{% if perms.can_reopen %} يمكن إعادة فتحه عند الحاجة.{% endif %}{% else %}الموضوع عند <b>{{ fd_holder }}</b>.{% endif %}</div></div>
  <div class="fd-act-btns">
   {% if subject.status != "CLOSED" %}
   {% if perms.can_refer %}<a class="btn primary" href="{{ ref_url }}">{% icon 'share' 'sm' %} إحالة</a>{% endif %}

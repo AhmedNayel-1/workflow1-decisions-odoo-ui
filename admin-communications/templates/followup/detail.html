@@ -15,7 +15,7 @@
 <div class="fd-main"><div class="fd-card">
 <section class="fd-panel fd-act"><div class="fd-act-info">
   <div class="fd-act-title">{% icon 'send' 'sm' %} {% if my_steps %}خطوتك الآن{% elif finished %}الموضوع {{ subject.get_status_display }}{% else %}الخطوة التالية{% endif %}</div>
-  <div class="fd-act-desc">{% if my_steps %}الموضوع عندك الآن. استلمه أو أنهِ خطوتك أو أعده من الشريط أسفل.{% elif finished %}لا إجراءات مطلوبة.{% if can_reopen %} يمكن إعادة فتحه عند الحاجة.{% endif %}{% else %}الموضوع عند <b>{{ holder }}</b>.{% endif %}</div></div>
+  <div class="fd-act-desc">{% if my_steps %}الموضوع لديك الآن. استلمه أو أنهِ خطوتك أو أعده من الشريط السفلي.{% elif finished %}لا إجراءات مطلوبة.{% if can_reopen %} يمكن إعادة فتحه عند الحاجة.{% endif %}{% else %}الموضوع عند <b>{{ holder }}</b>.{% endif %}</div></div>
  <div class="fd-act-btns">
   {% if can_refer %}<button class="btn primary" type="button" data-lite-open="dlg-refer">{% icon 'share' 'sm' %} إحالة</button>{% endif %}
   {% if can_upload %}<button class="btn" type="button" data-lite-open="dlg-upload">{% icon 'upload' 'sm' %} رفع مستند</button>{% endif %}
@@ -25,7 +25,7 @@
   {% if can_close %}<button class="btn" type="button" data-lite-open="dlg-close">{% icon 'archive' 'sm' %} إغلاق الموضوع</button>{% endif %}
   {% if can_reopen %}<button class="btn" type="button" data-lite-open="dlg-reopen">{% icon 'refresh' 'sm' %} إعادة فتح</button>{% endif %}
   <a class="btn" href="{% url 'followup:pdf' subject.id %}" target="_blank">{% icon 'download' 'sm' %} تصدير PDF</a></div></section>
-{% for rc in my_steps %}<section class="guide ui-guide" role="region"><div class="grow"><div class="eyebrow">{% if rc.status == 'PENDING' %}بانتظار استلامك{% else %}الموضوع عندك الآن{% endif %}</div><h3>أحاله {{ rc.referral.referred_by.get_full_name|default:rc.referral.referred_by.username }} · {{ rc.referral.get_purpose_display }}</h3>{% if rc.referral.notes %}<p>{{ rc.referral.notes }}</p>{% endif %}</div>
+{% for rc in my_steps %}<section class="guide ui-guide" role="region"><div class="grow"><div class="eyebrow">{% if rc.status == 'PENDING' %}بانتظار استلامك{% else %}الموضوع لديك الآن{% endif %}</div><h3>أحاله {{ rc.referral.referred_by.get_full_name|default:rc.referral.referred_by.username }} · {{ rc.referral.get_purpose_display }}</h3>{% if rc.referral.notes %}<p>{{ rc.referral.notes }}</p>{% endif %}</div>
  <div class="acts"><form method="post" action="{% url 'followup:respond' rc.id %}" class="row wrap gap-s" style="align-items:flex-end">{% csrf_token %}
   <input class="in sm" name="response_notes" placeholder="ملاحظة (اختياري)" style="min-width:220px">
   {% if rc.status == 'PENDING' %}<button class="btn sm" name="action" value="receive_only" type="submit">استلام</button>{% endif %}

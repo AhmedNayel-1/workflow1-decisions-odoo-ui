@@ -2062,7 +2062,7 @@ def subject_set_status(request, subject_id):
         messages.error(request, "لا يمكنك تغيير الحالة إلى هذه الحالة.")
         return back
     if opt["blocked"]:
-        messages.error(request, "توجد خطوات إحالة مفتوحة. أنهِها أو اسحبها أولا.")
+        messages.error(request, "توجد خطوات إحالة مفتوحة. أنهِها أو اسحبها أولاً.")
         return back
     old = subject.get_status_display()
     try:

@@ -209,7 +209,7 @@
     }
     cmd.sel = 0;
     if (!cmd.shown.length) {
-      list.append(h("div", { class: "empty cmdk-empty", text: "مفيش نتائج مطابقة. جرّب كلمة مختلفة أو افتح البحث في الأرشيف." }));
+      list.append(h("div", { class: "empty cmdk-empty", text: "لا توجد نتائج مطابقة. استخدم كلمة أخرى أو افتح البحث في الأرشيف." }));
       return;
     }
     let last = null;

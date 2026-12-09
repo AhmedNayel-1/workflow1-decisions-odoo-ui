@@ -1404,7 +1404,7 @@ def up_file(request):
         order_id = request.POST.get('order_id')
         order = OrdersPost.objects.filter(id=order_id).first() if order_id and str(order_id).isdigit() else None
         if order is None:
-            messages.error(request, 'اختر القرار أولا قبل رفع الملفات')
+            messages.error(request, 'اختر القرار أولاً قبل رفع الملفات')
             return redirect("/archive/lookups_search")
         for f in request.FILES.getlist("uploadfiles"):
             uploadfile.objects.create(order=order, files=f)

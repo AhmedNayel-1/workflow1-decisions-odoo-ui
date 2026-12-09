@@ -100,7 +100,7 @@
       <div class="tbl-wrap"><table class="tbl">
       {% if scope == 'subjects' %}
         <thead><tr><th>الرقم</th><th>العنوان</th><th>النوع</th><th>المرحلة الحالية</th><th>السرية</th><th>التاريخ</th></tr></thead><tbody>
-        {% for s in rows %}{% include "core/_us_row_subject.html" %}{% empty %}<tr><td colspan="6">{% include "partials/empty.html" with title="لا توجد نتائج" text="جرّب تخفيف المرشحات." icon_name="search" %}</td></tr>{% endfor %}
+        {% for s in rows %}{% include "core/_us_row_subject.html" %}{% empty %}<tr><td colspan="6">{% include "partials/empty.html" with title="لا توجد نتائج" text="حاول تخفيف المرشحات." icon_name="search" %}</td></tr>{% endfor %}
       {% elif scope == 'documents' %}
         <thead><tr><th>المستند</th><th>النوع</th><th>التاريخ</th><th>السرية</th><th></th></tr></thead><tbody>
         {% for d in rows %}{% include "core/_us_row_document.html" %}{% empty %}<tr><td colspan="5">{% include "partials/empty.html" with title="لا توجد مستندات مطابقة" icon_name="search" %}</td></tr>{% endfor %}

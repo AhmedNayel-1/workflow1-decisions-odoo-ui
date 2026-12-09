@@ -154,7 +154,7 @@
         .then(function (r) { return r.json(); })
         .then(function (h) {
           clearTimeout(timer);
-          if (!h || typeof h !== 'object') throw new Error('الخدمة ردّت برد غير مفهوم');
+          if (!h || typeof h !== 'object') throw new Error('ردّت الخدمة برد غير مفهوم');
           var devs = h.devices || [];
           /* الخدمة ردّت، لكن قراءة الاسكانر فشلت: نقول السبب ولا نقول إنها غير متاحة */
           if (h.ok === false || h.ready === false) {
@@ -168,23 +168,23 @@
             scan.disabled = false;
             /* الخدمة شغالة وويندوز مش شايف اسكانر: نسأل /diagnose عن السبب
                (خدمة WIA واقفة؟ تعريف TWAIN فقط؟) بدل رسالة عامة. */
-            say('خدمة الاسكانر شغالة على جهازك، لكن ويندوز مش شايف أي اسكانر. جارٍ التشخيص…', 'busy');
+            say('خدمة الاسكانر تعمل على جهازك، لكن ويندوز لا يرى أي اسكانر. جارٍ التشخيص…', 'busy');
             fetch(SCAN + '/diagnose', { mode: 'cors' })
               .then(function (r) { return r.json(); })
               .then(function (d) {
                 var sum = d && d.diagnose && d.diagnose.summary;
-                say('خدمة الاسكانر شغالة على جهازك، لكن ويندوز مش شايف أي اسكانر. ' +
-                    (sum || 'اتأكد إن الاسكانر موصول بكابل USB ومشغّل، وظاهر في «الأجهزة والطابعات».') +
+                say('خدمة الاسكانر تعمل على جهازك، لكن ويندوز لا يرى أي اسكانر. ' +
+                    (sum || 'تأكد من أن الاسكانر موصول بكابل USB ومشغّل، وظاهر في «الأجهزة والطابعات».') +
                     ' <a href="' + SCAN + '/diagnose" target="_blank" rel="noopener">تفاصيل التشخيص</a>', 'err');
               })
               .catch(function () {
-                say('خدمة الاسكانر شغالة على جهازك، لكن ويندوز مش شايف أي اسكانر. اتأكد إنه موصول بكابل USB ومشغّل، وظاهر في «الأجهزة والطابعات».', 'err');
+                say('خدمة الاسكانر تعمل على جهازك، لكن ويندوز لا يرى أي اسكانر. تأكد من أنه موصول بكابل USB ومشغّل، وظاهر في «الأجهزة والطابعات».', 'err');
               });
             return;
           }
           say('جارٍ سحب الصفحات من الاسكانر…', 'busy');
           var dev = devs[0] && devs[0].id;
-          if (!dev) throw new Error('قائمة الاسكانرات وصلت بلا معرّف جهاز');
+          if (!dev) throw new Error('قائمة الاسكانرات وصلت دون معرّف جهاز');
           return fetch(SCAN + '/scan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device: dev, source: 'flatbed', format: 'images' }) });
         })
         /* أي فرع فوق بينتهي بلا طلب مسح يرجع null، والسلسلة كانت تكمل وتقرأ

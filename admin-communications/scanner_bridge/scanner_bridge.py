@@ -50,15 +50,15 @@ WIA_OFFLINE = 0x80210005
 
 WIA_HINTS = {
     WIA_DEVICE_COMMUNICATION: (
-        "تعذر الاتصال بالاسكانر. شغّل السكانر، وافصل كابل USB واوصله تاني، وجرّب مرة أخرى. "
-        "لو استمر: اتأكد إن الاسكانر ظاهر في «الأجهزة والطابعات»، وثبّت برنامج HP اللي جه مع الجهاز."),
-    WIA_BUSY: ("الاسكانر مشغول بعملية أخرى. اقفل أي برنامج بيستخدم الاسكانر، استنى ثانية، وجرّب تاني."),
-    WIA_PAPER_EMPTY: ("مفيش ورق في الدرج (ADF). حط الورق، أو اختار «زجاج» وجرّب تاني."),
-    WIA_PAPER_JAM: ("ورق محشور في الدرج. افتح الدرج وشيل الورق المحشور ثم جرّب تاني."),
-    WIA_OFFLINE: ("الاسكانر غير متصل. شغّله واتأكد إن كابل USB راكب في الجهاز والكمبيوتر."),
+        "تعذر الاتصال بالاسكانر. شغّل الاسكانر، وافصل كابل USB ثم أعد توصيله، وأعد المحاولة. "
+        "إن استمرت المشكلة: تأكد من ظهور الاسكانر في «الأجهزة والطابعات»، وثبّت برنامج HP المرفق بالجهاز."),
+    WIA_BUSY: ("الاسكانر مشغول بعملية أخرى. أغلق أي برنامج يستخدم الاسكانر، وانتظر لحظة، ثم أعد المحاولة."),
+    WIA_PAPER_EMPTY: ("لا يوجد ورق في الدرج (ADF). ضع الورق، أو اختر «زجاج» ثم أعد المحاولة."),
+    WIA_PAPER_JAM: ("يوجد ورق محشور في الدرج. افتح الدرج وأزل الورق المحشور ثم أعد المحاولة."),
+    WIA_OFFLINE: ("الاسكانر غير متصل. شغّله وتأكد من توصيل كابل USB بالجهاز وبالكمبيوتر."),
 }
 GENERIC_SCAN_HINT = (
-    "شغّل السكانر وافصل كابل USB واوصله تاني، واقفل أي برنامج بيستخدم الاسكانر، وجرّب مرة أخرى.")
+    "شغّل الاسكانر وافصل كابل USB ثم أعد توصيله، وأغلق أي برنامج يستخدم الاسكانر، ثم أعد المحاولة.")
 
 
 def wia_code(err):
@@ -337,7 +337,7 @@ def refresh_devices():
         _DEV["devices"], _DEV["error"] = devs, err
         _DEV["at"], _DEV["pending"] = time.time(), False
     if err:
-        help_box_async("قراءة قائمة الاسكانرات فشلت:\n%s" % err)
+        help_box_async("تعذرت قراءة قائمة الاسكانرات:\n%s" % err)
 
 
 _DEV_REFRESH = {"running": False}
@@ -419,22 +419,22 @@ def diagnose_summary(info):
     """جملة واحدة بالعربي تقول السبب المحتمل ومالخطوة التالية."""
     devs = info.get("devices") or []
     if devs:
-        return "ويندوز شايف %d اسكانر: %s." % (
+        return "ويندوز يرى %d اسكانر: %s." % (
             len(devs), "، ".join((d.get("name") or d.get("id") or "?") for d in devs))
     parts = []
     stisvc = str((info.get("services") or {}).get("stisvc") or "")
     if "RUNNING" in stisvc.upper():
-        parts.append("خدمة Windows Image Acquisition شغالة، لكن مفيش اسكانر ظاهر لها.")
+        parts.append("خدمة Windows Image Acquisition تعمل، لكن لا يوجد اسكانر ظاهر لها.")
     elif stisvc:
         parts.append("خدمة Windows Image Acquisition (stisvc) حالتها: %s. افتح services.msc وشغّلها "
                      "واجعل بدء التشغيل تلقائي." % stisvc)
     tw = info.get("twain_sources") or []
     if tw:
-        parts.append("فيه تعريف TWAIN مثبّت (%s) وWIA مش شايفه، وغالباً الاسكانر شبكة أو تعريفه TWAIN فقط."
+        parts.append("يوجد تعريف TWAIN مثبَّت (%s) وWIA لا يراه، والأرجح أن الاسكانر على الشبكة أو أن تعريفه TWAIN فقط."
                      % "، ".join(tw[:5]))
     elif not info.get("twain_dll"):
-        parts.append("مفيش WIA ولا TWAIN ظاهرين، فالأرجح إن تعريف الاسكانر نفسه غير مثبّت على الجهاز.")
-    parts.append("اتأكد إن الاسكانر موصول بكابل USB ومشغّل، وظاهر في «الأجهزة والطابعات».")
+        parts.append("لا يوجد WIA ولا TWAIN ظاهران، والأرجح أن تعريف الاسكانر نفسه غير مثبَّت على الجهاز.")
+    parts.append("تأكد من أن الاسكانر موصول بكابل USB ومشغّل، وظاهر في «الأجهزة والطابعات».")
     return " ".join(parts)
 
 
@@ -524,7 +524,7 @@ class Handler(BaseHTTPRequestHandler):
             payload["age_s"] = round(time.time() - st["at"], 1)
         if st["error"]:
             payload["error"] = st["error"]
-            payload["note"] = "الخدمة تعمل، لكن قراءة قائمة الاسكانرات فشلت."
+            payload["note"] = "الخدمة تعمل، لكن تعذرت قراءة قائمة الاسكانرات."
             payload["help"] = RUNTIME_HELP
         elif payload["ready"] and not payload["devices"]:
             payload["note"] = "الخدمة تعمل، لكن لا يوجد اسكانر موصول بالجهاز."
@@ -562,7 +562,7 @@ class Handler(BaseHTTPRequestHandler):
         # imaging device» ويجمّد المؤشر لحظة.
         if not SCAN_LOCK.acquire(False):
             return self._json(409, {"ok": False, "busy": True,
-                                    "error": "الاسكانر مشغول بمسح جارٍ بالفعل. استنى لحد ما يخلص وجرّب تاني."})
+                                    "error": "الاسكانر مشغول بمسح جارٍ بالفعل. انتظر حتى ينتهي ثم أعد المحاولة."})
         STATE["busy"] = True
         box = {}
 
@@ -582,8 +582,8 @@ class Handler(BaseHTTPRequestHandler):
             # تعريف الاسكانر لم يردّ: لا نترك المتصفح معلقاً بلا نهاية.
             return self._json(504, {
                 "ok": False, "timeout": True,
-                "error": "المسح أخد وقتاً أطول من اللازم (%d ثانية) بدون رد من الاسكانر." % SCAN_TIMEOUT,
-                "hint": "افصل كابل USB واوصله تاني، وشغّل السكانر، وجرّب مرة أخرى."})
+                "error": "استغرق المسح وقتاً أطول من اللازم (%d ثانية) دون رد من الاسكانر." % SCAN_TIMEOUT,
+                "hint": "افصل كابل USB ثم أعد توصيله، وشغّل الاسكانر، وأعد المحاولة."})
         if "error" in box:
             e = box["error"]
             traceback.print_exception(type(e), e, e.__traceback__)
@@ -593,7 +593,7 @@ class Handler(BaseHTTPRequestHandler):
         pages = box.get("pages") or []
         if not pages:
             return self._json(500, {"ok": False, "error": "لم يتم سحب أي صفحة",
-                                    "hint": "اتأكد إن فيه ورق في الدرج أو حط الورقة على الزجاج."})
+                                    "hint": "تأكد من وجود ورق في الدرج أو ضع الورقة على الزجاج."})
         # المسح نجح: الجهاز موجود فعلاً، فلا داعي لقراءة قائمة جديدة الآن.
         with _DEV_LOCK:
             if _DEV["devices"]:
@@ -834,7 +834,7 @@ def main():
 
     TOKEN = a.token or ""
     if a.host not in ("127.0.0.1", "localhost", "::1") and not TOKEN:
-        sys.exit("مرفوض: الخدمة على %s بلا --token. لو الاسكانر على جهاز آخر لازم رمز مشترك." % a.host)
+        sys.exit("مرفوض: الخدمة على %s بلا --token. إذا كان الاسكانر على جهاز آخر فيلزم رمز مشترك." % a.host)
 
     DRIVER = make_driver(a.driver, a.escl_url)
     if a.list:
@@ -853,8 +853,8 @@ def main():
         print("نسخة أخرى تعمل على المنفذ %d — جارٍ إيقافها" % a.port)
         stop_running_instance(a.host, a.port)
         if not wait_port_free(a.host, a.port):
-            say("فيه نسخة أخرى من برنامج الاسكانر شغالة على المنفذ %d ومش عايزة تقف.\n\n"
-                "اقفلها من إدارة المهام (scanner_app.exe) ثم شغّل هذا الملف مرة أخرى."
+            say("توجد نسخة أخرى من برنامج الاسكانر تعمل على المنفذ %d ولا تتوقف.\n\n"
+                "أغلقها من إدارة المهام (scanner_app.exe) ثم شغّل هذا الملف مرة أخرى."
                 % a.port, "برنامج الاسكانر")
             return 1
 
@@ -874,12 +874,12 @@ def main():
     thread = threading.Thread(target=srv.serve_forever, daemon=True)
     thread.start()
     # نسخة exe بلا كونسول: نافذة واحدة تؤكد أنه بدأ فعلاً وتقول الخطوة التالية.
-    say("خدمة الاسكانر شغالة الآن على http://%s:%d\n\n"
+    say("خدمة الاسكانر تعمل الآن على http://%s:%d\n\n"
         "ارجع لصفحة القرارات واضغط «سحب من الاسكانر».\n\n"
         "لو الصفحة قالت إن الخدمة غير متاحة: افتح هذا الرابط في المتصفح\n"
         "http://%s:%d/health\n"
-        "لو ظهر كلام فيه devices فالخدمة شغالة والمشكلة في الصفحة نفسها.\n"
-        "ولو مفيش اسكانر ظاهر افتح http://%s:%d/diagnose لمعرفة السبب.\n\n"
+        "إن ظهرت كلمة devices فالخدمة تعمل والمشكلة في الصفحة نفسها.\n"
+        "وإن لم يظهر أي اسكانر، افتح http://%s:%d/diagnose لمعرفة السبب.\n\n"
         "السجل: %s\n"
         "للإيقاف: نقر مزدوج على نفس الملف واختيار «نعم»."
         % (a.host, a.port, a.host, a.port, a.host, a.port, log_path()),
