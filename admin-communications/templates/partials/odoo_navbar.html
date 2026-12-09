@@ -13,10 +13,12 @@
     </div></div>
   <a class="ox-menu-btn"{% if a == 'subjects' %} aria-current="page"{% endif %} href="{% url 'subjects:subject_list' %}">الموضوعات</a>
   {% if v == 'subjects:subject_create' %}<span class="ox-menu-btn nav-create" aria-current="page">موضوع جديد</span>{% endif %}
+  {% if request.path == '/adminlog/new/' %}<span class="ox-menu-btn nav-create" aria-current="page">موضوع جديد</span>{% elif request.path|slice:":10" == "/adminlog/" %}<span class="ox-menu-btn nav-create" aria-current="page">السجل الإداري</span>{% endif %}
   <a class="ox-menu-btn"{% if v == 'workflow:referral_inbox' %} aria-current="page"{% endif %} href="{% url 'workflow:referral_inbox' %}">صندوق الإحالات</a>
   <a class="ox-menu-btn"{% if v == 'workflow:task_list' %} aria-current="page"{% endif %} href="{% url 'workflow:task_list' %}">المهام{% if c.open_tasks %} <span class="ox-count-inline">{{ c.open_tasks }}</span>{% endif %}</a>
   <a class="ox-menu-btn"{% if a == 'documents' %} aria-current="page"{% endif %} href="{% url 'documents:document_list' %}">المستندات</a>
   {% if v == 'documents:document_create' %}<span class="ox-menu-btn nav-create" aria-current="page">مستند جديد</span>{% endif %}
+  {% if request.path == '/docarchive/new/' %}<span class="ox-menu-btn nav-create" aria-current="page">مستند جديد</span>{% elif request.path|slice:":12" == "/docarchive/" %}<span class="ox-menu-btn nav-create" aria-current="page">أرشيف المستندات</span>{% endif %}
   <a class="ox-menu-btn"{% if a == 'decisions' %} aria-current="page"{% endif %} href="{% url 'decisions:decision_list' %}">القرارات</a>
   {% if v == 'decisions:decision_create' %}<span class="ox-menu-btn nav-create" aria-current="page">قرار جديد</span>{% endif %}
   <a class="ox-menu-btn"{% if a == 'committees' %} aria-current="page"{% endif %} href="{% url 'committees:committee_list' %}">اللجان</a>
