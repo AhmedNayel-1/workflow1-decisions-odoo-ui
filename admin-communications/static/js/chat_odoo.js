@@ -195,7 +195,8 @@
   }
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && viewer) { e.stopImmediatePropagation(); closeViewer(); } }, true);
   function fileCard(a, open) {
-    const kind = a.preview_kind === "pdf" || /\.pdf$/i.test(a.name || "") ? " · PDF" : "";
+    const m = /\.([a-z0-9]{1,5})$/i.exec(a.name || "");
+    const kind = m ? " · " + m[1].toUpperCase() : "";
     return h("button", { class: "oxc-att", type: "button", onclick: open },
       h("span", { class: "oxc-att-th", text: FILE_ICON[a.preview_kind] || FILE_ICON.other }),
       h("span", { class: "oxc-att-i" }, h("span", { class: "oxc-att-n", text: a.name }), h("span", { class: "oxc-att-s", text: fmtSize(a.size) + kind })),

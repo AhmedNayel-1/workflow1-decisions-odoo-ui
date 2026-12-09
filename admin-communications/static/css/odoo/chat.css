@@ -99,7 +99,7 @@
 .oxc-att-th{display:flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;border-radius:6px;background:#fff;font-size:20px;line-height:1}
 .oxc-att-i{flex:1;min-width:0}
 .oxc-att-n{display:block;font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:start}
-.oxc-att-s{display:block;margin-top:2px;font-size:11px;color:#667781}
+.oxc-att-s{display:block;margin-top:2px;font-size:11px;color:#667781;direction:ltr;unicode-bidi:isolate;text-align:start}
 .oxc-att-dl{flex:none;color:#667781;line-height:0}
 .oxc-att-dl svg{width:17px;height:17px;fill:currentColor}
 .oxc-th{display:block;padding:0;margin:2px 0;border:0;background:transparent;cursor:zoom-in;border-radius:8px}
