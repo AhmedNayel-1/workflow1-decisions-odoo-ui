@@ -22,18 +22,6 @@ show(t&&t.classList.contains('o_panel')?h:(links[0]&&links[0].getAttribute('data
 <div class="o_form_view{% if is_specialist_acting %} specialist-mode{% endif %}">
 <div class="o_form_main">
   {% if is_specialist_acting %}
-  <section class="panel specialist-action-menu" aria-label="إجراءات الموظف المختص">
-    <div class="panel-h"><h3>إجراء</h3><span class="muted xs">اختر الإجراء لفتح نافذة التنفيذ</span></div>
-    <div class="panel-b">
-      <label class="fld full"><select class="in" aria-label="اختيار الإجراء" data-specialist-action-select>
-        <option value="">— اختر الإجراء —</option>
-        {% if actionable_recipient %}{% if perms.can_upload_document %}<option value="complete">رفع مستند مع إتمام الرد</option>{% endif %}{% elif perms.can_close %}<option value="complete">إغلاق الموضوع</option>{% endif %}
-        {% if perms.can_decide %}<option value="decision">قرار جديد</option>{% endif %}
-        {% if perms.can_suspend %}<option value="suspension">{% if active_suspension %}تعليق (استئناف بعد التعليق){% else %}تعليق{% endif %}</option>{% endif %}
-      </select></label>
-      <small class="muted">إتمام الرد وإغلاق الموضوع عمليتان منفصلتان؛ إتمام الرد لا يغلق الموضوع تلقائياً.</small>
-    </div>
-  </section>
   <div class="specialist-action-launchers" hidden>
     {% if actionable_recipient %}{% if actionable_recipient.status == "PENDING" %}<a href="#action-specialist-receive" data-open-details data-specialist-launch="receive"></a>{% endif %}<a href="#action-specialist-return" data-open-details data-specialist-launch="return"></a>{% endif %}
     {% if actionable_recipient or perms.can_close %}<a href="#action-specialist-complete" data-open-details data-specialist-launch="complete"></a>{% endif %}
