@@ -365,6 +365,7 @@ FISCAL_YEAR_START_MONTH = int(os.environ.get('FISCAL_YEAR_START_MONTH', '7'))
 
 
 # خلفية صفحة الدخول: قيمة عامة يديرها مسؤول النظام عبر متغير البيئة LOGIN_BACKGROUND
-# الافتراضي «تدرّج العلامة» (brand) — اختيار المستخدم. القيمة الفاضية صراحةً ("") ترجّع الشكل الفاتح.
-# القيم المقبولة: "" | plum | charcoal | brand | watermark | split | glass  (أي قيمة غير معروفة ترجع للفاتح)
+# الافتراضي «تدرّج العلامة» (brand). الفاضى أو غير المعروف يرجع لنفس الافتراضى.
+# القيم المقبولة: plum | charcoal | brand | watermark | split | glass
+# الشكل الفاتح الأصلى للمعاينة فقط عبر ?bg=light
 LOGIN_BACKGROUND = os.environ.get("LOGIN_BACKGROUND", "brand").strip()

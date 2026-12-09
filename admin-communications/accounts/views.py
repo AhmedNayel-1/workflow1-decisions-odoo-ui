@@ -32,18 +32,25 @@ def _get_client_ip(request):
 from django.utils.http import url_has_allowed_host_and_scheme
 
 
-LOGIN_BG_KEYS = ("", "plum", "charcoal", "brand", "watermark", "split", "glass")
+# الخلفيات المعروفة. الفاضى أو أى قيمة غير معروفة ترجع للافتراضى «تدرّج العلامة» (brand).
+LOGIN_BG_KEYS = ("plum", "charcoal", "brand", "watermark", "split", "glass")
+LOGIN_BG_DEFAULT = "brand"
+# معاينة الشكل الفاتح الأصلى عبر ?bg=light (أو ?bg=none)
+LOGIN_BG_LIGHT_ALIASES = ("light", "none", "off")
 
 
 def _login_background(request):
     """خلفية صفحة الدخول: إعداد عام للمنظومة، مع معاينة اختيارية عبر ?bg=."""
     from django.conf import settings as _settings
 
-    key = (getattr(_settings, "LOGIN_BACKGROUND", "") or "").strip()
-    want = (request.GET.get("bg") or "").strip()
+    raw = (getattr(_settings, "LOGIN_BACKGROUND", "") or "").strip().lower()
+    key = raw if raw in LOGIN_BG_KEYS else LOGIN_BG_DEFAULT
+    want = (request.GET.get("bg") or "").strip().lower()
+    if want in LOGIN_BG_LIGHT_ALIASES:
+        return ""
     if want in LOGIN_BG_KEYS:
-        key = want
-    return key if key in LOGIN_BG_KEYS else ""
+        return want
+    return key
 
 
 def login_view(request):
