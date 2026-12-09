@@ -813,3 +813,11 @@ body[data-login-bg="watermark"] .auth-art .auth-f div,body[data-login-bg="split"
   .odoo-ui .ox-menus .ox-menu-btn{padding-inline:6px}
   .odoo-ui .ox-menus{gap:1px}
 }
+
+/* شاشة تسجيل الموضوع: لافتة ظاهرة على عنوان الموضوع + زر حفظ أسفل النموذج */
+.nf-f.nf-title-fld{align-items:start;padding-top:var(--ox-s2)}
+.nf-f.nf-title-fld>span{padding-top:var(--ox-px-6)}
+.nf-f.nf-title-fld input.nf-title{font-size:var(--ox-fs-title);font-weight:var(--ox-fw-medium);padding:var(--ox-px-4) 0 var(--ox-px-6);border-bottom:var(--ox-px-1) solid var(--ox-line)}
+.nf-f.nf-title-fld input.nf-title:hover{border-bottom-color:var(--ox-muted)}
+.nf-f.nf-title-fld input.nf-title:focus{border-bottom:var(--ox-px-2) solid var(--ox-brand);padding-bottom:var(--ox-px-4)}
+.nf-actions-bottom{justify-content:flex-end;margin-top:var(--ox-s5);padding-bottom:var(--ox-s2)}

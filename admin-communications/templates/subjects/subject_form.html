@@ -18,8 +18,8 @@
         <div class="nf-groups">
           <div class="nf-group">
             <label class="nf-f"><span><i data-dir="IN">الوارد من</i><i data-dir="OUT" hidden>الصادر إلى</i></span><select name="origin_type" id="f-ot" required><option value="INTERNAL" selected>جهة داخلية</option><option value="EXTERNAL">جهة خارجية</option></select></label>
-            <label class="nf-f" data-origin-box="INTERNAL" hidden><span>الجهة الداخلية</span><select name="origin_unit_id" id="f-ou" data-ac><option value="">— اختر —</option>{% for u in outgoing_internal %}<option value="{{ u.id }}">{{ u.code }} — {{ u.name }}</option>{% endfor %}</select><small class="nf-hint">جهات أعلى أو موازية أو من قطاع آخر، بدون الجهات التابعة لك. اكتب للبحث.</small></label>
-            <label class="nf-f" data-origin-box="EXTERNAL" hidden><span>الجهة الخارجية</span><select name="origin_external_id" id="f-oe" data-ac><option value="">— اختر —</option>{% for e in external_entities %}<option value="{{ e.id }}">{{ e.code }} — {{ e.name }}</option>{% endfor %}</select>{% if not external_entities %}<small class="nf-hint">لا توجد جهات خارجية مسجلة. تُضاف من الإعدادات.</small>{% endif %}</label>
+            <label class="nf-f" data-origin-box="INTERNAL" hidden><span>الجهة الداخلية</span><select name="origin_unit_id" id="f-ou" data-ac><option value="">— اختر —</option>{% for u in outgoing_internal %}<option value="{{ u.id }}">{{ u.name }}</option>{% endfor %}</select><small class="nf-hint">جهات أعلى أو موازية أو من قطاع آخر، بدون الجهات التابعة لك. اكتب للبحث.</small></label>
+            <label class="nf-f" data-origin-box="EXTERNAL" hidden><span>الجهة الخارجية</span><select name="origin_external_id" id="f-oe" data-ac><option value="">— اختر —</option>{% for e in external_entities %}<option value="{{ e.id }}">{{ e.name }}</option>{% endfor %}</select>{% if not external_entities %}<small class="nf-hint">لا توجد جهات خارجية مسجلة. تُضاف من الإعدادات.</small>{% endif %}</label>
           </div>
           <div class="nf-group" data-dir="IN">
             <label class="nf-f"><span>رقم الوارد ورقياً</span><input name="incoming_number" maxlength="60"></label>
@@ -34,7 +34,7 @@
       </section>
 
       <section class="nf-sec"><h3 class="nf-sec-h">2. الموضوع</h3>
-        <input class="nf-title" name="title" required data-subject-title maxlength="255" placeholder="عنوان الموضوع" aria-label="عنوان الموضوع">
+        <label class="nf-f nf-title-fld"><span>عنوان الموضوع</span><input class="nf-title" name="title" required data-subject-title maxlength="255" placeholder="اكتب عنوان الموضوع"></label>
         <div class="nf-groups">
           <div class="nf-group">
             <label class="nf-f"><span>نوع المعاملة</span><select name="transaction_type_id" required data-ac><option value="">— اختر —</option>{% for t in transaction_types %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select></label>
@@ -72,6 +72,7 @@
 
     </div>
   </div>
+  <div class="nf-actions nf-actions-bottom"><button class="btn primary" type="submit">حفظ وتسجيل الموضوع</button><a class="btn" href="{% url 'subjects:subject_list' %}">تجاهل</a></div>
 </form>
 {% endblock %}
 {% block extra_js %}<script src="{% static 'js/lite-thumbs.js' %}?v=2" defer></script><script>document.addEventListener('DOMContentLoaded',function(){document.body.classList.add("odoo-ui");
