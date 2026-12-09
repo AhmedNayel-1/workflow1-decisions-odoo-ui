@@ -28,6 +28,9 @@ from urllib.parse import urlparse
 
 ALLOWED_ORIGINS = []
 TOKEN = ""
+# بصمة النسخة: تظهر في /health و/status حتى نعرف أي بناء هو الشغال فعلاً
+# على جهاز المستخدم (النسخة القديمة كانت تردّ أيضاً على /health).
+BUILD = "2026-12-09b"
 
 # ما ينقص على جهاز ويندوز 7 نظيف، ومن أين يُنزَّل. تُعرض للمستخدم عند فشل
 # تشغيل الخدمة أو فشل قراءة الاسكانر، بدل أن يفشل البرنامج بصمت.
@@ -275,7 +278,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self._token_ok():
             return self._json(401, {"ok": False, "error": "token required"})
         if path in ("/status", "/status/"):
-            payload = {"ok": True, "driver": DRIVER.name, "busy": STATE["busy"],
+            payload = {"ok": True, "build": BUILD, "driver": DRIVER.name, "busy": STATE["busy"],
                        "last_scan_at": STATE["last_at"], "last_scan_bytes": STATE["last_bytes"],
                        "last_device": STATE["last_device"], "devices": [], "ready": False}
             try:
@@ -285,7 +288,7 @@ class Handler(BaseHTTPRequestHandler):
                 payload["error"] = str(e)
             return self._json(200, payload)
         if path == "/devices":
-            payload = {"ok": True, "devices": [], "ready": False}
+            payload = {"ok": True, "build": BUILD, "devices": [], "ready": False}
             try:
                 payload["devices"] = DRIVER.devices()
                 payload["ready"] = True
@@ -296,7 +299,7 @@ class Handler(BaseHTTPRequestHandler):
             # ok = الخدمة شغالة وردّت. ready = قراءة قائمة الاسكانرات نجحت.
             # الخدمة الشغالة لا تقول عن نفسها غائبة لأن الاسكانر مش موصول أو
             # لأن قراءته فشلت: الفرق يظهر في ready وnote وerror.
-            payload = {"ok": True, "driver": DRIVER.name, "devices": [], "ready": False}
+            payload = {"ok": True, "build": BUILD, "driver": DRIVER.name, "devices": [], "ready": False}
             try:
                 payload["devices"] = DRIVER.devices()
                 payload["ready"] = True
@@ -398,6 +401,16 @@ def log_path():
     return LOG_PATH
 
 
+class _NullWriter(object):
+    """بديل لـ sys.stdout حين يتعذر فتح ملف السجل: print لا يرمي استثناء."""
+
+    def write(self, *_a):
+        return 0
+
+    def flush(self):
+        return None
+
+
 def open_log():
     """في نسخة exe بلا كونسول يكون sys.stdout/sys.stderr = None، وأي print يرمي استثناء."""
     if not FROZEN:
@@ -405,6 +418,8 @@ def open_log():
     try:
         f = open(log_path(), "a", encoding="utf-8", buffering=1)
     except Exception:
+        sys.stdout = _NullWriter()
+        sys.stderr = _NullWriter()
         return None
     sys.stdout = f
     sys.stderr = f
@@ -470,6 +485,16 @@ def runtime_help_box(reason):
         open_url(VC_REDIST_URL)
 
 
+def wait_port_free(host, port, seconds=8.0):
+    """انتظر حتى يتحرر المنفذ بعد إيقاف نسخة قديمة (الخادم يحتاج لحظة ليخرج)."""
+    end = time.time() + seconds
+    while time.time() < end:
+        if not running_instance(host, port, timeout=0.6):
+            return True
+        time.sleep(0.4)
+    return not running_instance(host, port, timeout=0.6)
+
+
 def running_instance(host, port, timeout=1.5):
     """يرجع /health لو كانت هناك نسخة تعمل بالفعل على المنفذ، وإلا None."""
     import urllib.request
@@ -494,6 +519,9 @@ def stop_running_instance(host, port):
 def main():
     global DRIVER, TOKEN
     open_log()  # قبل أي print: نسخة exe بلا كونسول
+    print("%s بدء التشغيل build=%s: argv=%r platform=%s frozen=%s python=%s"
+          % (time.strftime("%Y-%m-%dT%H:%M:%S"), BUILD, sys.argv[1:], sys.platform, FROZEN,
+             sys.version.replace("\n", " ")))
     ap = argparse.ArgumentParser(description="خدمة مسح محلية للقرارات")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8767)
@@ -543,14 +571,18 @@ def main():
         say("الاسكانرات الموجودة:\n\n" + ("\n".join(rows) if rows else "لا يوجد اسكانر موصول."))
         return 0
 
-    # نسخة تعمل بالفعل (نقر مزدوج مرة ثانية): لا نفتح منفذاً ثانياً، ونسأل عن الإيقاف.
-    if running_instance(a.host, a.port):
-        if ask_yes_no("خدمة المسح تعمل بالفعل على http://%s:%d.\n\nهل تريد إيقافها؟" % (a.host, a.port)):
-            if stop_running_instance(a.host, a.port):
-                say("تم إيقاف خدمة المسح.")
-            else:
-                say("تعذر إيقاف الخدمة. أغلق scanner_app.exe من إدارة المهام.")
-        return 0
+    # نسخة تعمل بالفعل (غالباً نسخة قديمة من الملف): نوقفها ونشغّل هذه بدلاً منها.
+    # سبب التغيير: النقر المزدوج على نسخة جديدة كان يسأل «هل توقف القديمة؟»، ولو
+    # اختار المستخدم «لا» يخرج البرنامج بلا أي أثر، فيبدو كأن الملف لا يعمل.
+    existing = running_instance(a.host, a.port)
+    if existing:
+        print("نسخة أخرى تعمل على المنفذ %d — جارٍ إيقافها" % a.port)
+        stop_running_instance(a.host, a.port)
+        if not wait_port_free(a.host, a.port):
+            say("فيه نسخة أخرى من برنامج الاسكانر شغالة على المنفذ %d ومش عايزة تقف.\n\n"
+                "اقفلها من إدارة المهام (scanner_app.exe) ثم شغّل هذا الملف مرة أخرى."
+                % a.port, "برنامج الاسكانر")
+            return 1
 
     try:
         srv = ThreadingHTTPServer((a.host, a.port), Handler)
@@ -558,14 +590,24 @@ def main():
         say("تعذر فتح المنفذ %d: %s" % (a.port, e))
         return 1
 
-    print("scanner_bridge يعمل على http://%s:%d  (driver=%s)" % (a.host, a.port, DRIVER.name))
-    print("السجل: %s" % log_path())
-    print("اترك الخدمة تعمل أثناء العمل. للإيقاف: Ctrl+C أو scanner_app.exe --stop")
+    print("%s scanner_bridge يعمل على http://%s:%d  (driver=%s)"
+          % (time.strftime("%Y-%m-%dT%H:%M:%S"), a.host, a.port, DRIVER.name))
+    print("%s السجل: %s" % (time.strftime("%Y-%m-%dT%H:%M:%S"), log_path()))
+    thread = threading.Thread(target=srv.serve_forever, daemon=True)
+    thread.start()
+    # نسخة exe بلا كونسول: نافذة واحدة تؤكد أنه بدأ فعلاً وتقول الخطوة التالية.
+    say("خدمة الاسكانر شغالة الآن على http://%s:%d\n\n"
+        "ارجع لصفحة القرارات واضغط «سحب من الاسكانر».\n\n"
+        "السجل: %s\n"
+        "للإيقاف: نقر مزدوج على نفس الملف واختيار «نعم»." % (a.host, a.port, log_path()),
+        "برنامج الاسكانر")
     try:
-        srv.serve_forever()
+        while thread.is_alive():
+            thread.join(0.5)
     except KeyboardInterrupt:
         pass
-    print("توقفت خدمة المسح.")
+    srv.shutdown()
+    print("%s توقفت خدمة المسح." % time.strftime("%Y-%m-%dT%H:%M:%S"))
     return 0
 
 
