@@ -64,6 +64,20 @@ def _compute_due_date_from_sla(sla_hours=None, subject: Subject | None = None):
     return None
 
 
+def _lock_recipients(manager, *related):
+    """يقفل صفوف المستلمين وحدها فقط.
+
+    Postgres يرفض FOR UPDATE على الجانب الأيمن من LEFT OUTER JOIN، وselect_related على
+    target_user / target_unit (حقول قد تكون فارغة) ينتج هذا الربط، فيفشل الطلب بـ
+    NotSupportedError. تحديد of=("self",) يقفل جدول المستلمين دون الجداول المرتبطة.
+    """
+    return (
+        manager.select_for_update(of=("self",))
+        .select_related(*related)
+        .order_by("sequence_order", "id")
+    )
+
+
 class WorkflowEngineService:
     @classmethod
     def create_referral(
@@ -756,7 +770,7 @@ class WorkflowEngineService:
             .get(id=referral.id)
         )
         locked_recipients = list(
-            locked_ref.recipients.select_for_update().select_related("target_user").order_by("sequence_order", "id")
+            _lock_recipients(locked_ref.recipients, "target_user")
         )
 
         delegation = PermissionService.get_acting_delegation(user, "REFERRAL_CREATE", subject=locked_ref.subject)
@@ -876,7 +890,7 @@ class WorkflowEngineService:
             .get(id=recipient_item.referral_id)
         )
         locked_recipients = list(
-            referral.recipients.select_for_update().select_related("target_user", "target_unit").order_by("sequence_order", "id")
+            _lock_recipients(referral.recipients, "target_user", "target_unit")
         )
         locked_item = next((item for item in locked_recipients if item.id == recipient_item.id), None)
         if locked_item is None:
