@@ -13,6 +13,6 @@
 @import "navbar.css";
 @import "control-panel.css";
 @import "apps.css";
-@import "chat.css";
+@import "chat.css?v=27";
 @import "soft.css";
 @import "subject_modal.css";
