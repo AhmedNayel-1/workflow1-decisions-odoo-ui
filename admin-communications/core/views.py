@@ -110,7 +110,8 @@ def _apps_clock(user):
     first = name.split()[0] if name.split() else ""
     greet = "صباح الخير" if hour < 12 else "مساء الخير"
     return {
-        "time": "%d:%02d %s" % (twelve, now.minute, suffix),
+        "hm": "%d:%02d" % (twelve, now.minute),
+        "suffix": suffix,
         "date": "%s %d %s %d" % (days[now.weekday()], now.day, months[now.month - 1], now.year),
         "greeting": ("%s يا %s" % (greet, first)).strip(),
     }

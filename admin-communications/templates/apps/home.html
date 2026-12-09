@@ -6,7 +6,7 @@
 {% block content %}
 {% if apps_notice %}<div class="ox-apps-notice" role="note">{{ apps_notice }}</div>{% endif %}
 <section class="ox-hero" aria-label="الوقت والتاريخ">
-  <div class="ox-hero-time" data-ox-clock="time">{{ apps_clock.time }}</div>
+  <div class="ox-hero-time" data-ox-clock="time"><span data-ox-clock="hm">{{ apps_clock.hm }}</span><span class="ox-hero-ampm" data-ox-clock="suffix">{{ apps_clock.suffix }}</span></div>
   <div class="ox-hero-date" data-ox-clock="date">{{ apps_clock.date }}</div>
   <div class="ox-hero-greet" data-ox-clock="greeting">{{ apps_clock.greeting }}</div>
 </section>

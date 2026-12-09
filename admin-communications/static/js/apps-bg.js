@@ -54,6 +54,8 @@
   /* الساعة والتاريخ والتحية بتوقيت القاهرة */
   var tEl = document.querySelector('[data-ox-clock="time"]');
   if (!tEl) return;
+  var hmEl = document.querySelector('[data-ox-clock="hm"]');
+  var sfEl = document.querySelector('[data-ox-clock="suffix"]');
   var dEl = document.querySelector('[data-ox-clock="date"]');
   var gEl = document.querySelector('[data-ox-clock="greeting"]');
   var TZ = "Africa/Cairo";
@@ -70,7 +72,8 @@
     var t = parts(new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }));
     var hour = parseInt(t.hour, 10) % 24;
     var twelve = hour % 12 || 12;
-    tEl.textContent = twelve + ":" + t.minute + " " + (hour < 12 ? "ص" : "م");
+    if (hmEl) hmEl.textContent = twelve + ":" + t.minute;
+    if (sfEl) sfEl.textContent = hour < 12 ? "ص" : "م";
     var d = parts(new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "short", day: "numeric", month: "numeric", year: "numeric" }));
     if (dEl) dEl.textContent = (DAYS[d.weekday] || "") + " " + parseInt(d.day, 10) + " " + MONTHS[parseInt(d.month, 10) - 1] + " " + d.year;
     if (gEl) {

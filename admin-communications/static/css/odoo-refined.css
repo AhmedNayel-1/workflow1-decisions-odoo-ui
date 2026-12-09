@@ -772,3 +772,12 @@ body:is([data-apps-bg="plum"],[data-apps-bg="charcoal"],[data-apps-bg="glass"]) 
   border-inline-start-color:rgb(255 255 255 / 38%);
   backdrop-filter:blur(8px);
 }
+
+/* الساعة: كبيرة وخفيفة كما في المرجع، والشريط أعلى */
+.ox-hero{padding:6px 16px 2px}
+.ox-hero-time{display:flex;align-items:baseline;justify-content:center;gap:10px;font-family:"Helvetica Neue","Segoe UI",Arial,system-ui,sans-serif;font-size:72px;font-weight:200;letter-spacing:1px;font-variant-numeric:tabular-nums;color:#714B67}
+.ox-hero-ampm{font-size:22px;font-weight:300;letter-spacing:0;opacity:.9}
+.ox-hero-date{font-size:13px;font-weight:300;margin-top:2px;color:#5f5863}
+.ox-hero-greet{font-size:19px;font-weight:500;margin-top:8px;color:#714B67}
+.page:has(>.ox-apps)>.ox-apps-notice{margin-top:12px;padding:11px 20px}
+.page:has(>.ox-apps)>.ox-apps{margin-top:8px}
