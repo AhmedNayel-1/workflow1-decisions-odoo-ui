@@ -323,8 +323,6 @@
       h("div", { class: "oxc-wh" },
         h("div", { class: "oxc-wu", onclick: toggleMin }, h("span", { class: "oxc-av" }), h("div", { class: "oxc-wt" }, h("b"), h("small"))),
         h("div", { class: "oxc-acts" },
-          h("span", { class: "deco", html: I.phone }),
-          h("span", { class: "deco", html: I.dots }),
           h("span", { role: "button", "aria-label": "تصغير", title: "تصغير", text: "—", onclick: (e) => { e.stopPropagation(); toggleMin(); } }),
           h("span", { role: "button", "aria-label": "تكبير", title: "تكبير", text: "⤢", onclick: (e) => { e.stopPropagation(); goMax(); } }),
           h("span", { role: "button", "aria-label": "إغلاق", title: "إغلاق", text: "✕", onclick: (e) => { e.stopPropagation(); go("bubble"); } }))),
