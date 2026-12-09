@@ -130,9 +130,9 @@ header.top {
 }
 
 .odoo-ui .ox-menu-btn {
+  position: relative;
   min-height: 46px;
   border-radius: 0;
-  border-bottom: 3px solid transparent;
   padding-inline: 10px;
   color: rgb(255 255 255 / 88%);
   font-size: 14px;
@@ -141,11 +141,34 @@ header.top {
   transition: background-color var(--ox-ease), color var(--ox-ease), border-color var(--ox-ease);
 }
 
-.odoo-ui .ox-menu-btn:hover,
-.odoo-ui .ox-menu-btn[aria-current="page"] {
+.odoo-ui .ox-menu-btn:hover {
   background: rgb(255 255 255 / 12%);
   color: var(--ox-on-brand);
-  border-bottom-color: var(--ox-on-brand);
+}
+
+/* البند الحالي: نص أبيض ثابت وخط سفلي، بلا خلفية */
+.odoo-ui .ox-menu-btn.is-active,
+.odoo-ui .ox-menu-btn.is-active:hover,
+.odoo-ui .ox-menu-btn[aria-current="page"] {
+  background: transparent;
+  color: #fff;
+  font-weight: 600;
+}
+
+.odoo-ui .ox-menu-btn.is-active::after,
+.odoo-ui .ox-menu-btn[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 8px;
+  bottom: 0;
+  height: 3px;
+  border-radius: 3px;
+  background: #fff;
+}
+
+.odoo-ui .ar-dd-list a.is-active,
+.odoo-ui .ox-dropdown-item.is-active {
+  font-weight: 600;
 }
 
 .odoo-ui .ox-dropdown {
@@ -361,10 +384,17 @@ header.top {
   }
 
   .odoo-ui .ox-menu-btn:hover,
-  .odoo-ui .ox-menu-btn[aria-current="page"] {
+  .odoo-ui .ox-menu-btn[aria-current="page"],
+  .odoo-ui .ox-menu-btn.is-active {
     border-bottom: 0;
     background: var(--ox-brand-soft);
     color: var(--ox-brand);
+    font-weight: 600;
+  }
+
+  .odoo-ui .ox-menu-btn.is-active::after,
+  .odoo-ui .ox-menu-btn[aria-current="page"]::after {
+    display: none;
   }
 
   .odoo-ui .ox-menu {

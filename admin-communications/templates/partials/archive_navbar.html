@@ -5,19 +5,19 @@
 <nav class="ox-menus" id="od-main-nav" aria-label="القوائم">
   <a class="ox-menu-btn" href="/archive/">لوحة التحكم</a>
   <a class="ox-menu-btn" href="{% url 'docmanag:order-event' %}">التقويم</a>
-  <details class="ar-dd"><summary class="ox-menu-btn">القرارات</summary><div class="ar-dd-list">
+  <details class="ar-dd" data-nav-prefix="/archive/detils/ /archive/edit/ /archive/order/ /archive/order2/ /archive/Reserver_add/ /archive/done/ /archive/delet/ /archive/delet_resever/"><summary class="ox-menu-btn">القرارات</summary><div class="ar-dd-list">
       {% if can_create_subject or request.user.is_staff or request.user.is_superuser %}<a href="{% url 'docmanag:order_entry' id=1 %}">تسجيل قرار جديد</a>{% endif %}
       <a href="{% url 'docmanag:all_orders' %}">كل القرارات</a>
       <a href="/archive/search/?scope=decisions">بحث في القرارات</a>
       <a href="/archive/search/?scope=employees">قرارات الموظفين</a>
       <a href="{% url 'docmanag:delivery_report' %}">تقرير التسليم</a>
     </div></details>
-  <details class="ar-dd"><summary class="ox-menu-btn">قراراتي</summary><div class="ar-dd-list">
+  <details class="ar-dd" data-nav-prefix="/archive/detils_user/"><summary class="ox-menu-btn">قراراتي</summary><div class="ar-dd-list">
       <a href="{% url 'docmanag:all_orders_user' %}">كل قراراتي</a>
       <a href="{% url 'docmanag:notdone' %}">لم تُستلم بعد</a>
       <a href="{% url 'docmanag:qrardone' %}">المستلمة</a>
     </div></details>
-  <details class="ar-dd"><summary class="ox-menu-btn">التقارير</summary><div class="ar-dd-list">
+  <details class="ar-dd" data-nav-prefix="/archive/hr/ /archive/date_calc"><summary class="ox-menu-btn">التقارير</summary><div class="ar-dd-list">
       <a href="/archive/hr/dashboard/">لوحة الموارد البشرية</a>
       <a href="/archive/hr/reports/order">تقرير القرارات</a>
       <a href="/archive/hr/performance/">تقييم الأداء</a>
