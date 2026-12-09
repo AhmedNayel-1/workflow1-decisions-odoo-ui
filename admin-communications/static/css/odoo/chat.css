@@ -1,4 +1,5 @@
-/* chat.css — نمط Odoo: فقاعة ثابتة + لوحة محادثات + نافذة محادثة (مطابق للمرجع المرسل) */
+/* chat.css — واجهة المحادثات مطابقة لمرجع HTML: عمود قائمة + عمود محادثة، خلفية بيج منقّطة، هيدر برقوق.
+   القيم مأخوذة من ملف المرجع نفسه (sidebar 35% / min 340px، صف 12px 16px، صورة 48px، فقاعة 65% ...). */
 .oxc-sys{position:fixed;z-index:var(--ox-z-modal);inset-block-end:var(--ox-px-20);right:var(--ox-px-20);display:flex;flex-direction:column;align-items:flex-end}
 .oxc-bubble{position:relative;display:flex;align-items:center;justify-content:center;width:var(--ox-px-60);height:var(--ox-px-60);padding:0;border:0;border-radius:var(--ox-radius-pill);background:var(--oxc-teal);box-shadow:var(--ox-shadow-modal);cursor:pointer;transition:transform .2s}
 .oxc-bubble:hover{transform:scale(1.08)}
@@ -8,122 +9,151 @@
 .oxc-bubble .oxc-badge{position:absolute;inset-block-start:calc(-1 * var(--ox-px-2));right:calc(-1 * var(--ox-px-2));border:var(--ox-px-2) solid var(--ox-bg)}
 .oxc-badge[hidden]{display:none}
 
-.oxc-panel,.oxc-win{width:var(--ox-px-350);background:var(--ox-bg);border:var(--ox-px-1) solid var(--ox-line);border-radius:var(--ox-radius-lg);box-shadow:var(--ox-shadow-modal);overflow:hidden;margin-block-end:var(--ox-s4);flex-direction:column;max-height:calc(100vh - var(--ox-px-60))}
-.oxc-panel{display:flex;height:var(--ox-px-520)}
-.oxc-win{display:flex;height:var(--ox-px-450);transition:height .3s}
+/* ================= اللوحة الصغيرة والنافذة الصغيرة ================= */
+.oxc-panel,.oxc-win{display:flex;flex-direction:column;width:var(--ox-px-350);max-height:calc(100vh - var(--ox-px-80));background:#fff;border:1px solid #e9edef;border-radius:16px;box-shadow:0 10px 30px rgb(0 0 0 / 12%);overflow:hidden;margin-block-end:var(--ox-s4)}
+.oxc-panel{height:min(560px,calc(100vh - 84px))}
+.oxc-win{height:min(560px,calc(100vh - 84px));transition:height .25s}
 .oxc-panel[hidden],.oxc-win[hidden]{display:none}
-.oxc-win.min{height:var(--ox-px-52)}
+.oxc-win.min{height:52px}
 .oxc-win.min .oxc-msgs,.oxc-win.min .oxc-foot{display:none}
 
-.oxc-ph{display:flex;align-items:center;justify-content:space-between;padding:var(--ox-s4);background:var(--oxc-view);border-bottom:var(--ox-px-1) solid var(--oxc-line)}
-.oxc-ph b{font-size:var(--ox-fs-lg);color:var(--ox-ink)}
-.oxc-new{border:0;padding:var(--ox-px-6) var(--ox-s4);border-radius:var(--ox-px-20);background:var(--ox-brand);color:var(--ox-on-brand);font:inherit;font-size:var(--ox-fs-base);cursor:pointer}
-.oxc-new:hover{background:var(--ox-brand-hover)}
-.oxc-sbox{padding:var(--ox-s2) var(--ox-s4)}
-.oxc-sbox input{width:100%;padding:var(--ox-s2) var(--ox-s4);border:var(--ox-px-1) solid var(--ox-line);border-radius:var(--ox-px-20);background:var(--oxc-gray);outline:0;font:inherit}
-.oxc-tabs{display:flex;gap:var(--ox-s2);padding:0 var(--ox-s4) var(--ox-s2);border-bottom:var(--ox-px-1) solid var(--oxc-line)}
-.oxc-tab{padding:var(--ox-px-4) var(--ox-s3);border:0;border-radius:var(--ox-s4);background:var(--oxc-gray);color:var(--ox-ink-2);font:inherit;font-size:var(--ox-fs-base);cursor:pointer}
-.oxc-tab.on{background:var(--oxc-teal);color:var(--ox-on-brand)}
-.oxc-list{flex:1;overflow-y:auto}
-.oxc-row{display:flex;align-items:center;width:100%;padding:var(--ox-s3) var(--ox-s4);border:0;border-bottom:var(--ox-px-1) solid var(--ox-line-soft);background:none;font:inherit;text-align:start;color:var(--ox-ink);cursor:pointer;transition:background .2s}
-.oxc-row:hover{background:var(--oxc-view)}
-.oxc-row.unread{background:var(--oxc-unread)}
-.oxc-row.unread:hover{background:var(--oxc-unread-hover)}
-.oxc-av{display:flex;align-items:center;justify-content:center;flex:none;width:var(--ox-px-45);height:var(--ox-px-45);margin-inline-end:var(--ox-s3);border-radius:var(--ox-radius-pill);background:var(--oxc-teal);color:var(--ox-on-brand);font-weight:var(--ox-fw-bold);font-size:var(--ox-fs-lg)}
-.oxc-av.alt{background:var(--ox-brand)}
-.oxc-info{flex:1;min-width:0;overflow:hidden}
-.oxc-name{font-weight:var(--ox-fw-bold);font-size:var(--ox-fs-lg);color:var(--ox-ink)}
-.oxc-msg1{margin-top:var(--ox-px-3);font-size:var(--ox-fs-base);color:var(--ox-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.oxc-notify{display:flex;align-items:center;gap:var(--ox-s2);padding:var(--ox-s3) var(--ox-s4);background:var(--oxc-cyan-soft);border-bottom:var(--ox-px-2) solid var(--oxc-cyan-line)}
-.oxc-notify .oxc-info b{color:var(--oxc-cyan);font-size:var(--ox-fs-base)}
-.oxc-notify .oxc-info div{font-size:var(--ox-fs-sm);color:var(--ox-muted)}
-.oxc-enable{border:0;padding:var(--ox-px-4) var(--ox-s3);border-radius:var(--ox-s4);background:var(--oxc-cyan);color:var(--ox-on-brand);font:inherit;font-size:var(--ox-fs-sm);cursor:pointer}
-.oxc-empty{padding:var(--ox-s5);text-align:center;color:var(--ox-muted)}
-.oxc-grp{display:flex;gap:var(--ox-s2);padding:var(--ox-s2) var(--ox-s4)}
-.oxc-grp input{flex:1;min-width:0;padding:var(--ox-s1) var(--ox-s2);border:0;border-bottom:var(--ox-px-1) solid var(--ox-line);font:inherit;background:none}
+/* هيدر اللوحة: برقوق زي هيدرات القوائم */
+.oxc-ph{display:flex;align-items:center;justify-content:space-between;flex:none;gap:10px;padding:10px 14px;background:var(--ox-brand);color:#fff}
+.oxc-ph b{font-size:14px;font-weight:700;color:#fff}
+.oxc-ph .oxc-acts span{color:#fff}
+.oxc-new{border:0;padding:5px 11px;border-radius:999px;background:rgb(255 255 255 / 18%);color:#fff;font:inherit;font-size:12.5px;cursor:pointer}
+.oxc-new:hover{background:rgb(255 255 255 / 28%)}
 
-.oxc-wh{display:flex;align-items:center;justify-content:space-between;flex:none;min-height:var(--ox-px-52);padding:var(--ox-s3) var(--ox-s4);background:var(--oxc-teal);color:var(--ox-on-brand);cursor:pointer}
-.oxc-wu{display:flex;align-items:center;gap:var(--ox-s3);min-width:0}
-.oxc-wu .oxc-av{width:var(--ox-px-32);height:var(--ox-px-32);margin:0;background:var(--ox-overlay);font-size:var(--ox-fs-base)}
-.oxc-wu span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.oxc-acts{display:flex;gap:var(--ox-s3)}
-.oxc-acts span{cursor:pointer;font-size:var(--ox-fs-lg);opacity:.8;font-weight:var(--ox-fw-bold)}
+/* تبويبات القائمة (الوارد / المميزة) */
+.oxc-nav{display:flex;align-items:center;gap:20px;flex:none;height:52px;padding:0 16px;background:#fff;border-bottom:1px solid #e9edef}
+.oxc-nav button{display:flex;align-items:center;gap:8px;height:52px;padding:0;border:0;border-bottom:2px solid transparent;background:none;color:#667781;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+.oxc-nav button.on{color:#3b82f6;border-bottom-color:#3b82f6}
+.oxc-nav svg{width:16px;height:16px;fill:currentColor}
+
+/* البحث */
+.oxc-sbox{padding:12px 16px;background:#fff;border-bottom:1px solid #e9edef}
+.oxc-search{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;background:#f0f2f5}
+.oxc-search svg{width:16px;height:16px;fill:#667781;flex:none}
+.oxc-search input{flex:1;min-width:0;border:0;background:transparent;outline:0;font:inherit;font-size:13.5px;color:#111b21}
+
+/* صفوف المحادثات */
+.oxc-list{flex:1;overflow-y:auto;background:#fff}
+.oxc-row{display:flex;gap:12px;width:100%;padding:12px 16px;border-bottom:1px solid #e9edef;background:none;font:inherit;text-align:start;color:#111b21;cursor:pointer}
+.oxc-row:hover{background:#f5f6f6}
+.oxc-row.active{background:#f0f7ff}
+.oxc-av{position:relative;display:flex;align-items:center;justify-content:center;flex:none;width:48px;height:48px;border-radius:50%;background:#e2e8f0;color:#475569;font-weight:700;font-size:17px}
+.oxc-av.alt{background:#f3e8ff;color:#7e22ce}
+.oxc-av.sm{width:38px;height:38px;font-size:14px}
+.oxc-dot{position:absolute;inset-block-end:0;inset-inline-start:0;width:12px;height:12px;border-radius:50%;border:2px solid #fff;background:#22c55e}
+.oxc-dot.off{background:#94a3b8}
+.oxc-info{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.oxc-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.oxc-name{display:flex;align-items:center;gap:6px;min-width:0;font-size:14.5px;font-weight:600;color:#111b21}
+.oxc-name .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.oxc-tag{flex:none;font-size:10px;font-weight:600;padding:2px 6px;border-radius:4px;background:#e0f2fe;color:#0369a1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:110px}
+.oxc-time{flex:none;font-size:11.5px;color:#667781}
+.oxc-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.oxc-prevwrap{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden}
+.oxc-thumb{display:flex;align-items:center;justify-content:center;flex:none;width:20px;height:20px;border-radius:4px;background:#e2e8f0;font-size:11px}
+.oxc-prev{font-size:12.5px;color:#667781;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+.oxc-ub{flex:none;min-width:20px;padding:2px 6px;border-radius:10px;background:#3b82f6;color:#fff;font-size:11px;font-weight:700;text-align:center}
+.oxc-star{flex:none;border:0;background:none;padding:0;margin-inline-start:2px;cursor:pointer;color:#cbd5e1;line-height:0}
+.oxc-star.on{color:#f59e0b}
+.oxc-star svg{width:15px;height:15px;fill:currentColor}
+.oxc-notify{display:flex;align-items:center;gap:8px;padding:10px 16px;background:#eff6ff;border-bottom:1px solid #bfdbfe}
+.oxc-notify b{color:#1d4ed8;font-size:12.5px}
+.oxc-notify .oxc-info div{font-size:11.5px;color:#667781}
+.oxc-enable{border:0;padding:4px 10px;border-radius:6px;background:#3b82f6;color:#fff;font:inherit;font-size:11.5px;cursor:pointer}
+.oxc-empty{padding:24px 16px;text-align:center;color:#667781;font-size:13px}
+.oxc-grp{display:flex;gap:8px;padding:10px 16px;border-bottom:1px solid #e9edef}
+.oxc-grp input{flex:1;min-width:0;padding:7px 10px;border:1px solid #e9edef;border-radius:8px;font:inherit;background:#f0f2f5;outline:0}
+
+/* ================= هيدر المحادثة (برقوق) ================= */
+.oxc-wh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;min-height:56px;padding:8px 14px;background:var(--ox-brand);color:#fff;cursor:pointer}
+.oxc-wu{display:flex;align-items:center;gap:10px;min-width:0}
+.oxc-wu .oxc-av{width:38px;height:38px;font-size:14px;background:rgb(255 255 255 / 22%);color:#fff}
+.oxc-wu .oxc-dot{border-color:var(--ox-brand)}
+.oxc-wt{min-width:0}
+.oxc-wt b{display:block;font-size:14px;font-weight:600;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.oxc-wt small{display:block;font-size:11.5px;color:rgb(255 255 255 / 78%)}
+.oxc-acts{display:flex;align-items:center;gap:12px}
+.oxc-acts span{display:flex;align-items:center;cursor:pointer;font-size:15px;line-height:1;opacity:.85;color:#fff}
 .oxc-acts span:hover{opacity:1}
-.oxc-msgs{flex:1;overflow-y:auto;padding:var(--ox-s4);display:flex;flex-direction:column;gap:var(--ox-s2);background:var(--oxc-view)}
-.oxc-m{width:fit-content;min-width:var(--ox-px-60);max-width:85%;padding:var(--ox-s2) var(--ox-s3);border-radius:var(--ox-radius-lg);background:var(--ox-bg);border:var(--ox-px-1) solid var(--ox-line);align-self:flex-start;overflow-wrap:anywhere}
-.oxc-m.me{align-self:flex-end;background:var(--oxc-cyan-soft);border-color:var(--oxc-cyan-line)}
-.oxc-m b{display:block;font-size:var(--ox-fs-sm);color:var(--ox-brand)}
-.oxc-m small{display:block;margin-top:var(--ox-px-2);font-size:var(--ox-px-10);color:var(--ox-muted);white-space:nowrap;text-align:end;min-width:var(--ox-px-40)}
-.oxc-m a{color:var(--oxc-teal)}
-.oxc-state{margin:auto;text-align:center;color:var(--ox-muted)}
-.oxc-foot{position:relative;flex:none;padding:var(--ox-s3) var(--ox-s4);border-top:var(--ox-px-1) solid var(--oxc-line)}
-.oxc-ig{display:flex;gap:var(--ox-s2);align-items:center}
-.oxc-ig input[type=text]{flex:1;min-width:0;padding:var(--ox-s2) var(--ox-s4);border:var(--ox-px-1) solid var(--ox-line);border-radius:var(--ox-px-20);outline:0;font:inherit}
-.oxc-ib{border:0;background:none;cursor:pointer;font-size:var(--ox-fs-lg);color:var(--oxc-teal);padding:0}
-.oxc-fn{font-size:var(--ox-fs-sm);color:var(--ox-muted);margin-top:var(--ox-px-4)}
-.oxc-emo{position:absolute;inset-block-end:100%;inset-inline-end:var(--ox-s3);display:grid;grid-template-columns:repeat(6,1fr);gap:var(--ox-s1);width:var(--ox-px-260);padding:var(--ox-s2);background:var(--ox-bg);border:var(--ox-px-1) solid var(--ox-line);border-radius:var(--ox-radius);box-shadow:var(--ox-shadow-pop)}
+.oxc-acts svg{width:16px;height:16px;fill:currentColor}
+
+/* ================= الخيط ================= */
+.oxc-msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:#efeae2;background-image:radial-gradient(#d1d5db 1px,transparent 1px);background-size:20px 20px}
+.oxc-date{align-self:center;margin:6px 0;padding:4px 12px;border-radius:12px;background:#fff;color:#667781;font-size:11px;box-shadow:0 1px 2px rgb(0 0 0 / 6%)}
+.oxc-mrow{display:flex;width:100%}
+.oxc-mrow.incoming{justify-content:flex-start}
+.oxc-mrow.outgoing{justify-content:flex-end}
+.oxc-bub{display:flex;flex-direction:column;max-width:65%;padding:9px 12px;border-radius:12px;background:#fff;font-size:14px;line-height:1.5;color:#111b21;box-shadow:0 1px 1px rgb(0 0 0 / 5%);overflow-wrap:anywhere}
+.oxc-mrow.incoming .oxc-bub{border-start-end-radius:2px}
+.oxc-mrow.outgoing .oxc-bub{background:#d9fdd3;border-start-start-radius:2px}
+.oxc-bub .who{margin-bottom:3px;font-size:11px;font-weight:700;color:#3b82f6}
+.oxc-meta{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin-top:5px;font-size:10.5px;color:#667781;white-space:nowrap}
+.oxc-meta .rd{font-size:11px;color:#53bdeb;letter-spacing:-2px}
+.oxc-att{display:flex;align-items:center;gap:10px;margin-top:8px;padding:8px 10px;border:1px solid rgb(0 0 0 / 8%);border-radius:8px;background:rgb(0 0 0 / 4%);color:#111b21;font:inherit;text-align:start;cursor:pointer}
+.oxc-att:hover{background:rgb(0 0 0 / 8%)}
+.oxc-att-th{display:flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;border-radius:6px;background:#fff;font-size:20px;line-height:1}
+.oxc-att-i{flex:1;min-width:0}
+.oxc-att-n{display:block;font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:start}
+.oxc-att-s{display:block;margin-top:2px;font-size:11px;color:#667781}
+.oxc-att-dl{flex:none;color:#667781;line-height:0}
+.oxc-att-dl svg{width:17px;height:17px;fill:currentColor}
+.oxc-th{display:block;padding:0;margin:2px 0;border:0;background:transparent;cursor:zoom-in;border-radius:8px}
+.oxc-th img{display:block;max-width:100%;max-height:200px;border-radius:8px}
+.oxc-state{margin:auto;text-align:center;color:#667781;font-size:13px}
+
+/* ================= شريط الكتابة ================= */
+.oxc-foot{position:relative;flex:none;display:flex;align-items:center;gap:12px;padding:10px 14px;background:#fff;border-top:1px solid #e9edef}
+.oxc-ig{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+.oxc-ic{border:0;background:none;padding:0;cursor:pointer;color:#667781;line-height:0}
+.oxc-ic:hover{color:#111b21}
+.oxc-ic svg{width:20px;height:20px;fill:currentColor}
+.oxc-ig input[type=text]{flex:1;min-width:0;padding:11px 16px;border:1px solid #e9edef;border-radius:24px;background:#f0f2f5;outline:0;font:inherit;font-size:13.5px}
+.oxc-ig input[type=text]:focus{border-color:#3b82f6;background:#fff}
+.oxc-fn{margin-top:4px;font-size:11.5px;color:#667781}
+.oxc-emo{position:absolute;inset-block-end:100%;inset-inline-end:12px;display:grid;grid-template-columns:repeat(6,1fr);gap:4px;width:260px;padding:8px;background:#fff;border:1px solid #e9edef;border-radius:8px;box-shadow:0 6px 20px rgb(0 0 0 / 12%)}
 .oxc-emo[hidden]{display:none}
-.oxc-emo button{border:0;background:none;font-size:var(--ox-fs-title);line-height:1;cursor:pointer;border-radius:var(--ox-radius)}
-.oxc-emo button:hover{background:var(--ox-bg-view)}
-.oxc-ph .oxc-acts{align-items:center}
-.oxc-x{color:var(--ox-muted)}
-.oxc-th{display:block;padding:0;margin:var(--ox-px-2) 0;border:0;background:transparent;cursor:zoom-in;border-radius:var(--ox-radius)}
-.oxc-th img{display:block;max-width:100%;max-height:var(--ox-px-200);border-radius:var(--ox-radius)}
-.oxc-file{display:flex;align-items:center;gap:var(--ox-px-10);width:100%;min-width:var(--ox-px-200);margin:var(--ox-px-2) 0;padding:var(--ox-px-6) var(--ox-px-10);border:var(--ox-px-1) solid var(--ox-line);border-radius:var(--ox-radius);background:var(--ox-bg);color:var(--ox-ink);text-align:start;cursor:pointer;font:inherit}
-.oxc-file:hover{background:var(--ox-muted-soft)}
-.oxc-file-ic{font-size:var(--ox-fs-title);line-height:1}
-.oxc-file-i{min-width:0;flex:1}
-.oxc-file-i b{display:block;font-weight:var(--ox-fw-normal);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.oxc-v{position:fixed;inset:0;z-index:var(--ox-z-toast);display:flex;flex-direction:column;background:var(--ox-viewer)}
-.oxc-v-bar{display:flex;align-items:center;gap:var(--ox-px-16);padding:var(--ox-px-10) var(--ox-px-16);color:var(--ox-viewer-ink)}
-.oxc-v-t{flex:1;min-width:0}
-.oxc-v-t b{display:block;font-weight:var(--ox-fw-normal);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.oxc-v-t small{color:var(--ox-viewer-muted)}
-.oxc-v-x{border:0;background:transparent;color:var(--ox-viewer-ink);font-size:var(--ox-fs-title);line-height:1;cursor:pointer;border-radius:var(--ox-radius-pill);padding:0 var(--ox-px-10)}
-.oxc-v-x:hover{background:var(--ox-viewer-hover)}
-.oxc-v-dl{color:var(--ox-viewer-ink);border:var(--ox-px-1) solid var(--ox-viewer-muted);border-radius:var(--ox-radius);padding:var(--ox-px-6) var(--ox-px-16);text-decoration:none}
-.oxc-v-dl:hover{background:var(--ox-viewer-hover)}
-.oxc-v-body{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:var(--ox-px-16)}
-.oxc-v-img{max-width:100%;max-height:100%;object-fit:contain;border-radius:var(--ox-radius)}
-.oxc-v-frame{width:min(100%,var(--ox-px-900));height:100%;border:0;border-radius:var(--ox-radius);background:var(--ox-bg)}
-.oxc-v-none{text-align:center;color:var(--ox-viewer-ink)}
-.oxc-v-ic{font-size:var(--ox-px-60)}
+.oxc-emo button{border:0;background:none;font-size:18px;line-height:1;cursor:pointer;border-radius:6px}
+.oxc-emo button:hover{background:#f0f2f5}
 
-/* ===== تكبير المحادثة: مساحة أطول، وهيد بلون البرقوق زي هيد القوائم ===== */
-.oxc-win{height:min(560px,calc(100vh - 84px))}
-.oxc-panel{height:min(560px,calc(100vh - 84px))}
-.oxc-wh{background:var(--ox-brand)}
-.oxc-wh .oxc-acts span{color:var(--ox-on-brand)}
-
-/* نافذة التكبير: كبيرة زي واتساب ويب — قائمة المحادثات والمحادثة جنب بعض */
+/* ================= نافذة التكبير: العمودان زي المرجع ================= */
 .oxc-max{position:fixed;inset:0;z-index:var(--ox-z-toast);display:flex;align-items:center;justify-content:center;background:rgb(24 16 22 / 45%)}
 .oxc-max[hidden]{display:none}
-.oxc-max-win{display:flex;flex-direction:column;width:min(1180px,94vw);height:min(600px,88vh);background:var(--ox-bg);border:var(--ox-px-1) solid var(--ox-line);border-radius:var(--ox-radius-lg);box-shadow:var(--ox-shadow-modal);overflow:hidden}
-.oxc-max-h{display:flex;align-items:center;justify-content:space-between;flex:none;min-height:var(--ox-px-52);padding:var(--ox-s3) var(--ox-s4);background:var(--ox-brand);color:var(--ox-on-brand)}
-.oxc-max-h b{font-size:var(--ox-fs-lg);font-weight:var(--ox-fw-bold)}
-.oxc-max-h .oxc-acts span{color:var(--ox-on-brand)}
-.oxc-max-body{flex:1;display:grid;grid-template-columns:360px minmax(0,1fr);min-height:0}
-.oxc-max-list{display:flex;flex-direction:column;min-height:0;border-inline-end:var(--ox-px-1) solid var(--ox-line);background:var(--ox-bg)}
-.oxc-max-thread{display:flex;flex-direction:column;min-height:0;background:var(--oxc-view)}
-.oxc-max-thread .oxc-msgs{background:transparent}
+.oxc-max-win{display:flex;flex-direction:column;width:min(1280px,94vw);height:min(620px,90vh);background:#fff;border-radius:16px;box-shadow:0 10px 30px rgb(0 0 0 / 22%);overflow:hidden}
+.oxc-max-h{display:flex;align-items:center;justify-content:space-between;flex:none;min-height:52px;padding:10px 16px;background:var(--ox-brand);color:#fff}
+.oxc-max-h b{font-size:14.5px;font-weight:700;color:#fff}
+.oxc-max-body{flex:1;display:grid;grid-template-columns:minmax(320px,35%) minmax(0,1fr);min-height:0}
+.oxc-max-list{display:flex;flex-direction:column;min-height:0;background:#fff;border-inline-end:1px solid #e9edef}
+.oxc-max-thread{display:flex;flex-direction:column;min-height:0;background:#efeae2}
+.oxc-max-thread .oxc-msgs{padding:20px 32px}
 @media (max-width:900px){.oxc-max-body{grid-template-columns:minmax(0,1fr)}.oxc-max-list{display:none}}
-.oxc-max-th{display:flex;align-items:center;gap:var(--ox-s3);flex:none;padding:var(--ox-s3) var(--ox-s4);border-bottom:var(--ox-px-1) solid var(--ox-line);background:var(--ox-bg)}
-.oxc-max-th .oxc-av{margin:0;width:36px;height:36px;font-size:var(--ox-fs-base)}
-.oxc-max-ti{min-width:0}
-.oxc-max-ti b{display:block;font-size:var(--ox-fs-lg);color:var(--ox-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.oxc-max-ti small{display:block;font-size:var(--ox-fs-sm);color:var(--ox-muted)}
-.oxc-day{align-self:center;margin:var(--ox-s2) 0;padding:2px 10px;border-radius:999px;background:rgb(0 0 0 / 6%);color:var(--ox-muted);font-size:var(--ox-fs-sm)}
 
-/* ===== خلفية المحادثة: بيج دافئ بنقاط خفيفة (نمط واتساب) + فقاعات وأشرطة قراءة ===== */
-.oxc-msgs{background:#efeae2;background-image:radial-gradient(rgb(0 0 0 / 4%) 1px,transparent 1px);background-size:18px 18px}
-.oxc-max-thread .oxc-msgs{background:#efeae2;background-image:radial-gradient(rgb(0 0 0 / 4%) 1px,transparent 1px);background-size:18px 18px}
-.oxc-m{background:#fff;border:1px solid #e9edef;border-radius:12px;box-shadow:0 1px 1px rgb(0 0 0 / 5%)}
-.oxc-m.me{background:#d9fdd3;border-color:#d9fdd3}
-.oxc-m small{color:#667781}
-.oxc-tick{margin-inline-start:4px;font-size:11px;color:#8696a0}
-.oxc-tick.read{color:#3b82f6}
-.oxc-day{align-self:center;margin:6px 0;padding:3px 12px;border-radius:8px;background:rgb(255 255 255 / 88%);color:#54656f;font-size:12px;box-shadow:0 1px 2px rgb(0 0 0 / 8%)}
-.oxc-max-list .oxc-row{position:relative;align-items:flex-start;padding-block:10px}
-.oxc-dot{position:absolute;inset-block-start:36px;inset-inline-start:42px;width:10px;height:10px;border-radius:50%;background:#22c55e;border:2px solid #fff}
-.oxc-row-time{align-self:flex-start;margin-inline-start:auto;padding-top:3px;font-size:11px;color:#667781;white-space:nowrap}
-.oxc-chip{display:inline-block;margin-top:5px;padding:1px 7px;border-radius:6px;background:#eef2f5;color:#54656f;font-size:10.5px}
+/* ================= عارض المرفقات ================= */
+.oxc-file{display:flex;align-items:center;gap:10px;width:100%;min-width:200px;margin:2px 0;padding:6px 10px;border:1px solid rgb(0 0 0 / 8%);border-radius:8px;background:rgb(0 0 0 / 4%);color:#111b21;text-align:start;cursor:pointer;font:inherit}
+.oxc-file:hover{background:rgb(0 0 0 / 8%)}
+.oxc-file-ic{font-size:20px;line-height:1}
+.oxc-file-i{min-width:0;flex:1}
+.oxc-file-i b{display:block;font-weight:600;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:start}
+.oxc-file-i small{font-size:11px;color:#667781}
+.oxc-v{position:fixed;inset:0;z-index:var(--ox-z-toast);display:flex;flex-direction:column;background:var(--ox-viewer)}
+.oxc-v-bar{display:flex;align-items:center;gap:16px;padding:10px 16px;color:var(--ox-viewer-ink)}
+.oxc-v-t{flex:1;min-width:0}
+.oxc-v-t b{display:block;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.oxc-v-t small{color:var(--ox-viewer-muted)}
+.oxc-v-x{border:0;background:transparent;color:var(--ox-viewer-ink);font-size:20px;line-height:1;cursor:pointer;border-radius:var(--ox-radius-pill);padding:0 10px}
+.oxc-v-x:hover{background:var(--ox-viewer-hover)}
+.oxc-v-dl{color:var(--ox-viewer-ink);border:1px solid var(--ox-viewer-muted);border-radius:6px;padding:6px 16px;text-decoration:none}
+.oxc-v-dl:hover{background:var(--ox-viewer-hover)}
+.oxc-v-body{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:16px}
+.oxc-v-img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.oxc-v-frame{width:min(100%,900px);height:100%;border:0;border-radius:8px;background:#fff}
+.oxc-v-none{text-align:center;color:var(--ox-viewer-ink)}
+.oxc-v-ic{font-size:60px}
+
+/* عناصر زخرفية من المرجع (اتصال/⋮/ميكروفون) — مش أزرار فعّالة */
+.oxc-acts .deco,.oxc-ic.deco{cursor:default;opacity:.55}
+.oxc-acts .deco:hover,.oxc-ic.deco:hover{opacity:.55}
+.oxc-si{display:flex;align-items:center;line-height:0}
