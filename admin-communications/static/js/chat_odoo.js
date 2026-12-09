@@ -110,8 +110,7 @@
         h("span", { class: "oxc-av" + (grp ? " alt" : "") }, ini(c.display_title)),
         !grp && isOnline(c.peer_id) ? h("span", { class: "oxc-dot", title: "متصل الآن" }) : null,
         h("span", { class: "oxc-info" }, h("div", { class: "oxc-name", text: c.display_title }),
-          h("div", { class: "oxc-msg1", text: snippet }),
-          o.rich && (grp || ui.unit) ? h("span", { class: "oxc-chip", text: grp ? "مجموعة" : ui.unit }) : null),
+          h("div", { class: "oxc-msg1", text: snippet })),
         o.rich && lm ? h("span", { class: "oxc-row-time", text: lm.time_short }) : null,
         c.unread_count ? h("span", { class: "oxc-badge", text: c.unread_count }) : null); });
   }
@@ -262,8 +261,8 @@
     win.append(
       h("div", { class: "oxc-wh", onclick: toggleMin }, h("div", { class: "oxc-wu" }, h("div", { class: "oxc-av" }), h("span")),
         h("div", { class: "oxc-acts" },
-          h("span", { role: "button", "aria-label": "تكبير", title: "تكبير", text: "⤢", onclick: (e) => { e.stopPropagation(); goMax(); } }),
           h("span", { role: "button", "aria-label": "تصغير", title: "تصغير", text: "—", onclick: (e) => { e.stopPropagation(); toggleMin(); } }),
+          h("span", { role: "button", "aria-label": "تكبير", title: "تكبير", text: "⤢", onclick: (e) => { e.stopPropagation(); goMax(); } }),
           h("span", { role: "button", "aria-label": "إغلاق", title: "إغلاق", text: "✕", onclick: (e) => { e.stopPropagation(); go("bubble"); } }))),
       h("div", { class: "oxc-msgs" }),
       composerNode());
