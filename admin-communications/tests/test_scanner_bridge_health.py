@@ -104,6 +104,24 @@ class HealthContractTests(unittest.TestCase):
         self.assertIn("error", body)
 
 
+class WiaHintTests(unittest.TestCase):
+    """رسالة عربية مفهومة لكل خطأ WIA بدل نص الخطأ الإنجليزي وحده."""
+
+    def test_device_communication_error_tells_him_to_reconnect(self):
+        err = Exception(-2145320950, "An error occurred while communicating with the HP imaging device")
+        self.assertEqual(bridge.wia_code(err), 0x8021000A)
+        hint = bridge.wia_hint(err)
+        self.assertIn("افصل كابل USB", hint)
+
+    def test_busy_error_has_its_own_message(self):
+        hint = bridge.wia_hint(Exception(0x80210006 - (1 << 32), "busy"))
+        self.assertIn("مشغول", hint)
+
+    def test_unknown_error_falls_back_to_generic_advice(self):
+        hint = bridge.wia_hint(Exception("something else"))
+        self.assertIn("افصل كابل USB", hint)
+
+
 class ScanOutputTests(unittest.TestCase):
     """مخرج /scan: الافتراضي صورة JPEG لكل صفحة (تُعاين)، وPDF اختياري."""
 

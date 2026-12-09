@@ -21,6 +21,7 @@ import argparse
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 import threading
@@ -31,9 +32,58 @@ from urllib.parse import urlparse
 
 ALLOWED_ORIGINS = []
 TOKEN = ""
+
+# كل وصول إلى WIA (قراءة قائمة أو مسح) يمر من هذا القفل: تعريف HP لا يحتمل
+# جلستين في وقت واحد، وكانت قراءة القائمة الدورية تلمس الجهاز أثناء المسح.
+WIA_LOCK = threading.Lock()
+
+# مسح واحد فقط في المرة، وبمهلة: لو التعريف علّق لا نترك المتصفح معلقاً.
+SCAN_LOCK = threading.Lock()
+SCAN_TIMEOUT = 240
+
+# أكواد أخطاء WIA الرسمية (Microsoft: Error Codes (WIA)).
+WIA_BUSY = 0x80210006
+WIA_DEVICE_COMMUNICATION = 0x8021000A
+WIA_PAPER_EMPTY = 0x80210003
+WIA_PAPER_JAM = 0x80210002
+WIA_OFFLINE = 0x80210005
+
+WIA_HINTS = {
+    WIA_DEVICE_COMMUNICATION: (
+        "تعذر الاتصال بالاسكانر. شغّل السكانر، وافصل كابل USB واوصله تاني، وجرّب مرة أخرى. "
+        "لو استمر: اتأكد إن الاسكانر ظاهر في «الأجهزة والطابعات»، وثبّت برنامج HP اللي جه مع الجهاز."),
+    WIA_BUSY: ("الاسكانر مشغول بعملية أخرى. اقفل أي برنامج بيستخدم الاسكانر، استنى ثانية، وجرّب تاني."),
+    WIA_PAPER_EMPTY: ("مفيش ورق في الدرج (ADF). حط الورق، أو اختار «زجاج» وجرّب تاني."),
+    WIA_PAPER_JAM: ("ورق محشور في الدرج. افتح الدرج وشيل الورق المحشور ثم جرّب تاني."),
+    WIA_OFFLINE: ("الاسكانر غير متصل. شغّله واتأكد إن كابل USB راكب في الجهاز والكمبيوتر."),
+}
+GENERIC_SCAN_HINT = (
+    "شغّل السكانر وافصل كابل USB واوصله تاني، واقفل أي برنامج بيستخدم الاسكانر، وجرّب مرة أخرى.")
+
+
+def wia_code(err):
+    """رقم خطأ WIA من استثناء COM، أو None."""
+    try:
+        args = getattr(err, "args", None) or ()
+        if args and isinstance(args[0], int):
+            return args[0] & 0xFFFFFFFF
+    except Exception:  # noqa: BLE001
+        pass
+    m = re.search(r"(-?\d{6,})", str(err))
+    if m:
+        try:
+            return int(m.group(1)) & 0xFFFFFFFF
+        except ValueError:
+            return None
+    return None
+
+
+def wia_hint(err):
+    """جملة عربية تقول للمستخدم ما يفعله مع هذا الخطأ بالضبط."""
+    return WIA_HINTS.get(wia_code(err), GENERIC_SCAN_HINT)
 # بصمة النسخة: تظهر في /health و/status حتى نعرف أي بناء هو الشغال فعلاً
 # على جهاز المستخدم (النسخة القديمة كانت تردّ أيضاً على /health).
-BUILD = "2026-12-09d"
+BUILD = "2026-12-09e"
 
 # ما ينقص على جهاز ويندوز 7 نظيف، ومن أين يُنزَّل. تُعرض للمستخدم عند فشل
 # تشغيل الخدمة أو فشل قراءة الاسكانر، بدل أن يفشل البرنامج بصمت.
@@ -126,18 +176,20 @@ class WiaDriver(BaseDriver):
         return win32com.client.Dispatch("WIA.DeviceManager")
 
     def devices(self):
-        com = com_initialize()
-        try:
-            return self._devices()
-        finally:
-            com_uninitialize(com)
+        with WIA_LOCK:
+            com = com_initialize()
+            try:
+                return self._devices()
+            finally:
+                com_uninitialize(com)
 
     def scan_pages(self, device_id=None, source="flatbed"):
-        com = com_initialize()
-        try:
-            return self._scan_pages(device_id, source)
-        finally:
-            com_uninitialize(com)
+        with WIA_LOCK:
+            com = com_initialize()
+            try:
+                return self._scan_pages(device_id, source)
+            finally:
+                com_uninitialize(com)
 
     def _devices(self):
         out = []
@@ -160,45 +212,60 @@ class WiaDriver(BaseDriver):
         return out
 
     def _scan_pages(self, device_id, source):
-        dm = self._dm()
-        target = None
-        for info in dm.DeviceInfos:
-            if device_id in (None, "") or str(info.DeviceID) == str(device_id):
-                target = info
-                break
-        if target is None:
-            raise DriverError("لم يتم العثور على الاسكانر المطلوب")
-        dev = target.Connect()
-        wia_format = "{B96B3CAF-0728-11D3-9D7B-0000F81EF32E}"  # PNG
-        if dev.Items.Count < 1:
-            raise DriverError("الاسكانر لا يعرض عنصر مسح")
-        item = dev.Items[1]
-        try:  # 3087 = Document Handling Select: 1 = feeder (ADF), 2 = flatbed
-            for p in item.Properties:
-                if str(p.Name) == "3087":
-                    p.Value = 1 if source == "adf" else 2
-        except Exception:
-            pass
-        try:  # دقة 300 إن كانت مدعومة
-            for p in item.Properties:
-                if str(p.Name) in ("6147", "6148"):
-                    p.Value = 300
-        except Exception:
-            pass
-        pages = []
-        while True:
-            image = item.Transfer(wia_format)
-            tmp = os.path.join(tempfile.gettempdir(), "scan_%d_%d.png" % (int(time.time() * 1000), len(pages)))
-            image.SaveFile(tmp)
-            pages.append(open(tmp, "rb").read())
-            try:
-                os.remove(tmp)
-            except OSError:
+        """جلسة WIA واحدة: تفتح الجهاز، تسحب الصفحات، وتفك كل شيء في كل الحالات."""
+        dm = target = dev = item = image = None
+        try:
+            dm = self._dm()
+            for info in dm.DeviceInfos:
+                if device_id in (None, "") or str(info.DeviceID) == str(device_id):
+                    target = info
+                    break
+            if target is None:
+                raise DriverError("لم يتم العثور على الاسكانر المطلوب")
+            dev = target.Connect()
+            wia_format = "{B96B3CAF-0728-11D3-9D7B-0000F81EF32E}"  # PNG
+            if dev.Items.Count < 1:
+                raise DriverError("الاسكانر لا يعرض عنصر مسح")
+            item = dev.Items[1]
+            try:  # 3087 = Document Handling Select: 1 = feeder (ADF), 2 = flatbed
+                for p in item.Properties:
+                    if str(p.Name) == "3087":
+                        p.Value = 1 if source == "adf" else 2
+            except Exception:
                 pass
-            if source != "adf" or len(pages) >= 50:
-                break
-            # في ADF نكرر حتى تفرغ الرزمة
-        return pages
+            try:  # دقة 300 إن كانت مدعومة
+                for p in item.Properties:
+                    if str(p.Name) in ("6147", "6148"):
+                        p.Value = 300
+            except Exception:
+                pass
+            pages = []
+            while True:
+                try:
+                    image = item.Transfer(wia_format)
+                except Exception as e:  # noqa: BLE001
+                    # خلص ورق الدرج بعد ما سحبنا صفحات: نسلّم اللي اتسحب بدل ما نرميه بخطأ.
+                    if pages and wia_code(e) == WIA_PAPER_EMPTY:
+                        break
+                    raise
+                tmp = os.path.join(tempfile.gettempdir(),
+                                   "scan_%d_%d.png" % (int(time.time() * 1000), len(pages)))
+                image.SaveFile(tmp)
+                with open(tmp, "rb") as fh:
+                    pages.append(fh.read())
+                try:
+                    os.remove(tmp)
+                except OSError:
+                    pass
+                image = None
+                if source != "adf" or len(pages) >= 50:
+                    break
+                # في ADF نكرر حتى تفرغ الرزمة
+            return pages
+        finally:
+            # إفلات مراجع COM قبل CoUninitialize: المرجع المعلّق يُبقي الجهاز
+            # مفتوحاً، فيردّ تعريف HP «الجهاز مشغول» في المسح التالي.
+            image = item = dev = target = dm = None
 
 
 class EsclDriver(BaseDriver):
@@ -273,9 +340,31 @@ def refresh_devices():
         help_box_async("قراءة قائمة الاسكانرات فشلت:\n%s" % err)
 
 
-def device_refresher(stop_event):
-    while not stop_event.wait(20.0):
-        refresh_devices()
+_DEV_REFRESH = {"running": False}
+_DEV_MAX_AGE = 30.0
+
+
+def maybe_refresh_devices():
+    """اقرأ قائمة الاسكانرات عند الحاجة فقط.
+
+    قراءة دورية كل 20 ثانية كانت توقظ تعريف الاسكانر باستمرار، وقد تلمسه أثناء
+    مسح. الآن: لا قراءة أثناء مسح، ولا قراءة إن كانت القائمة حديثة.
+    """
+    if STATE.get("busy"):
+        return
+    if not _DEV["pending"] and (time.time() - _DEV["at"]) <= _DEV_MAX_AGE:
+        return
+    if _DEV_REFRESH["running"]:
+        return
+    _DEV_REFRESH["running"] = True
+
+    def run():
+        try:
+            refresh_devices()
+        finally:
+            _DEV_REFRESH["running"] = False
+
+    threading.Thread(target=run, daemon=True).start()
 
 
 _DIAG = {"at": 0.0, "data": None}
@@ -426,6 +515,7 @@ class Handler(BaseHTTPRequestHandler):
         return self._json(404, {"ok": False, "error": "not found"})
 
     def _dev_payload(self):
+        maybe_refresh_devices()
         st = dev_state()
         payload = {"build": BUILD, "devices": st["devices"] or [],
                    "ready": st["devices"] is not None, "pending": st["pending"],
@@ -467,18 +557,47 @@ class Handler(BaseHTTPRequestHandler):
         # الافتراضي: صورة لكل صفحة. PDF اختياري. الصفحة تعرض صورة مباشرة،
         # وملف PDF واحد لا يُعاين، وكان هو الافتراضي فيصل للمستخدم كشارة PDF.
         fmt = (payload.get("format") or "images").lower()
+        # مسح واحد في المرة: نقرتان سريعتان كانتا تفتحان جلستين على نفس الجهاز،
+        # فيردّ تعريف HP «An error occurred while communicating with the HP
+        # imaging device» ويجمّد المؤشر لحظة.
+        if not SCAN_LOCK.acquire(False):
+            return self._json(409, {"ok": False, "busy": True,
+                                    "error": "الاسكانر مشغول بمسح جارٍ بالفعل. استنى لحد ما يخلص وجرّب تاني."})
         STATE["busy"] = True
-        try:
-            pages = DRIVER.scan_pages(device, source)
-        except Exception as e:
-            traceback.print_exc()
-            STATE["busy"] = False
-            help_box_async("المسح توقف:\n%s" % e)
-            return self._json(500, {"ok": False, "error": str(e), "help": RUNTIME_HELP})
+        box = {}
+
+        def work():
+            try:
+                box["pages"] = DRIVER.scan_pages(device, source)
+            except Exception as exc:  # noqa: BLE001 - أي فشل مسح يُشرح للمستخدم
+                box["error"] = exc
+            finally:
+                STATE["busy"] = False
+                SCAN_LOCK.release()
+
+        worker = threading.Thread(target=work, daemon=True)
+        worker.start()
+        worker.join(SCAN_TIMEOUT)
+        if worker.is_alive():
+            # تعريف الاسكانر لم يردّ: لا نترك المتصفح معلقاً بلا نهاية.
+            return self._json(504, {
+                "ok": False, "timeout": True,
+                "error": "المسح أخد وقتاً أطول من اللازم (%d ثانية) بدون رد من الاسكانر." % SCAN_TIMEOUT,
+                "hint": "افصل كابل USB واوصله تاني، وشغّل السكانر، وجرّب مرة أخرى."})
+        if "error" in box:
+            e = box["error"]
+            traceback.print_exception(type(e), e, e.__traceback__)
+            hint = wia_hint(e)
+            help_box_async("المسح توقف:\n%s\n\n%s" % (e, hint))
+            return self._json(500, {"ok": False, "error": str(e), "hint": hint, "help": RUNTIME_HELP})
+        pages = box.get("pages") or []
         if not pages:
-            STATE["busy"] = False
-            return self._json(500, {"ok": False, "error": "لم يتم سحب أي صفحة"})
-        STATE["busy"] = False
+            return self._json(500, {"ok": False, "error": "لم يتم سحب أي صفحة",
+                                    "hint": "اتأكد إن فيه ورق في الدرج أو حط الورقة على الزجاج."})
+        # المسح نجح: الجهاز موجود فعلاً، فلا داعي لقراءة قائمة جديدة الآن.
+        with _DEV_LOCK:
+            if _DEV["devices"]:
+                _DEV["at"] = time.time()
         STATE["last_at"] = time.strftime("%Y-%m-%dT%H:%M:%S")
         STATE["last_bytes"] = sum(len(x) for x in pages)
         STATE["last_device"] = device
@@ -748,8 +867,6 @@ def main():
     # اقرأ قائمة الاسكانرات في الخلفية قبل أول طلب: أول نداء WIA قد يأخذ ثواني
     # (بدء خدمة WIA، COM بارد)، فلا نضعه داخل طلب المتصفح.
     threading.Thread(target=refresh_devices, daemon=True).start()
-    _stop_refresh = threading.Event()
-    threading.Thread(target=device_refresher, args=(_stop_refresh,), daemon=True).start()
 
     print("%s scanner_bridge يعمل على http://%s:%d  (driver=%s)"
           % (time.strftime("%Y-%m-%dT%H:%M:%S"), a.host, a.port, DRIVER.name))
