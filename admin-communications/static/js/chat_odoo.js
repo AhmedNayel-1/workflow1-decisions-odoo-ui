@@ -96,14 +96,23 @@
     rowsFor(list).forEach((n) => box.append(n));
     panel.append(box);
   }
-  function rowsFor(list, keepView) {
-    return list.map((c) => { const lm = c.last_message;
+  const userInfo = (id) => ((S.st && S.st.chat_users) || []).find((u) => u.id === id) || {};
+  const isOnline = (id) => !!(S.st && (S.st.online_user_ids || []).indexOf(id) >= 0);
+  function rowsFor(list, opts) {
+    const o = opts === true ? { keepView: true } : (opts || {});
+    return list.map((c) => { const lm = c.last_message; const grp = c.type === "GROUP";
+      const ui = grp ? {} : userInfo(c.peer_id);
+      const snippet = lm ? (lm.text || (lm.attachment ? "📎 " + lm.attachment.name : "—")) : "—";
       return h("button", { class: "oxc-row" + (c.unread_count ? " unread" : ""), type: "button", onclick: () => {
-        if (keepView) { S.cur = c.id; S.min = false; ss.set("oxc.cur", c.id); S.key = ""; load(); }
+        if (o.keepView) { S.cur = c.id; S.min = false; ss.set("oxc.cur", c.id); S.key = ""; load(); }
         else openConv(c.id);
       } },
-        h("span", { class: "oxc-av" + (c.type === "GROUP" ? " alt" : "") }, ini(c.display_title)),
-        h("span", { class: "oxc-info" }, h("div", { class: "oxc-name", text: c.display_title }), h("div", { class: "oxc-msg1", text: lm ? (lm.text || (lm.attachment ? "📎 " + lm.attachment.name : "—")) : "—" })),
+        h("span", { class: "oxc-av" + (grp ? " alt" : "") }, ini(c.display_title)),
+        !grp && isOnline(c.peer_id) ? h("span", { class: "oxc-dot", title: "متصل الآن" }) : null,
+        h("span", { class: "oxc-info" }, h("div", { class: "oxc-name", text: c.display_title }),
+          h("div", { class: "oxc-msg1", text: snippet }),
+          o.rich && (grp || ui.unit) ? h("span", { class: "oxc-chip", text: grp ? "مجموعة" : ui.unit }) : null),
+        o.rich && lm ? h("span", { class: "oxc-row-time", text: lm.time_short }) : null,
         c.unread_count ? h("span", { class: "oxc-badge", text: c.unread_count }) : null); });
   }
   function renderDir() {
@@ -176,7 +185,8 @@
       const day = (m.created_at || "").slice(0, 10);
       if (day && day !== prevDay) { prevDay = day; box.append(h("div", { class: "oxc-day", text: dayLabel(day) })); }
       box.append(h("div", { class: "oxc-m" + (me ? " me" : "") }, me || c.type !== "GROUP" ? null : h("b", { text: m.sender_name }), m.text || null,
-        m.attachment ? attNode(m.attachment) : null, h("small", { text: m.time_short }))); });
+        m.attachment ? attNode(m.attachment) : null, h("small", {}, m.time_short,
+          me ? h("span", { class: "oxc-tick" + ((m.read_by_ids || []).filter((id) => id !== S.st.current_user_id).length ? " read" : ""), text: (m.read_by_ids || []).filter((id) => id !== S.st.current_user_id).length ? " ✓✓" : " ✓" }) : null))); });
     if (atEnd) box.scrollTop = box.scrollHeight;
   }
   function renderWin() {
@@ -211,14 +221,14 @@
       const q = (S.mq || "").trim();
       const list = S.st.conversations.filter((x) => !q || (x.display_title || "").includes(q));
       if (!list.length) listBox.append(h("div", { class: "oxc-empty", text: "لا توجد محادثات." }));
-      rowsFor(list, true).forEach((n) => listBox.append(n));
+      rowsFor(list, { keepView: true, rich: true }).forEach((n) => listBox.append(n));
     }
     if (c) paintThread(maxEl.querySelector(".oxc-msgs"), c);
   }
   function buildMax() {
     const listBox = h("div", { class: "oxc-list" });
     const search = h("input", { class: "oxc-q", type: "text", placeholder: "ابحث في المحادثات…", "aria-label": "بحث",
-      oninput: (e) => { S.mq = e.target.value; const b = maxEl.querySelector(".oxc-max-list .oxc-list"); b.textContent = ""; const q = S.mq.trim(); const list = (S.st ? S.st.conversations : []).filter((x) => !q || (x.display_title || "").includes(q)); if (!list.length) b.append(h("div", { class: "oxc-empty", text: "لا توجد محادثات." })); rowsFor(list, true).forEach((n) => b.append(n)); } });
+      oninput: (e) => { S.mq = e.target.value; const b = maxEl.querySelector(".oxc-max-list .oxc-list"); b.textContent = ""; const q = S.mq.trim(); const list = (S.st ? S.st.conversations : []).filter((x) => !q || (x.display_title || "").includes(q)); if (!list.length) b.append(h("div", { class: "oxc-empty", text: "لا توجد محادثات." })); rowsFor(list, { keepView: true, rich: true }).forEach((n) => b.append(n)); } });
     const ttl = h("div", { class: "oxc-max-th" }, h("div", { class: "oxc-av", text: "؟" }), h("div", { class: "oxc-max-ti" }, h("b", { text: "اختر محادثة" }), h("small", { text: "" })));
     maxEl.append(h("div", { class: "oxc-max-win" },
       h("div", { class: "oxc-max-h" }, h("b", { text: "المحادثات" }),

@@ -67,6 +67,8 @@ def login_view(request):
         user = authenticate(request, username=username, password=password)
         if user is not None and user.is_active:
             login(request, user)
+            # «تذكرني»: جلسة أسبوعين، وإلا تنتهى بإغلاق المتصفح
+            request.session.set_expiry(1209600 if request.POST.get("remember") else 0)
             LoginAuditLog.objects.create(
                 username_attempted=username,
                 user=user,

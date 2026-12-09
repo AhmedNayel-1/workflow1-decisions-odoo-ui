@@ -113,3 +113,17 @@
 .oxc-max-ti b{display:block;font-size:var(--ox-fs-lg);color:var(--ox-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .oxc-max-ti small{display:block;font-size:var(--ox-fs-sm);color:var(--ox-muted)}
 .oxc-day{align-self:center;margin:var(--ox-s2) 0;padding:2px 10px;border-radius:999px;background:rgb(0 0 0 / 6%);color:var(--ox-muted);font-size:var(--ox-fs-sm)}
+
+/* ===== خلفية المحادثة: بيج دافئ بنقاط خفيفة (نمط واتساب) + فقاعات وأشرطة قراءة ===== */
+.oxc-msgs{background:#efeae2;background-image:radial-gradient(rgb(0 0 0 / 4%) 1px,transparent 1px);background-size:18px 18px}
+.oxc-max-thread .oxc-msgs{background:#efeae2;background-image:radial-gradient(rgb(0 0 0 / 4%) 1px,transparent 1px);background-size:18px 18px}
+.oxc-m{background:#fff;border:1px solid #e9edef;border-radius:12px;box-shadow:0 1px 1px rgb(0 0 0 / 5%)}
+.oxc-m.me{background:#d9fdd3;border-color:#d9fdd3}
+.oxc-m small{color:#667781}
+.oxc-tick{margin-inline-start:4px;font-size:11px;color:#8696a0}
+.oxc-tick.read{color:#3b82f6}
+.oxc-day{align-self:center;margin:6px 0;padding:3px 12px;border-radius:8px;background:rgb(255 255 255 / 88%);color:#54656f;font-size:12px;box-shadow:0 1px 2px rgb(0 0 0 / 8%)}
+.oxc-max-list .oxc-row{position:relative;align-items:flex-start;padding-block:10px}
+.oxc-dot{position:absolute;inset-block-start:36px;inset-inline-start:42px;width:10px;height:10px;border-radius:50%;background:#22c55e;border:2px solid #fff}
+.oxc-row-time{align-self:flex-start;margin-inline-start:auto;padding-top:3px;font-size:11px;color:#667781;white-space:nowrap}
+.oxc-chip{display:inline-block;margin-top:5px;padding:1px 7px;border-radius:6px;background:#eef2f5;color:#54656f;font-size:10.5px}

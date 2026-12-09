@@ -1,20 +1,29 @@
 {% extends "base.html" %}{% load ui_extras static %}
 {% block title %}تسجيل الدخول{% endblock %}
 {% block auth_content %}
-<div class="auth">
-  <div class="auth-art">
-    <div class="row"><span class="logo-chip"><img src="{% static 'img/wdepc-logo.png' %}" alt="شركة غرب الدلتا لإنتاج الكهرباء WDEPC"></span><b style="font-size:17px">منظومة الاتصالات الإدارية</b></div>
-    <div><h2>كل معاملة في مكانها، وكل خطوة واضحة.</h2><p>إدارة المراسلات والدورة المستندية والقرارات واللجان في منظومة واحدة آمنة، تقودك في كل مرحلة بخيارات محددة.</p>
-      <div class="auth-f"><div>{% icon 'spark' %}<span>كل موضوع يعرض لك «الخطوة التالية» المناسبة لدورك</span></div><div>{% icon 'shield' %}<span>صلاحيات وسرية تُطبَّق تلقائياً على كل معاملة</span></div><div>{% icon 'list' %}<span>سجل حركة كامل لكل إجراء</span></div></div></div>
-    <small style="opacity:.7">شركة غرب الدلتا لإنتاج الكهرباء</small>
+<div class="lg-page">
+  <div class="lg-card">
+    <div class="lg-brand">
+      <div class="lg-logo"><img src="{% static 'img/wdepc-logo.png' %}" alt="شركة غرب الدلتا لإنتاج الكهرباء WDEPC"></div>
+      <h1>منظومة الاتصالات الإدارية</h1>
+      <p>متابعة سير العمل، الدورة المستندية، الشفافية، وتسجيل القرارات</p>
+    </div>
+    <div class="lg-form">
+      <h2>تسجيل الدخول</h2>
+      <p class="lg-sub">مرحباً بك، يرجى إدخال بيانات الاعتماد الخاصة بك للمتابعة.</p>
+      {% if messages %}{% for m in messages %}<div class="lg-err">{{ m }}</div>{% endfor %}{% endif %}
+      <form method="post" class="lg-f" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.GET.next }}">
+        <label class="lg-in"><span class="lg-ic">{% icon 'user' %}</span><input name="username" autocomplete="username" placeholder="اسم المستخدم أو الرقم الوظيفي" autofocus required></label>
+        <label class="lg-in"><span class="lg-ic">{% icon 'lock' %}</span><input type="password" name="password" autocomplete="current-password" placeholder="كلمة المرور" required></label>
+        <div class="lg-opts">
+          <label class="lg-rem"><input type="checkbox" name="remember" value="1"> تذكرني</label>
+          <span class="lg-hint">لإعادة التعيين تواصل مع مسؤول النظام</span>
+        </div>
+        <button type="submit" class="lg-btn">دخول النظام</button>
+      </form>
+    </div>
   </div>
-  <div class="auth-form"><div class="auth-card login-card">
-    <img src="{% static 'img/wdepc-logo.png' %}" alt="شركة غرب الدلتا لإنتاج الكهرباء WDEPC" style="display:block;height:88px;width:auto;margin:0 auto 14px"><h1>تسجيل الدخول</h1><p class="muted mb">أدخل بياناتك للمتابعة إلى لوحة مهامك.</p>
-    <form method="post" class="col login-form" style="gap:14px">{% csrf_token %}<input type="hidden" name="next" value="{{ request.GET.next }}">
-      <label class="fld"><span>اسم المستخدم</span><input class="in" name="username" autocomplete="username" autofocus required></label>
-      <label class="fld"><span>كلمة المرور</span><input class="in" type="password" name="password" autocomplete="current-password" required></label>
-      <button class="btn primary lg block" type="submit">دخول</button>
-    </form>
-  </div></div>
 </div>
 {% endblock %}
