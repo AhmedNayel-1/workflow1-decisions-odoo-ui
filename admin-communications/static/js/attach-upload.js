@@ -128,14 +128,15 @@
       var ctl = window.AbortController ? new AbortController() : null;
       var timer = setTimeout(function () { if (ctl) { try { ctl.abort(); } catch (e) {} } }, 4000);
       var down = false;
-      function fail() {
+      function fail(e) {
         if (down) return; down = true; clearTimeout(timer); scan.disabled = false;
         if (!msg) return;
+        var why = (e && e.message) ? (' <small>(' + e.message + ')</small>') : '';
         msg.hidden = false; msg.className = 'pf-msg err';
         msg.innerHTML = 'خدمة الاسكانر غير متاحة على هذا الجهاز. ' +
           (APP ? '<a href="' + APP + '" download>تحميل برنامج الاسكانر</a> (شغّله مرة واحدة؛ ولو نزل ملف مضغوط فك ضغطه وشغّل install_and_run.bat)، ' : '') +
           'أو استخدم رفع من الجهاز. ' +
-          ' لو ظهرت رسالة عن مكوّنات Windows ناقصة فثبّت حزمة VC++ 2015-2019 ' + '<a href="https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist" target="_blank" rel="noopener">من هنا</a>' + '، وعلى ويندوز 7 تأكد من SP1.';
+          ' لو ظهرت رسالة عن مكوّنات Windows ناقصة فثبّت حزمة VC++ 2015-2019 ' + '<a href="https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist" target="_blank" rel="noopener">من هنا</a>' + '، وعلى ويندوز 7 تأكد من SP1.' + why;
       }
       fetch(SCAN + '/health', { mode: 'cors', signal: ctl ? ctl.signal : undefined })
         .then(function (r) { return r.json(); })

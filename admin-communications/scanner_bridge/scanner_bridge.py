@@ -240,13 +240,57 @@ def make_driver(kind, escl_url=None):
 DRIVER = None
 STATE = {"busy": False, "last_at": None, "last_bytes": 0, "last_device": None}
 
+# ذاكرة قائمة الاسكانرات. قراءة WIA قد تأخذ ثواني (أول نداء COM بطيء، أو خدمة
+# WIA لم تبدأ بعد)، وكانت القراءة تُجرى داخل الطلب نفسه فينتهي مهلة المتصفح
+# (4 ثوانٍ في الصفحة) قبل أن نردّ، فتقول الصفحة «الخدمة غير متاحة» وهي شغالة.
+_DEV = {"devices": None, "error": None, "at": 0.0, "pending": True}
+_DEV_LOCK = threading.Lock()
+_HELP_BOX = {"shown": False}
+
+
+def help_box_async(reason):
+    """نافذة المساعدة من خيط مستقل: لا تُعلّق أي طلب HTTP."""
+    if _HELP_BOX["shown"]:
+        return
+    _HELP_BOX["shown"] = True
+    threading.Thread(target=runtime_help_box, args=(reason,), daemon=True).start()
+
+
+def refresh_devices():
+    """اقرأ قائمة الاسكانرات وحدّث الذاكرة. تُنادى من خيط الخلفية لا من خيط طلب."""
+    try:
+        devs, err = DRIVER.devices(), None
+    except Exception as e:  # noqa: BLE001 - أي فشل قراءة يُعرض للمستخدم
+        traceback.print_exc()
+        devs, err = None, str(e)
+    with _DEV_LOCK:
+        _DEV["devices"], _DEV["error"] = devs, err
+        _DEV["at"], _DEV["pending"] = time.time(), False
+    if err:
+        help_box_async("قراءة قائمة الاسكانرات فشلت:\n%s" % err)
+
+
+def device_refresher(stop_event):
+    while not stop_event.wait(20.0):
+        refresh_devices()
+
+
+def dev_state():
+    with _DEV_LOCK:
+        return dict(_DEV)
+
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "scanner_bridge/1.0"
 
     def log_message(self, fmt, *args):
         try:
-            sys.stderr.write("%s - %s\n" % (time.strftime("%H:%M:%S"), fmt % args))
+            origin = self.headers.get("Origin") if getattr(self, "headers", None) else None
+            took = ""
+            if getattr(self, "_t0", None):
+                took = "  (+%dms)" % int((time.time() - self._t0) * 1000)
+            sys.stderr.write("%s - %s%s%s\n" % (time.strftime("%H:%M:%S"), fmt % args,
+                                                 took, ("  [origin=%s]" % origin) if origin else ""))
         except Exception:
             pass  # نسخة exe بلا كونسول: لا stderr، والسجل في ملف
 
@@ -269,49 +313,48 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_OPTIONS(self):
+        self._t0 = time.time()
         self.send_response(204)
         self._cors()
         self.end_headers()
 
     def do_GET(self):
+        self._t0 = time.time()
         path = urlparse(self.path).path
         if not self._token_ok():
             return self._json(401, {"ok": False, "error": "token required"})
         if path in ("/status", "/status/"):
-            payload = {"ok": True, "build": BUILD, "driver": DRIVER.name, "busy": STATE["busy"],
+            payload = {"ok": True, "driver": DRIVER.name, "busy": STATE["busy"],
                        "last_scan_at": STATE["last_at"], "last_scan_bytes": STATE["last_bytes"],
-                       "last_device": STATE["last_device"], "devices": [], "ready": False}
-            try:
-                payload["devices"] = DRIVER.devices()
-                payload["ready"] = True
-            except Exception as e:
-                payload["error"] = str(e)
+                       "last_device": STATE["last_device"]}
+            payload.update(self._dev_payload())
             return self._json(200, payload)
         if path == "/devices":
-            payload = {"ok": True, "build": BUILD, "devices": [], "ready": False}
-            try:
-                payload["devices"] = DRIVER.devices()
-                payload["ready"] = True
-            except Exception as e:
-                payload["error"] = str(e)
+            payload = {"ok": True}
+            payload.update(self._dev_payload())
             return self._json(200, payload)
         if path == "/health":
-            # ok = الخدمة شغالة وردّت. ready = قراءة قائمة الاسكانرات نجحت.
-            # الخدمة الشغالة لا تقول عن نفسها غائبة لأن الاسكانر مش موصول أو
-            # لأن قراءته فشلت: الفرق يظهر في ready وnote وerror.
-            payload = {"ok": True, "build": BUILD, "driver": DRIVER.name, "devices": [], "ready": False}
-            try:
-                payload["devices"] = DRIVER.devices()
-                payload["ready"] = True
-                if not payload["devices"]:
-                    payload["note"] = "الخدمة تعمل، لكن لا يوجد اسكانر موصول بالجهاز."
-            except Exception as e:
-                payload["error"] = str(e)
-                payload["note"] = "الخدمة تعمل، لكن قراءة قائمة الاسكانرات فشلت."
-                payload["help"] = RUNTIME_HELP
-                runtime_help_box("قراءة قائمة الاسكانرات فشلت:\n%s" % e)
+            # ok = الخدمة شغالة وردّت. ready = قراءة قائمة الاسكانرات نجحت مرة واحدة
+            # على الأقل (من الذاكرة). pending = القراءة لم تنتهِ بعد، فالصفحة تنتظر
+            # بدل أن تقول «غير متاحة».
+            payload = {"ok": True, "driver": DRIVER.name}
+            payload.update(self._dev_payload())
             return self._json(200, payload)
         return self._json(404, {"ok": False, "error": "not found"})
+
+    def _dev_payload(self):
+        st = dev_state()
+        payload = {"build": BUILD, "devices": st["devices"] or [],
+                   "ready": st["devices"] is not None, "pending": st["pending"]}
+        if st["at"]:
+            payload["age_s"] = round(time.time() - st["at"], 1)
+        if st["error"]:
+            payload["error"] = st["error"]
+            payload["note"] = "الخدمة تعمل، لكن قراءة قائمة الاسكانرات فشلت."
+            payload["help"] = RUNTIME_HELP
+        elif payload["ready"] and not payload["devices"]:
+            payload["note"] = "الخدمة تعمل، لكن لا يوجد اسكانر موصول بالجهاز."
+        return payload
 
     def _token_ok(self):
         if not TOKEN:
@@ -319,6 +362,7 @@ class Handler(BaseHTTPRequestHandler):
         return (self.headers.get("X-Scanner-Token") or "") == TOKEN
 
     def do_POST(self):
+        self._t0 = time.time()
         path = urlparse(self.path).path
         if not self._token_ok():
             return self._json(401, {"ok": False, "error": "token required"})
@@ -343,7 +387,7 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             traceback.print_exc()
             STATE["busy"] = False
-            runtime_help_box("المسح توقف:\n%s" % e)
+            help_box_async("المسح توقف:\n%s" % e)
             return self._json(500, {"ok": False, "error": str(e), "help": RUNTIME_HELP})
         if not pages:
             STATE["busy"] = False
@@ -590,6 +634,12 @@ def main():
         say("تعذر فتح المنفذ %d: %s" % (a.port, e))
         return 1
 
+    # اقرأ قائمة الاسكانرات في الخلفية قبل أول طلب: أول نداء WIA قد يأخذ ثواني
+    # (بدء خدمة WIA، COM بارد)، فلا نضعه داخل طلب المتصفح.
+    threading.Thread(target=refresh_devices, daemon=True).start()
+    _stop_refresh = threading.Event()
+    threading.Thread(target=device_refresher, args=(_stop_refresh,), daemon=True).start()
+
     print("%s scanner_bridge يعمل على http://%s:%d  (driver=%s)"
           % (time.strftime("%Y-%m-%dT%H:%M:%S"), a.host, a.port, DRIVER.name))
     print("%s السجل: %s" % (time.strftime("%Y-%m-%dT%H:%M:%S"), log_path()))
@@ -598,8 +648,12 @@ def main():
     # نسخة exe بلا كونسول: نافذة واحدة تؤكد أنه بدأ فعلاً وتقول الخطوة التالية.
     say("خدمة الاسكانر شغالة الآن على http://%s:%d\n\n"
         "ارجع لصفحة القرارات واضغط «سحب من الاسكانر».\n\n"
+        "لو الصفحة قالت إن الخدمة غير متاحة: افتح هذا الرابط في المتصفح\n"
+        "http://%s:%d/health\n"
+        "لو ظهر كلام فيه devices فالخدمة شغالة والمشكلة في الصفحة نفسها.\n\n"
         "السجل: %s\n"
-        "للإيقاف: نقر مزدوج على نفس الملف واختيار «نعم»." % (a.host, a.port, log_path()),
+        "للإيقاف: نقر مزدوج على نفس الملف واختيار «نعم»."
+        % (a.host, a.port, a.host, a.port, log_path()),
         "برنامج الاسكانر")
     try:
         while thread.is_alive():

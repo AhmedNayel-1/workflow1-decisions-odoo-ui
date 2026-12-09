@@ -44,6 +44,7 @@ class BrokenDriver(bridge.BaseDriver):
 class HealthContractTests(unittest.TestCase):
     def serve(self, driver):
         bridge.DRIVER = driver
+        bridge.refresh_devices()   # /health يقرأ من الذاكرة، فنملأها أولاً
         srv = ThreadingHTTPServer(("127.0.0.1", 0), bridge.Handler)
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         self.addCleanup(srv.server_close)
@@ -84,6 +85,36 @@ class HealthContractTests(unittest.TestCase):
         self.assertTrue(body["ok"])
         self.assertFalse(body["ready"])
         self.assertIn("error", body)
+
+
+class SlowDriver(bridge.BaseDriver):
+    """قراءة قائمة الاسكانرات بطيئة (أول نداء WIA بارد): الطلب يجب ألا ينتظرها."""
+    name = "stub-slow"
+
+    def devices(self):
+        import time as _t
+        _t.sleep(6)
+        return [{"id": "slow", "name": "slow"}]
+
+
+class FastHealthTests(unittest.TestCase):
+    def test_health_answers_immediately_while_enumeration_is_pending(self):
+        import time as _t
+        bridge.DRIVER = SlowDriver()
+        bridge._DEV.update({"devices": None, "error": None, "at": 0.0, "pending": True})
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), bridge.Handler)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        port = srv.server_address[1]
+        t0 = _t.time()
+        with urllib.request.urlopen("http://127.0.0.1:%d/health" % port, timeout=5) as r:
+            body = json.loads(r.read().decode("utf-8"))
+        elapsed = _t.time() - t0
+        self.assertLess(elapsed, 1.0, "الطلب انتظر قراءة الاسكانرات بدل أن يرد فوراً")
+        self.assertTrue(body["ok"])
+        self.assertTrue(body["pending"])
+        self.assertFalse(body["ready"])
 
 
 if __name__ == "__main__":
