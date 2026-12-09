@@ -167,11 +167,13 @@
     <div class="container-fluid">
 
       <!-- شريط الإجراءات -->
-      {% if request.user.is_superuser %}
+      {% if request.user.is_superuser or can_edit_all or master.id in my_order_ids %}
       <div class="dt-bar no-print">
         <div class="dt-bar-actions">
+          {% if request.user.is_superuser %}
           <button type="submit" form="dtUpload" class="dt-btn dt-btn-primary">{% icon 'checkc' %} تسجيل القرار</button>
           <a class="dt-btn" href="/archive/">{% icon 'check' %} تأكيد</a>
+          {% endif %}
           <a class="dt-btn" href="{% url 'docmanag:edit' master.id %}">{% icon 'edit' %} تعديل</a>
         </div>
         <div class="dt-bar-status">حالة الاستلام:

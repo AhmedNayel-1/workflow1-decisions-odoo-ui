@@ -1206,7 +1206,11 @@ def all_detils(request,id):
     from .editlog import logs_for
     rec_total = len(emp_detils)
     rec_done  = sum(1 for p in emp_detils if p.done)
-    return  render(request,'archive/detils-pic2.html',{'qrar_detils':qrar_detils,'emp_detils':emp_detils,'master':master,'uploadfiles':uploadfiles,'firstfile':firstfile,'edit_logs':logs_for(id),'rec_total':rec_total,'rec_done':rec_done,'scan_bridge_url':getattr(settings,'SCANNER_BRIDGE_URL','http://127.0.0.1:8767'),'scan_bridge_token':getattr(settings,'SCANNER_BRIDGE_TOKEN','')}) 
+    # نفس شرط زر «تعديل» في سجل القرارات: مدير الأرشيف، أو من يملك تعديل القرار، أو منشئ القرار
+    _adm = _is_archive_admin(request.user)
+    _edit_all = _adm or _can_edit_order(request.user, OrdersPost(created_by_id=-1))
+    _mine = set() if _edit_all or not can_create_decision(request.user) else set(OrdersPost.objects.filter(created_by_id=request.user.id).values_list('id', flat=True))
+    return  render(request,'archive/detils-pic2.html',{'qrar_detils':qrar_detils,'emp_detils':emp_detils,'master':master,'uploadfiles':uploadfiles,'firstfile':firstfile,'edit_logs':logs_for(id),'rec_total':rec_total,'rec_done':rec_done,'can_edit_all':_edit_all,'my_order_ids':_mine,'scan_bridge_url':getattr(settings,'SCANNER_BRIDGE_URL','http://127.0.0.1:8767'),'scan_bridge_token':getattr(settings,'SCANNER_BRIDGE_TOKEN','')}) 
 
 
 def home(request):        
