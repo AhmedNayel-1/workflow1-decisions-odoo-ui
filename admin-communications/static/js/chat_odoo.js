@@ -45,6 +45,8 @@
   // view: bubble | list | win
   const S = { st: null, cur: ss.get("oxc.cur"), view: ss.get("oxc.cur") ? "win" : "bubble", min: !!ss.get("oxc.min"), mode: "list", filter: "all", q: "", timer: null, key: "", group: false, picked: new Set(), notifHidden: false, mq: "" };
   const stars = () => { try { return new Set(JSON.parse(localStorage.getItem("oxc.stars") || "[]")); } catch (e) { return new Set(); } };
+  const notifDone = () => { try { return localStorage.getItem("oxc.notif") === "1"; } catch (e) { return false; } };
+  const setNotifDone = () => { try { localStorage.setItem("oxc.notif", "1"); } catch (e) {} };
   const saveStars = (set) => { try { localStorage.setItem("oxc.stars", JSON.stringify(Array.from(set))); } catch (e) {} };
 
   const sys = h("div", { class: "oxc-sys" });
@@ -115,9 +117,11 @@
   };
   function listBox() {
     const box = h("div", { class: "oxc-list" });
-    if ("Notification" in window && Notification.permission === "default" && !S.notifHidden) {
+    if ("Notification" in window && Notification.permission === "default" && !notifDone()) {
+      const close = () => { setNotifDone(); renderPanel(); };
       box.append(h("div", { class: "oxc-notify" }, h("span", { text: "🔔" }), h("div", { class: "oxc-info" }, h("b", { text: "تفعيل الإشعارات" }), h("div", { text: "ابقَ على اطلاع: فعّل إشعارات المتصفح." })),
-        h("button", { class: "oxc-enable", type: "button", text: "تفعيل", onclick: () => { try { Notification.requestPermission().finally(() => { S.notifHidden = true; renderPanel(); }); } catch (e) { S.notifHidden = true; renderPanel(); } } })));
+        h("button", { class: "oxc-enable", type: "button", text: "تفعيل", onclick: () => { try { Notification.requestPermission().finally(close); } catch (e) { close(); } } }),
+        h("button", { class: "oxc-ndismiss", type: "button", "aria-label": "إخفاء", title: "إخفاء", text: "✕", onclick: close })));
     }
     const list = filtered(S.q);
     if (!list.length) box.append(h("div", { class: "oxc-empty", text: S.filter === "starred" ? "لا توجد محادثات مميزة. اضغط النجمة جنب أى محادثة." : "لا توجد محادثات. اضغط «+ محادثة» لبدء واحدة." }));
@@ -240,11 +244,18 @@
           h("div", { class: "oxc-meta" }, h("span", { text: m.time_short }), me ? h("span", { class: "rd", text: read ? "✓✓" : "✓" }) : null)))); });
     if (atEnd) box.scrollTop = box.scrollHeight;
   }
+  function fitName(el, full) {
+    el.textContent = full; el.title = full;
+    if (!el.clientWidth) return;
+    const words = full.split(/\s+/).filter(Boolean);
+    while (el.scrollWidth > el.clientWidth + 1 && words.length > 1) { words.pop(); el.textContent = words.join(" ") + "…"; }
+  }
   function renderWin() {
     win.classList.toggle("min", S.min);
     if (!win.firstChild) buildWin();
     const c = conv(S.cur);
-    win.querySelector(".oxc-wt b").textContent = c ? c.display_title : "…";
+    const nameEl = win.querySelector(".oxc-wt b");
+    fitName(nameEl, c ? c.display_title : "…");
     win.querySelector(".oxc-wt small").textContent = c ? peerStatus(c) : "";
     win.querySelector(".oxc-wu .oxc-av").textContent = ini(c ? c.display_title : "…");
     if (!c) return;

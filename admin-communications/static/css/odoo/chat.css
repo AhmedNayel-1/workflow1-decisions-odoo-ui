@@ -158,3 +158,5 @@
 .oxc-acts .deco,.oxc-ic.deco{cursor:default;opacity:.55}
 .oxc-acts .deco:hover,.oxc-ic.deco:hover{opacity:.55}
 .oxc-si{display:flex;align-items:center;line-height:0}
+.oxc-ndismiss{margin-inline-start:auto;border:0;background:none;padding:0 2px;color:#667781;font:inherit;font-size:14px;line-height:1;cursor:pointer}
+.oxc-ndismiss:hover{color:#111b21}
