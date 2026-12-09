@@ -88,3 +88,22 @@
 .oxc-v-frame{width:min(100%,var(--ox-px-900));height:100%;border:0;border-radius:var(--ox-radius);background:var(--ox-bg)}
 .oxc-v-none{text-align:center;color:var(--ox-viewer-ink)}
 .oxc-v-ic{font-size:var(--ox-px-60)}
+
+/* ===== تكبير المحادثة: مساحة أطول، وهيد بلون البرقوق زي هيد القوائم ===== */
+.oxc-win{height:min(560px,calc(100vh - 84px))}
+.oxc-panel{height:min(560px,calc(100vh - 84px))}
+.oxc-wh{background:var(--ox-brand)}
+.oxc-wh .oxc-acts span{color:var(--ox-on-brand)}
+
+/* نافذة التكبير: كبيرة زي واتساب ويب — قائمة المحادثات والمحادثة جنب بعض */
+.oxc-max{position:fixed;inset:0;z-index:var(--ox-z-toast);display:flex;align-items:center;justify-content:center;background:rgb(24 16 22 / 45%)}
+.oxc-max[hidden]{display:none}
+.oxc-max-win{display:flex;flex-direction:column;width:min(1180px,94vw);height:min(600px,88vh);background:var(--ox-bg);border:var(--ox-px-1) solid var(--ox-line);border-radius:var(--ox-radius-lg);box-shadow:var(--ox-shadow-modal);overflow:hidden}
+.oxc-max-h{display:flex;align-items:center;justify-content:space-between;flex:none;min-height:var(--ox-px-52);padding:var(--ox-s3) var(--ox-s4);background:var(--ox-brand);color:var(--ox-on-brand)}
+.oxc-max-h b{font-size:var(--ox-fs-lg);font-weight:var(--ox-fw-bold)}
+.oxc-max-h .oxc-acts span{color:var(--ox-on-brand)}
+.oxc-max-body{flex:1;display:grid;grid-template-columns:360px minmax(0,1fr);min-height:0}
+.oxc-max-list{display:flex;flex-direction:column;min-height:0;border-inline-end:var(--ox-px-1) solid var(--ox-line);background:var(--ox-bg)}
+.oxc-max-thread{display:flex;flex-direction:column;min-height:0;background:var(--oxc-view)}
+.oxc-max-thread .oxc-msgs{background:transparent}
+@media (max-width:900px){.oxc-max-body{grid-template-columns:minmax(0,1fr)}.oxc-max-list{display:none}}
