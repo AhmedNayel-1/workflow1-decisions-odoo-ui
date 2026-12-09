@@ -810,6 +810,6 @@ body[data-login-bg="watermark"] .auth-art .auth-f div,body[data-login-bg="split"
 
 /* عند 1280px: تضييق حشو بنود الترويسة حتى لا يُقتطع آخر بند عند ظهور تبويب التسجيل */
 @media (max-width:1400px){
-  .odoo-ui .ox-menus .ox-menu-btn{padding-inline:8px}
-  .odoo-ui .ox-menus{gap:2px}
+  .odoo-ui .ox-menus .ox-menu-btn{padding-inline:6px}
+  .odoo-ui .ox-menus{gap:1px}
 }
