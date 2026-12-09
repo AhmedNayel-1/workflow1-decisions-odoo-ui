@@ -7,7 +7,7 @@
 
 <!-- Specific Page CSS goes HERE  -->
 {% block stylesheets %}
-<style>.arch{max-width:none;margin-inline:0}.arch .tbl th.c-flag,.arch .tbl td.c-flag{text-align:center;width:64px}.arch .dataTables_wrapper{padding:0 4px}.arch .dataTables_wrapper .dataTables_filter,.arch .dataTables_wrapper .dataTables_length,.arch .dt-buttons{padding:10px 14px 0}@media print{.arch .no-print{display:none}}</style>
+<style>.arch{max-width:none;margin-inline:0}.arch .tbl th.c-flag,.arch .tbl td.c-flag{text-align:center}.arch .dataTables_wrapper{padding:0 4px}.arch .dataTables_wrapper .dataTables_filter,.arch .dataTables_wrapper .dataTables_length,.arch .dt-buttons{padding:10px 14px 0}@media print{.arch .no-print{display:none}}.arch .tbl{table-layout:fixed;width:100%}.arch .tbl th,.arch .tbl td{padding:6px 6px;font-size:12.5px;overflow-wrap:break-word;word-break:normal}.arch .tbl td:not(.c-act),.arch .tbl th{white-space:normal!important;overflow:hidden}.arch .tbl td.c-act{white-space:nowrap!important}.arch .tbl th:nth-child(1),.arch .tbl td:nth-child(1){width:130px}.arch .tbl th:nth-child(2),.arch .tbl td:nth-child(2){width:108px}.arch .tbl th:nth-child(3),.arch .tbl td:nth-child(3),.arch .tbl th:nth-child(4),.arch .tbl td:nth-child(4){width:84px}.arch .tbl th:nth-child(6),.arch .tbl td:nth-child(6){width:150px}.arch .tbl th.c-flag,.arch .tbl td.c-flag{width:46px}.arch .tbl th.c-act,.arch .tbl td.c-act{width:96px}.arch .row-act{display:inline-flex;gap:6px;align-items:center}.arch .row-act form{margin:0;display:inline}.arch .row-act .btn.ico{width:28px;height:28px;padding:0;display:inline-flex;align-items:center;justify-content:center}.arch .row-act .btn.ico .icon{font-size:13px;line-height:1}.dl-open .dl-arch .tbl{width:100%;min-width:960px}.dl-open .dl-arch .tbl th:nth-child(5),.dl-open .dl-arch .tbl td:nth-child(5){width:222px;min-width:222px}.dl-open .dl-arch .dataTables_wrapper{overflow-x:auto}</style>
 {% endblock stylesheets %}
 
 {% block content %}
@@ -18,7 +18,7 @@
     {% include "archive/includes/kind_tabs.html" %}
     <div class="tbl-wrap">
       <table id="table_id" class="tbl">
-        <thead><tr><th>رقم القرار</th><th>نوع القرار</th><th>تاريخ القرار</th><th>اعتبارا من</th><th>ملاحظات القرار</th><th>المنفذ عليهم القرار</th><th class="c-flag">ترقيات</th><th class="c-flag">تقارير</th><th class="c-flag">علاوات</th><th class="c-flag">اسقاط فتره</th><th class="dl-pin">استلام</th><th class="dl-pin">تفاصيل</th></tr></thead>
+        <thead><tr><th>رقم القرار</th><th>نوع القرار</th><th>تاريخ القرار</th><th>اعتبارا من</th><th>ملاحظات القرار</th><th>المنفذ عليهم القرار</th><th class="c-flag dl-x">ترقيات</th><th class="c-flag dl-x">تقارير</th><th class="c-flag dl-x">علاوات</th><th class="c-flag dl-x">اسقاط فتره</th><th class="c-act dl-pin">إجراءات</th></tr></thead>
         <tbody>
         {% for item in qrarat %}<tr class="dl-row" tabindex="0" data-id="{{ item.id }}">
           <td><b class="num">{{ item.order_code }}/{{ item.order_date|date:"Y" }}</b></td>
@@ -27,9 +27,8 @@
           <td class="sm num">{{ item.do_order_from_date|date:"Y/m/d" }}</td>
           <td class="dl-note">{{ item.order_note_1 }}</td>
           <td class="dl-emps">{% get_qrar_emps_short item.id %}</td>
-          <td class="c-flag">{% if item.efect_tarkea == 1 %}<span class="pill ok nodot">{% icon 'check' 'sm' %}</span>{% else %}<span class="muted">—</span>{% endif %}</td><td class="c-flag">{% if item.efect_tqarer == 1 %}<span class="pill ok nodot">{% icon 'check' 'sm' %}</span>{% else %}<span class="muted">—</span>{% endif %}</td><td class="c-flag">{% if item.efect_alwat == 1 %}<span class="pill ok nodot">{% icon 'check' 'sm' %}</span>{% else %}<span class="muted">—</span>{% endif %}</td><td class="c-flag">{% if item.eskat_moda == 1 %}<span class="pill ok nodot">{% icon 'check' 'sm' %}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
-          {% if item.done == 1 %}<td class="c-flag dl-pin"><span class="pill ok nodot">{% icon 'check' 'sm' %} تم</span></td>{% else %}<td class="dl-pin"><form method="post" action="{% url 'docmanag:done' item.id %}" style="display:inline" onsubmit="return confirm('تأكيد استلام القرار؟')">{% csrf_token %}<button type="submit" class="btn sm primary">استلم</button></form></td>{% endif %}
-          <td class="no-print dl-pin"><button type="button" class="btn sm" data-dl-open>{% icon 'eye' 'sm' %} تفاصيل</button></td>
+          <td class="c-flag dl-x">{% if item.efect_tarkea == 1 %}<span class="pill ok nodot">{% icon 'check' 'sm' %}</span>{% else %}<span class="muted">—</span>{% endif %}</td><td class="c-flag dl-x">{% if item.efect_tqarer == 1 %}<span class="pill ok nodot">{% icon 'check' 'sm' %}</span>{% else %}<span class="muted">—</span>{% endif %}</td><td class="c-flag dl-x">{% if item.efect_alwat == 1 %}<span class="pill ok nodot">{% icon 'check' 'sm' %}</span>{% else %}<span class="muted">—</span>{% endif %}</td><td class="c-flag dl-x">{% if item.eskat_moda == 1 %}<span class="pill ok nodot">{% icon 'check' 'sm' %}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+          <td class="c-act dl-pin no-print"><div class="row-act">{% if item.done == 1 %}<span class="pill ok nodot" title="تم الاستلام">{% icon 'checkc' 'sm' %}</span>{% else %}<form method="post" action="{% url 'docmanag:done' item.id %}" onsubmit="return confirm('تأكيد استلام القرار؟')">{% csrf_token %}<button type="submit" class="btn sm primary ico" title="استلم" aria-label="استلم">{% icon 'checkc' 'sm' %}</button></form>{% endif %}<button type="button" class="btn sm ico" data-dl-open title="تفاصيل" aria-label="تفاصيل">{% icon 'eye' 'sm' %}</button></div></td>
           
         </tr>{% endfor %}
         </tbody>
@@ -70,7 +69,7 @@
 
       $.fn.dataTable.moment( 'MMM D, YYYY' );
       $.fn.dataTable.moment( 'D-MMM-YY' );
-      $('#table_id').DataTable({order: [],language: window.ARCH_DT, 
+      $('#table_id').DataTable({autoWidth:false, order: [],language: window.ARCH_DT, 
 
       dom: 'B<"clear">lfrtip',
       buttons: {
