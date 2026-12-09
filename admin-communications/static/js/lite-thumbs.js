@@ -12,14 +12,24 @@
     return libP;
   }
   /* أول صفحة من PDF كصورة مصغّرة (في المتصفح فقط، بدون أي أداة على الخادم). عند الفشل تبقى أيقونة PDF. */
+  /* أول صفحة من PDF كصورة داخل العنصر el (يُستبدل بالـcanvas). يُرجع وعداً بالـcanvas، ويفشل بأمان إن لم تتوفر المكتبة. */
+  function pdfInto(src, el, maxH) {
+    if (!CFG.lib) return Promise.reject(new Error('no-pdfjs'));
+    return loadPdf().then(function (lib) { return lib.getDocument(src).promise; }).then(function (doc) { return doc.getPage(1); }).then(function (pg) {
+      var v0 = pg.getViewport({ scale: 1 }), h = maxH || (el.classList.contains('th-lg') ? 380 : 260), sc = h / v0.height;
+      var vp = pg.getViewport({ scale: sc }), cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(vp.width)); cv.height = Math.max(1, Math.round(vp.height));
+      cv.className = 'th th-pg' + (h >= 380 ? ' th-lg' : '');
+      return pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise.then(function () {
+        if (el.parentNode) el.parentNode.replaceChild(cv, el);
+        return cv;
+      });
+    });
+  }
+  window.litePdfInto = pdfInto;
   function pdfFirstPage(src, el) {
     if (!CFG.lib || el.dataset.pdfDone) return; el.dataset.pdfDone = '1';
-    loadPdf().then(function (lib) { return lib.getDocument(src).promise; }).then(function (doc) { return doc.getPage(1); }).then(function (pg) {
-      var v0 = pg.getViewport({ scale: 1 }), h = el.classList.contains('th-lg') ? 380 : 260, sc = h / v0.height * (window.devicePixelRatio > 1 ? 1 : 1);
-      var vp = pg.getViewport({ scale: sc }), cv = document.createElement('canvas');
-      cv.width = vp.width; cv.height = vp.height; cv.className = 'th th-pg' + (el.classList.contains('th-lg') ? ' th-lg' : '');
-      return pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise.then(function () { if (el.parentNode) el.parentNode.replaceChild(cv, el); });
-    }).catch(function () { /* تبقى الأيقونة */ });
+    pdfInto(src, el, el.classList.contains('th-lg') ? 380 : 260).catch(function () { /* تبقى الأيقونة */ });
   }
   window.liteScanPdfThumbs = function (root) {
     (root || document).querySelectorAll('[data-pdf]').forEach(function (e) { pdfFirstPage({ url: e.dataset.pdf, withCredentials: true }, e); });

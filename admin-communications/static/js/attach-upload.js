@@ -21,6 +21,13 @@
     if (n < 1048576) return (n / 1024).toFixed(0) + ' ك.ب';
     return (n / 1048576).toFixed(1) + ' م.ب';
   }
+  /* شريحة نوع الملف (تُستعمل عند تعذر المعاينة أو لنوع غير مصوّر) */
+  function chip(k, name) {
+    var s = document.createElement('span');
+    s.className = k === 'pdf' ? 'pdf' : (k === 'word' ? 'word' : (k === 'excel' ? 'excel' : (k === 'ppt' ? 'ppt' : (k === 'zip' ? 'zip' : ''))));
+    s.textContent = k === 'pdf' ? 'PDF' : extOf(name);
+    return s;
+  }
 
   function init(wrap) {
     if (wrap.dataset.pfReady) return;
@@ -60,11 +67,13 @@
           b.setAttribute('data-pv-kind', k === 'image' ? 'image' : (k === 'pdf' ? 'pdf' : 'other'));
           if (k === 'image') {
             var im = document.createElement('img');
-            im.src = u; im.alt = f.name; b.appendChild(im);
+            im.src = u; im.alt = f.name;
+            /* لا تظهر أيقونة صورة مكسورة: لو فشل فك الصورة نعود لشريحة النوع */
+            im.onerror = function () { var c = chip(k, f.name); if (im.parentNode) im.parentNode.replaceChild(c, im); };
+            b.appendChild(im);
           } else {
-            var s = document.createElement('span');
-            s.className = k === 'pdf' ? 'pdf' : (k === 'word' ? 'word' : (k === 'excel' ? 'excel' : (k === 'ppt' ? 'ppt' : (k === 'zip' ? 'zip' : ''))));
-            s.textContent = k === 'pdf' ? 'PDF' : extOf(f.name);
+            var s = chip(k, f.name);
+            if (k === 'pdf') s.setAttribute('data-pdf', u);   /* pdf.js يرسم الصفحة الأولى مكان الشريحة */
             b.appendChild(s);
           }
           var x = document.createElement('button');
@@ -80,6 +89,8 @@
           ths.appendChild(b);
         });
         [].forEach.call(ths.children, function (el, i) { el.classList.toggle('on', i === 0); });
+        /* مصغّرات PDF: الصفحة الأولى كصورة (المكتبة موجودة في الصفحات التي تضبط LITE_PDFJS) */
+        if (window.liteScanPdfThumbs) { try { window.liteScanPdfThumbs(ths); } catch (e) {} }
       }
       if (hint) hint.textContent = list.length ? ('تم اختيار ' + list.length + (list.length === 1 ? ' ملف' : ' ملفات') + ' — تُحفظ مع الحفظ فقط') : 'لم يتم اختيار ملفات';
     }
@@ -174,22 +185,35 @@
           say('جارٍ سحب الصفحات من الاسكانر…', 'busy');
           var dev = devs[0] && devs[0].id;
           if (!dev) throw new Error('قائمة الاسكانرات وصلت بلا معرّف جهاز');
-          return fetch(SCAN + '/scan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device: dev, source: 'flatbed', format: 'pdf' }) });
+          return fetch(SCAN + '/scan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device: dev, source: 'flatbed', format: 'images' }) });
         })
         /* أي فرع فوق بينتهي بلا طلب مسح يرجع null، والسلسلة كانت تكمل وتقرأ
            r.ok من undefined فترمي TypeError وتستبدل الرسالة الصحيحة بسطر أحمر. */
         .then(function (r) {
           if (!r) return null;
           if (!r.ok) throw new Error('المسح رفض الطلب (' + r.status + ')');
-          return r.blob();
+          var ct = (r.headers.get('Content-Type') || '');
+          if (ct.indexOf('application/json') === 0) return r.json();
+          return r.blob().then(function (bl) { return { blob: bl }; });
         })
-        .then(function (bl) {
+        .then(function (res) {
           down = true; scan.disabled = false;
-          if (!bl) return;
-          var name = 'scan_' + Date.now() + (bl.type === 'application/pdf' ? '.pdf' : '.png');
-          var f = new File([bl], name, { type: bl.type || 'image/png' });
-          setFiles(files().concat([f]));
-          say('تم سحب الصفحة، وهي محفوظة كمرفق معلّق حتى تضغط حفظ.', 'ok');
+          if (!res) return;
+          var added = [];
+          if (res.pages && res.pages.length) {          /* صور منفصلة: كل صفحة ملف */
+            res.pages.forEach(function (pg) {
+              var bin = atob(pg.b64), arr = new Uint8Array(bin.length);
+              for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+              added.push(new File([arr], pg.name, { type: pg.mime || 'image/jpeg' }));
+            });
+          } else if (res.blob) {                        /* ملف واحد (صفحة واحدة) */
+            var t = (res.blob.type || '').toLowerCase();
+            var ext = t === 'application/pdf' ? '.pdf' : (t === 'image/png' ? '.png' : (t === 'image/jpeg' ? '.jpg' : '.png'));
+            added.push(new File([res.blob], 'scan_' + Date.now() + ext, { type: res.blob.type || 'image/jpeg' }));
+          }
+          if (!added.length) throw new Error('scan-empty');
+          setFiles(files().concat(added));
+          say('تم سحب ' + added.length + (added.length === 1 ? ' صفحة' : ' صفحات') + '، وهي محفوظة كمرفق معلّق حتى تضغط حفظ.', 'ok');
         })
         .catch(fail);
     });
@@ -242,7 +266,15 @@
     e.preventDefault();
     var body = document.getElementById('pv-body');
     if (!body) return;
-    var im = body.querySelector('img'), fr = body.querySelector('iframe');
+    var im = body.querySelector('img'), fr = body.querySelector('iframe'), cv = body.querySelector('canvas');
+    if (!im && cv) {
+      /* معاينة PDF مرسومة على canvas: نطبع الصورة المرسومة */
+      var w0 = window.open('', '_blank');
+      if (!w0) return;
+      w0.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><style>@page{margin:10mm}html,body{margin:0}img{max-width:100%;max-height:100vh;display:block;margin:0 auto}</style></head><body><img src="' + cv.toDataURL('image/png') + '" onload="window.focus();window.print();window.close();"></body></html>');
+      w0.document.close();
+      return;
+    }
     if (im) {
       var w = window.open('', '_blank');
       if (!w) return;

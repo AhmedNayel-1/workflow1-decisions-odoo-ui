@@ -19,8 +19,9 @@
       box-shadow:0 1px 4px rgba(0,0,0,.10);cursor:pointer;padding:0;overflow:hidden;flex:none}
 .pf-t.on{border-color:#1a73e8;box-shadow:0 0 0 2px rgba(26,115,232,.18)}
 .pf-t img{width:100%;height:100%;object-fit:contain;display:block}
+.pf-t canvas{width:100%;height:100%;object-fit:contain;display:block}
 .pf-t span{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:12px;font-weight:700;color:#fff;background:#8a8f94;letter-spacing:.3px}
-.pf-t span.pdf{background:#d9534f}
+.pf-t span.pdf{background:#5b6470}
 .pf-t span.word{background:#2b6cb0}
 .pf-t span.excel{background:#2f855a}
 .pf-t span.ppt{background:#dd6b20}

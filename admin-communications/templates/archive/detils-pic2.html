@@ -63,6 +63,9 @@
   .dt-page .dt-thumb{flex:0 0 auto;width:78px;height:104px;border:2px solid var(--dt-line);border-radius:8px;background:#fff;padding:0;overflow:hidden;cursor:pointer;position:relative}
   .dt-page .dt-thumb.active{border-color:#1a73e8;box-shadow:0 0 0 2px rgba(26,115,232,.18)}
   .dt-page .dt-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .dt-page .dt-thumb canvas{width:100%;height:100%;object-fit:cover;display:block}
+  .dt-page .dt-big-body canvas{max-width:100%;height:auto;display:block;margin:0 auto}
+  .dt-page .dt-big-pdf-img{display:block;text-align:center;padding:14px;color:var(--dt-muted)}
   .dt-page .dt-thumb iframe{width:216px;height:288px;border:0;transform:scale(0.361);transform-origin:top left;pointer-events:none}
   .dt-page .dt-thumb-ext{display:flex;align-items:center;justify-content:center;height:100%;font-size:12px;color:var(--dt-muted);font-weight:700}
   .dt-page .dt-att{position:relative;transition:background .15s,border-color .15s}
@@ -306,7 +309,7 @@
             <div class="dt-scan-opts" id="dtScanOpts" hidden>
               <label>الاسكانر<select id="dtDev"></select></label>
               <label>المصدر<select id="dtSrc"><option value="flatbed">ورقة ورقة (زجاج)</option><option value="adf">رزمة ورق (ADF)</option></select></label>
-              <label>الناتج<select id="dtFmt"><option value="pdf">ملف PDF واحد</option><option value="images">صور منفصلة</option></select></label>
+              <label>الناتج<select id="dtFmt"><option value="images">صور منفصلة</option><option value="pdf">ملف PDF واحد</option></select></label>
             </div>
           </form>
 
@@ -317,7 +320,7 @@
               {% if f.files.name|doc_kind == 'image' %}
                 <img class="product-image" id="dtBigImg" src="{% url 'docmanag:archive_file' f.id %}" alt="{{ f.files.name|doc_name }}">
               {% elif f.files.name|doc_kind == 'pdf' %}
-                <iframe class="dt-big-pdf" id="dtBigFrame" src="{% url 'docmanag:archive_file' f.id %}#page=1&view=FitH" title="{{ f.files.name|doc_name }}"></iframe>
+                <span class="dt-big-pdf-img" data-pdf="{% url 'docmanag:archive_file' f.id %}">جارٍ تجهيز معاينة الصفحة الأولى…</span>
               {% else %}
                 <div class="dt-big-none">لا تتوفر معاينة مباشرة لهذا النوع</div>
               {% endif %}
@@ -346,7 +349,7 @@
                     data-pv-kind="{{ k }}"
                     title="{{ i.files.name|doc_name }}">
               {% if k == 'image' %}<img src="{% url 'docmanag:archive_file' i.id %}" alt="{{ i.files.name|doc_name }}" loading="lazy">
-              {% elif k == 'pdf' %}<iframe src="{% url 'docmanag:archive_file' i.id %}#page=1&view=FitH&toolbar=0&navpanes=0" scrolling="no" title="PDF"></iframe>
+              {% elif k == 'pdf' %}<span class="dt-thumb-ext" data-pdf="{% url 'docmanag:archive_file' i.id %}">PDF</span>
               {% else %}<span class="dt-thumb-ext">{{ i.files.name|th_ext }}</span>{% endif %}
             </button>
             {% endwith %}{% endfor %}
@@ -443,14 +446,18 @@
               var im=document.createElement('img'); im.className='product-image'; im.id='dtBigImg';
               im.src=url; im.alt=name; body.appendChild(im);
             } else if(kind.indexOf('pdf')>=0){
-              var fr=document.createElement('iframe'); fr.className='dt-big-pdf'; fr.id='dtBigFrame';
-              fr.src=url+'#page=1&view=FitH'; fr.title=name; body.appendChild(fr);
+              var ph=document.createElement('span'); ph.className='dt-big-pdf-img'; ph.textContent='جارٍ تجهيز معاينة الصفحة الأولى…'; body.appendChild(ph);
+              var fallback=function(){ body.innerHTML=''; var fr=document.createElement('iframe'); fr.className='dt-big-pdf'; fr.id='dtBigFrame'; fr.src=url+'#page=1&view=FitH'; fr.title=name; body.appendChild(fr); };
+              if(window.litePdfInto){ window.litePdfInto({url:url, withCredentials:true}, ph, 560).then(function(cv){ cv.style.cssText='max-width:100%;height:auto;display:block;margin:0 auto'; }).catch(fallback); }
+              else fallback();
             } else {
               var dv=document.createElement('div'); dv.className='dt-big-none';
               dv.textContent='لا تتوفر معاينة مباشرة لهذا النوع'; body.appendChild(dv);
             }
           });
         });
+        /* معاينات PDF المحفوظة: ترسم صفحتها الأولى بـpdf.js داخل الشريط والمعاينة الكبيرة */
+        document.addEventListener('DOMContentLoaded', function(){ if(window.liteScanPdfThumbs){ try { window.liteScanPdfThumbs(document); } catch(e){} } });
       })();
       // تبويبات البطاقة
       var tabs=document.querySelectorAll('.dt-page .dt-tab');
@@ -638,8 +645,8 @@
               say('تم سحب ' + files.length + ' صفحة، جارٍ حفظها…', 'ok');
               submitWith(files, true);
             } else if (res && res.blob) {                          /* ملف واحد */
-              var ext = (res.blob.type === 'application/pdf') ? '.pdf' : '.png';
-              var f = new File([res.blob], 'scan_' + Date.now() + ext, { type: res.blob.type || 'image/png' });
+              var ext = (res.blob.type === 'application/pdf') ? '.pdf' : (res.blob.type === 'image/jpeg' ? '.jpg' : '.png');
+              var f = new File([res.blob], 'scan_' + Date.now() + ext, { type: res.blob.type || 'image/jpeg' });
               say('تم سحب الصفحات في ملف واحد، جارٍ حفظه…', 'ok');
               submitWith([f], true);
             } else {

@@ -332,7 +332,20 @@
     if (next) next.hidden = subjectPreviewIndex < 0 || subjectPreviewIndex >= subjectPreviewItems.length - 1;
     const kind = (d.kind || "").toLowerCase();
     if (/image|img/.test(kind)) body.append(h("img", { class: "pv-media-image", src: d.url, alt: d.name || "صورة مرفقة" }));
-    else if (/pdf|text|txt/.test(kind)) body.append(h("iframe", { class: "pv-media-frame", src: d.url, title: d.name || "معاينة المرفق" }));
+    else if (/pdf/.test(kind)) {
+      /* PDF: نرسم أول صفحة داخل الصفحة نفسها بـpdf.js، لأن المتصفح لا يعرض PDF داخل إطار (كان يظهر مربع فاضي) */
+      const box = h("div", { class: "pv-pdf" });
+      box.style.cssText = "height:100%;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:8px;background:#f3f4f6";
+      const wait = h("div", { class: "pv-pdf-wait", text: "جارٍ تجهيز معاينة الصفحة الأولى…" });
+      box.append(wait); body.append(box);
+      const fallback = () => { box.textContent = ""; box.append(h("iframe", { class: "pv-media-frame", src: d.url, title: d.name || "معاينة المرفق" })); };
+      const src = /^https?:/i.test(d.url || "") ? { url: d.url, withCredentials: true } : { url: d.url };
+      if (!window.litePdfInto) fallback();
+      else window.litePdfInto(src, wait, Math.max(420, (body.clientHeight || 560) - 16))
+        .then((cv) => { cv.style.cssText = "max-width:100%;height:auto;box-shadow:0 2px 10px rgba(0,0,0,.18);background:#fff"; })
+        .catch(fallback);
+    }
+    else if (/text|txt/.test(kind)) body.append(h("iframe", { class: "pv-media-frame", src: d.url, title: d.name || "معاينة المرفق" }));
     else body.append(h("div", { class: "empty" }, h("div", { class: "ico", text: "📄" }), h("h4", { text: "لا تتوفر معاينة مباشرة لهذا النوع" }), h("p", { text: "يمكنك فتح صفحة المعاينة الكاملة أو تنزيل الملف." })));
     openOv("pv");
   }

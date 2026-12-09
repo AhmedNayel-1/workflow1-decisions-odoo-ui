@@ -70,3 +70,32 @@ class ArchiveAttachmentAccess(TestCase):
         self.assertEqual(self.get(self.other, self.f_pub).status_code, 404)
         self.client.logout()
         self.assertEqual(self.get(self.creator, self.f_pub).status_code, 200)
+
+
+@override_settings(MEDIA_ROOT=_MEDIA)
+class ArchivePdfPreview(TestCase):
+    """معاينة PDF في صفحة تفاصيل القرار: تُرسم بـpdf.js داخل الصفحة، لا بإطار يعرض مربعاً فارغاً."""
+
+    @classmethod
+    def setUpClass(cls):
+        with connection.constraint_checks_disabled():
+            call_command("create_unmanaged_tables", verbosity=0)
+        super().setUpClass()
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.admin = User.objects.create_user(username="prev_admin", password="pw", is_superuser=True, is_staff=True)
+        normal, _ = ConfidentialityLevel.objects.get_or_create(code="T_PREV", defaults={"name": "عادي", "rank": 1})
+        cls.order = OrdersPost.objects.create(order_code=77, confidentiality=normal, created_by_id=cls.admin.id)
+        cls.pdf = uploadfile.objects.create(order=cls.order, files=ContentFile(b"%PDF-1.4 test", name="scan_test.pdf"))
+        cls.img = uploadfile.objects.create(order=cls.order, files=ContentFile(b"\x89PNG\r\n\x1a\n", name="scan_test.png"))
+
+    def test_details_page_previews_pdf_with_pdfjs_not_iframe(self):
+        self.client.login(username="prev_admin", password="pw")
+        r = self.client.get(reverse("docmanag:get_qrar_detils", args=[self.order.id]))
+        self.assertEqual(r.status_code, 200)
+        html = r.content.decode()
+        self.assertIn('data-pdf="/archive/file/%d/"' % self.pdf.id, html)
+        self.assertIn("lite-thumbs.js", html)
+        self.assertNotIn('/archive/file/%d/#page=1' % self.pdf.id, html)
+        self.assertIn('src="/archive/file/%d/"' % self.img.id, html)
