@@ -41,6 +41,17 @@ def spread_demo_stage_times(dry_run: bool = False):
                     SubjectStatusHistory.objects.filter(pk=row.pk).update(changed_at=when)
                 for entry, when in zip(changes, new_times):
                     ActivityLog.objects.filter(pk=entry.pk).update(created_at=when)
+                # سجل التعليق يتبع آخر انتقال إلى «معلق» حتى لا يتناقض السرد
+                suspended_at = None
+                for row, when in zip(transitions, new_times):
+                    if row.to_status == "SUSPENDED":
+                        suspended_at = when
+                if suspended_at is not None:
+                    ActivityLog.objects.filter(
+                        subject_id=subject.id, action_type__in=("SUBJECT_SUSPENDED",)
+                    ).update(created_at=suspended_at)
+                    from subjects.models import SubjectSuspension
+                    SubjectSuspension.objects.filter(subject_id=subject.id).update(created_at=suspended_at)
             report.append(
                 {
                     "subject": subject.internal_number,
@@ -53,3 +64,18 @@ def spread_demo_stage_times(dry_run: bool = False):
         if dry_run:
             transaction.set_rollback(True)
     return report
+
+
+def align_suspension_times():
+    """يضبط وقت سجل التعليق على وقت انتقال الحالة إلى «معلق» حتى يتفق السرد."""
+    from audit.models import ActivityLog
+    from subjects.models import SubjectStatusHistory, SubjectSuspension
+
+    moved = 0
+    with transaction.atomic():
+        for row in SubjectStatusHistory.objects.filter(to_status="SUSPENDED").select_related("subject"):
+            moved += ActivityLog.objects.filter(
+                subject_id=row.subject_id, action_type="SUBJECT_SUSPENDED"
+            ).update(created_at=row.changed_at)
+            moved += SubjectSuspension.objects.filter(subject_id=row.subject_id).update(suspended_at=row.changed_at)
+    return moved
