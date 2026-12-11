@@ -6,7 +6,7 @@ from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from adminlog.models import LogAction, LogReferral, LogSubject, State, SubjectClass
+from adminlog.models import LogAction, LogReferral, LogRecord, State, SubjectClass
 from adminlog.referrals import referral_targets
 from audit.models import AuditLog
 from core.models import ConfidentialityLevel
@@ -46,8 +46,8 @@ class NewSubjectReferralTests(TestCase):
         r = self.cl("admin").post(reverse("adminlog:new"), self.payload())
         self.assertEqual(r.status_code, 302)
 
-        s = LogSubject.objects.get(title="طلب إحالة مع التسجيل")
-        ref = LogReferral.objects.get(subject=s)
+        s = LogRecord.objects.get(subject__title="طلب إحالة مع التسجيل")
+        ref = LogReferral.objects.get(record=s)
         self.assertEqual(ref.status, LogReferral.Status.PENDING)
         self.assertEqual(ref.target_user, self.u["colleague"])
         self.assertEqual(ref.referred_by, self.u["admin"])
@@ -82,8 +82,8 @@ class NewSubjectReferralTests(TestCase):
         r = self.cl("employee").post(reverse("adminlog:new"), {
             "title": "موضوع بلا إحالة", "classification": self.cls_id, "start_date": self.today, "note": ""})
         self.assertEqual(r.status_code, 302)
-        s = LogSubject.objects.get(title="موضوع بلا إحالة")
-        self.assertFalse(LogReferral.objects.filter(subject=s).exists())
+        s = LogRecord.objects.get(subject__title="موضوع بلا إحالة")
+        self.assertFalse(LogReferral.objects.filter(record=s).exists())
         self.assertEqual(s.actions.count(), 1)
         self.assertNotEqual(s.actions.first().action_type.name, "إحالة")
         self.assertEqual(s.current_holder, None)
@@ -96,13 +96,13 @@ class NewSubjectReferralTests(TestCase):
         r = self.cl("admin").post(reverse("adminlog:new"), self.payload(refer_required="  "))
         self.assertEqual(r.status_code, 200)
         self.assertIn("اكتب المطلوب من المحال إليه.", r.content.decode())
-        self.assertFalse(LogSubject.objects.filter(title="طلب إحالة مع التسجيل").exists())
+        self.assertFalse(LogRecord.objects.filter(subject__title="طلب إحالة مع التسجيل").exists())
 
     def test_05_due_date_before_start_is_rejected(self):
         r = self.cl("admin").post(reverse("adminlog:new"), self.payload(refer_due=self.past))
         self.assertEqual(r.status_code, 200)
         self.assertIn("تاريخ الاستحقاق قبل تاريخ الموضوع.", r.content.decode())
-        self.assertFalse(LogSubject.objects.exists())
+        self.assertFalse(LogRecord.objects.exists())
 
     def test_06_recipient_outside_the_sender_scope_is_rejected(self):
         # موظف بلا دور قيادي: لا يظهر له أحد في نطاق الإحالة، ولا يُقبل مستلم مُرسل يدوياً
@@ -110,7 +110,7 @@ class NewSubjectReferralTests(TestCase):
         r = self.cl("employee").post(reverse("adminlog:new"), self.payload())
         self.assertEqual(r.status_code, 200)
         self.assertIn("غير متاح لك للإحالة", r.content.decode())
-        self.assertFalse(LogSubject.objects.exists())
+        self.assertFalse(LogRecord.objects.exists())
         self.assertFalse(LogReferral.objects.exists())
 
     def test_07_errors_keep_the_entered_referral_values(self):

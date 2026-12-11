@@ -42,36 +42,101 @@ class State(Lookup):
         verbose_name_plural = "الحالات"
 
 
-class LogSubject(models.Model):
-    title = models.CharField("عنوان الموضوع", max_length=250)
-    classification = models.ForeignKey(SubjectClass, on_delete=models.PROTECT, related_name="+")
+class LogRecord(models.Model):
+    """سجل معالجة السجل الإداري: صف واحد لكل موضوع مشترك، مفتاحه رقم الموضوع.
+
+    لا يكرر حقول الموضوع: العنوان والقطاع والوحدة والمسؤول والمنشئ كلها في subjects.Subject.
+    والحالة الحالية والمسؤول الحالي وتاريخ آخر إجراء والاستحقاق تُشتق من آخر إجراء، فلا تُخزَّن مرتين.
+    """
+
+    subject = models.OneToOneField(
+        "subjects.Subject", on_delete=models.CASCADE, primary_key=True,
+        related_name="adminlog_record", verbose_name="الموضوع",
+    )
+    classification = models.ForeignKey(SubjectClass, on_delete=models.PROTECT, related_name="+", verbose_name="التصنيف")
     start_date = models.DateField("تاريخ البدء")
-    owner = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
-    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
-    org_unit = models.ForeignKey("organization.OrgUnit", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
-    sector = models.ForeignKey("organization.Sector", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     created_at = models.DateTimeField(auto_now_add=True)
-    # الحالة الحالية = حالة آخر إجراء دائما (تُعاد حسابها عند كل إضافة أو تعديل)
-    current_state = models.ForeignKey(State, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
-    last_action_date = models.DateField(null=True, blank=True)
-    # المسؤول الحالي وتاريخ الاستحقاق = من آخر إجراء دائما، بنفس منطق الحالة الحالية
-    current_holder = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
-                                       related_name="+", verbose_name="المسؤول الحالي")
-    due_date = models.DateField("تاريخ الاستحقاق", null=True, blank=True)
 
     class Meta:
-        ordering = ["-last_action_date", "-id"]
+        verbose_name = "سجل إداري"
+        verbose_name_plural = "السجل الإداري"
+        ordering = ["-subject_id"]
+
+    def __str__(self):
+        return "%s — %s" % (self.subject.internal_number, self.subject.title)
+
+    # رقم الصف هو رقم الموضوع نفسه (المفتاح)، ويُقرأ باسم id في الشاشات والاختبارات.
+    @property
+    def id(self):
+        return self.subject_id
+
+    # حقول الموضوع المشترك تُقرأ من مكانها الواحد، فلا نسخة ثانية هنا.
+    @property
+    def title(self):
+        return self.subject.title
+
+    @property
+    def owner(self):
+        return self.subject.current_owner
+
+    @property
+    def owner_id(self):
+        return self.subject.current_owner_id
+
+    @property
+    def created_by(self):
+        return self.subject.created_by
+
+    @property
+    def org_unit(self):
+        return self.subject.org_unit
+
+    @property
+    def sector(self):
+        return self.subject.sector
 
     def latest_action(self):
         return self.actions.order_by("-action_date", "-id").first()
 
-    def refresh_current(self):
-        a = self.latest_action()
-        self.current_state_id = a.state_id if a else None
-        self.last_action_date = a.action_date if a else None
-        self.current_holder_id = a.assigned_to_id if a else None
-        self.due_date = a.due_date if a else None
-        self.save(update_fields=["current_state", "last_action_date", "current_holder", "due_date"])
+    def _latest(self):
+        """آخر إجراء: browse يضبط self.latest لصفوف القائمة في استعلام واحد، وغير كده يتقرأ عند الطلب.
+
+        لا تُخزَّن النتيجة على الصف، عشان أي تعديل لاحق على الإجراءات يظهر فوراً بلا حالة قديمة.
+        """
+        if "latest" in self.__dict__:
+            return self.__dict__["latest"]
+        return self.latest_action()
+
+    # الحالة الحالية والمسؤول الحالي والاستحقاق: مشتقة من آخر إجراء، لا مخزّنة.
+    @property
+    def current_state(self):
+        latest = self._latest()
+        return latest.state if latest is not None else None
+
+    @property
+    def current_state_id(self):
+        latest = self._latest()
+        return latest.state_id if latest is not None else None
+
+    @property
+    def current_holder_id(self):
+        latest = self._latest()
+        return latest.assigned_to_id if latest is not None else None
+
+    @property
+    def last_action_date(self):
+        latest = self._latest()
+        return latest.action_date if latest is not None else None
+
+    @property
+    def current_holder(self):
+        latest = self._latest()
+        return latest.assigned_to if latest is not None else None
+
+    @property
+    def due_date(self):
+        latest = self._latest()
+        return latest.due_date if latest is not None else None
 
     @property
     def is_finished(self):
@@ -86,7 +151,7 @@ class LogSubject(models.Model):
 
 
 class LogAction(models.Model):
-    subject = models.ForeignKey(LogSubject, on_delete=models.CASCADE, related_name="actions")
+    record = models.ForeignKey(LogRecord, on_delete=models.CASCADE, related_name="actions", verbose_name="السجل")
     action_type = models.ForeignKey(ActionType, on_delete=models.PROTECT, related_name="+")
     state = models.ForeignKey(State, on_delete=models.PROTECT, related_name="+")
     note = models.TextField("الملاحظات", blank=True)
@@ -145,7 +210,7 @@ class LogReferral(models.Model):
         RESPONDED = "RESPONDED", "تم الرد"
         RETURNED = "RETURNED", "مُرجعة إلى المحيل"
 
-    subject = models.ForeignKey(LogSubject, on_delete=models.CASCADE, related_name="referrals", verbose_name="الموضوع")
+    record = models.ForeignKey(LogRecord, on_delete=models.CASCADE, related_name="referrals", verbose_name="الموضوع")
     action = models.OneToOneField(LogAction, on_delete=models.CASCADE, related_name="referral", verbose_name="إجراء الإحالة")
     referred_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", verbose_name="المُحيل")
     target_user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT,
@@ -167,11 +232,20 @@ class LogReferral(models.Model):
         ordering = ["-created_at", "-id"]
         indexes = [
             models.Index(fields=["target_user", "status"]),
-            models.Index(fields=["subject", "created_at"]),
+            models.Index(fields=["record", "created_at"], name="adminlog_lo_record__d56903_idx"),
         ]
 
     def __str__(self):
         return "%s ← %s" % (self.target_label, self.subject.title)
+
+    @property
+    def subject(self):
+        """الموضوع المشترك الذي تتبعه الإحالة (عبر سجل المعالجة)."""
+        return self.record.subject
+
+    @property
+    def subject_id(self):
+        return self.record_id
 
     @property
     def target_label(self):

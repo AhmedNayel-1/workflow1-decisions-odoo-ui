@@ -7,7 +7,7 @@ from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import Case, IntegerField, Q, When
+from django.db.models import Case, F, IntegerField, OuterRef, Q, Subquery, When
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -15,8 +15,9 @@ from django.utils import timezone
 
 from . import referrals
 from .forms_util import active_users, read_action_form, save_files
-from .models import ActionType, LogAction, LogFile, LogReferral, LogReferralRecipient, LogSubject, State, SubjectClass
-from .visibility import visible_subjects
+from .models import ActionType, LogAction, LogFile, LogReferral, LogReferralRecipient, LogRecord, State, SubjectClass
+from .visibility import visible_records
+from subjects.write_service import ADMIN_LOG, SubjectWriteService
 from documents.services import DocumentService
 from notifications.models import Notification
 from notifications.services import NotificationService
@@ -39,28 +40,47 @@ def _lookups(include_referral=False, *, user=None, subject=None):
 
 
 def _subject(request, pk):
-    return get_object_or_404(visible_subjects(request.user).select_related("classification", "current_state", "owner", "current_holder"), pk=pk)
+    return get_object_or_404(
+        visible_records(request.user).select_related(
+            "classification", "subject", "subject__current_owner", "subject__org_unit", "subject__sector",
+        ),
+        pk=pk,
+    )
+
+
+def _with_latest(qs):
+    """آخر إجراء لكل صف في استعلام واحد، وتُشتق منه الحالة والمسؤول والاستحقاق بلا تخزين مكرر."""
+    latest = LogAction.objects.filter(record=OuterRef("pk")).order_by("-action_date", "-id")
+    return qs.annotate(
+        _last_action_date=Subquery(latest.values("action_date")[:1]),
+        _current_state_id=Subquery(latest.values("state_id")[:1]),
+        _current_holder_id=Subquery(latest.values("assigned_to_id")[:1]),
+        _due_date=Subquery(latest.values("due_date")[:1]),
+    )
 
 
 @login_required
 def browse(request):
     q, cls, st = request.GET.get("q", "").strip(), request.GET.get("cls", ""), request.GET.get("state", "")
-    qs = visible_subjects(request.user)
+    qs = _with_latest(visible_records(request.user).select_related(
+        "classification", "subject", "subject__current_owner", "subject__org_unit", "subject__sector",
+    ))
     if q:
-        qs = qs.filter(Q(title__icontains=q) | Q(owner__first_name__icontains=q) | Q(owner__last_name__icontains=q) | Q(owner__username__icontains=q))
+        qs = qs.filter(Q(subject__title__icontains=q) | Q(subject__current_owner__first_name__icontains=q)
+                       | Q(subject__current_owner__last_name__icontains=q) | Q(subject__current_owner__username__icontains=q))
     if cls.isdigit():
         qs = qs.filter(classification_id=int(cls))
     if st.isdigit():
-        qs = qs.filter(current_state_id=int(st))
-    for key, lookup in (("from", "last_action_date__gte"), ("to", "last_action_date__lte")):
+        qs = qs.filter(_current_state_id=int(st))
+    for key, lookup in (("from", "_last_action_date__gte"), ("to", "_last_action_date__lte")):
         try:
             qs = qs.filter(**{lookup: date.fromisoformat(request.GET.get(key, ""))})
         except ValueError:
             pass
-    subjects = list(qs.select_related("classification", "current_state", "owner", "current_holder")[:300])
+    subjects = list(qs.order_by(F("_last_action_date").desc(nulls_last=True), "-subject_id")[:300])
     latest = {}
-    for a in LogAction.objects.filter(subject__in=subjects).select_related("action_type", "state").prefetch_related("files").order_by("action_date", "id"):
-        latest[a.subject_id] = a
+    for a in LogAction.objects.filter(record__in=subjects).select_related("action_type", "state").prefetch_related("files").order_by("action_date", "id"):
+        latest[a.record_id] = a
     for s in subjects:
         s.latest = latest.get(s.id)
     inbox_count = _inbox_count(request.user)
@@ -122,12 +142,15 @@ def new(request):
             try:
                 with transaction.atomic():
                     unit = getattr(request.user, "current_unit", None)
-                    s = LogSubject.objects.create(title=pf["title"], classification=sc, start_date=d, owner=request.user,
-                                                  created_by=request.user, org_unit=unit, sector=unit.sector if unit else None)
-                    a = LogAction.objects.create(subject=s, action_type=first_type, state=first_state, note=pf["note"] or "تسجيل الموضوع.",
+                    # الموضوع المشترك يُكتب من طبقة الكتابة الواحدة، وبعدها سجل المعالجة الخاص بالسجل الإداري
+                    subject = SubjectWriteService.create_subject(
+                        app=ADMIN_LOG, actor=request.user, title=pf["title"],
+                        sector=unit.sector if unit else None, org_unit=unit,
+                    )
+                    s = LogRecord.objects.create(subject=subject, classification=sc, start_date=d)
+                    a = LogAction.objects.create(record=s, action_type=first_type, state=first_state, note=pf["note"] or "تسجيل الموضوع.",
                                                  action_date=d, created_by=request.user)
                     save_files(a, upl)
-                    s.refresh_current()
                     if ref_values is not None:
                         # التسجيل والإحالة في خطوة واحدة: إجراء «إحالة» + وارد المحال إليه
                         referrals.create_referral(subject=s, referred_by=request.user, **ref_values)
@@ -171,7 +194,7 @@ def _notify_assignment(s, action, previous_assignee_id):
         return
     due = action.due_date.strftime("%Y-%m-%d") if action.due_date else "غير محدد"
     # لا يُكشف عنوان الموضوع إلا لمن يسمح له نطاق الرؤية برؤيته (نفس قاعدة عزل التنبيهات)
-    if visible_subjects(action.assigned_to).filter(pk=s.pk).exists():
+    if visible_records(action.assigned_to).filter(pk=s.pk).exists():
         message = "أُسندت متابعة الإجراء التالي في الموضوع «%s». تاريخ الاستحقاق: %s." % (s.title, due)
     else:
         message = "أُسندت متابعة إجراء لاحق في أحد موضوعات السجل الإداري. تاريخ الاستحقاق: %s." % due
@@ -203,14 +226,13 @@ def _apply(request, s, action):
     if vals["due_date"] and s.start_date and vals["due_date"] < s.start_date:
         return ["تاريخ الاستحقاق قبل تاريخ بدء الموضوع."]
     if action is None:
-        action = LogAction(subject=s, created_by=request.user)
+        action = LogAction(record=s, created_by=request.user)
     else:
         action.edited_by, action.edited_at = request.user, timezone.now()
     action.action_type, action.state, action.action_date, action.note = vals["action_type"], vals["state"], vals["action_date"], vals["note"]
     action.assigned_to, action.due_date = vals["assigned_to"], vals["due_date"]
     action.save()
     save_files(action, vals["files"])
-    s.refresh_current()
     _notify_assignment(s, action, previous_assignee_id)
     return []
 
@@ -227,8 +249,8 @@ def action_add(request, pk):
 
 @login_required
 def action_edit(request, pk):
-    a = get_object_or_404(LogAction.objects.select_related("subject"), pk=pk)
-    s = _subject(request, a.subject_id)
+    a = get_object_or_404(LogAction.objects.select_related("record"), pk=pk)
+    s = _subject(request, a.record_id)
     errors = []
     if request.method == "POST":
         errors = _apply(request, s, a)
@@ -252,7 +274,7 @@ def _inbox_count(user):
         return 0
     return _my_recipients(user).filter(
         status__in=[LogReferralRecipient.Status.PENDING, LogReferralRecipient.Status.RECEIVED],
-        referral__subject__in=visible_subjects(user),
+        referral__record__in=visible_records(user),
     ).count()
 
 
@@ -266,15 +288,15 @@ def referral_inbox(request):
     )
     incoming = list(
         _my_recipients(request.user)
-        .filter(referral__subject__in=visible_subjects(request.user))
-        .select_related("referral", "referral__subject", "referral__subject__classification", "referral__subject__current_state",
-                        "referral__referred_by", "referral__action", "target_user", "target_unit")
+        .filter(referral__record__in=visible_records(request.user))
+        .select_related("referral", "referral__record", "referral__record__subject",
+                        "referral__record__classification", "referral__referred_by", "referral__action", "target_user", "target_unit")
         .annotate(open_order=open_first)
         .order_by("open_order", "referral__action__due_date", "-created_at")
     )
     outgoing = list(
         LogReferral.objects.filter(referred_by=request.user)
-        .select_related("subject", "subject__classification", "subject__current_state", "target_user", "received_by", "action")
+        .select_related("record", "record__subject", "record__classification", "target_user", "received_by", "action")
         .prefetch_related("recipients__target_user", "recipients__target_unit")
         .order_by("-created_at")
     )
@@ -302,7 +324,7 @@ def referral_add(request, pk):
 
 def _referral_or_404(pk):
     return get_object_or_404(
-        LogReferral.objects.select_related("subject", "subject__current_state", "referred_by", "target_user", "action")
+        LogReferral.objects.select_related("record", "record__subject", "referred_by", "target_user", "action")
         .prefetch_related("recipients__target_user", "recipients__target_unit"), pk=pk)
 
 
@@ -362,7 +384,7 @@ def referral_return(request, pk):
 @login_required
 def serve_file(request, pk):
     f = get_object_or_404(LogFile.objects.select_related("action"), pk=pk)
-    if not visible_subjects(request.user).filter(pk=f.action.subject_id).exists():
+    if not visible_records(request.user).filter(pk=f.action.record_id).exists():
         raise Http404()
     root = Path(settings.SECURE_STORAGE_ROOT).resolve()
     path = (root / f.stored_relative_path).resolve()

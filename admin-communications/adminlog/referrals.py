@@ -20,7 +20,7 @@ from notifications.models import Notification
 from notifications.services import NotificationService
 
 from .models import ActionType, LogAction, LogReferral, LogReferralRecipient, State
-from .visibility import visible_subjects
+from .visibility import visible_records
 
 REFERRAL_TYPE_NAME = "إحالة"
 REPLY_TYPE_NAME = "رد"
@@ -248,11 +248,11 @@ def create_referral(*, subject, referred_by, target_users=(), target_units=(), r
         raise ValidationError("تاريخ الاستحقاق قبل تاريخ بدء الموضوع.")
     holder = _holder_for(target_users, target_units, referred_by)
     action = LogAction.objects.create(
-        subject=subject, action_type=rtype, state=state, note=note, action_date=action_date,
+        record=subject, action_type=rtype, state=state, note=note, action_date=action_date,
         created_by=referred_by, assigned_to=holder, due_date=due_date,
     )
     referral = LogReferral.objects.create(
-        subject=subject, action=action, referred_by=referred_by,
+        record=subject, action=action, referred_by=referred_by,
         target_user=(target_users[0] if target_users else None), required=required,
     )
     order = 1
@@ -263,14 +263,13 @@ def create_referral(*, subject, referred_by, target_users=(), target_units=(), r
         LogReferralRecipient.objects.create(referral=referral, sequence_order=order, target_unit=unit)
         order += 1
     referral.refresh_status()
-    subject.refresh_current()
     targets_text = "، ".join([_name(u) for u in target_users] + [u.name for u in target_units])
     _audit(referred_by, "ADMINLOG_REFERRAL_CREATED", referral,
            "إحالة الموضوع «%s» إلى %s: %s" % (subject.title, targets_text, required[:200]))
     due_text = due_date.strftime("%Y-%m-%d") if due_date else "غير محدد"
     notified = set()
     for user in target_users:
-        if visible_subjects(user).filter(pk=subject.pk).exists():
+        if visible_records(user).filter(pk=subject.pk).exists():
             message = "أُحيل إليك الموضوع «%s» في السجل الإداري. المطلوب: %s · تاريخ الاستحقاق: %s." % (
                 subject.title, required, due_text)
         else:
@@ -279,7 +278,7 @@ def create_referral(*, subject, referred_by, target_users=(), target_units=(), r
         notified.add(user.pk)
     for unit in target_units:
         for member in _unit_members(unit).exclude(pk__in=notified):
-            if not visible_subjects(member).filter(pk=subject.pk).exists():
+            if not visible_records(member).filter(pk=subject.pk).exists():
                 continue
             _notify(member, "إحالة جديدة في السجل الإداري إلى وحدتك",
                     "أُحيل إلى وحدتك (%s) الموضوع «%s» في السجل الإداري. المطلوب: %s · تاريخ الاستحقاق: %s." % (
@@ -324,14 +323,13 @@ def recipient_for(referral, user):
 def _require_recipient(recipient, user):
     if not can_act_for(recipient, user):
         raise PermissionDenied("هذه الإحالة ليست موجهة إليك.")
-    if not visible_subjects(user).filter(pk=recipient.referral.subject_id).exists():
+    if not visible_records(user).filter(pk=recipient.referral.record_id).exists():
         raise PermissionDenied("غير مصرح لك بالوصول لهذا الموضوع.")
 
 
 def _open_state(referral):
     """الحالة التي تُبنى عليها خطوة الرد/الإرجاع: الحالة الحالية للموضوع أو حالة الإحالة."""
-    subject = referral.subject
-    return subject.current_state or referral.action.state
+    return referral.record.current_state or referral.action.state
 
 
 def _followup_due(referral):
@@ -367,11 +365,10 @@ def _record_step_action(referral, *, user, action_type_name, note, assigned_to, 
     if step_type is None:
         return None
     action = LogAction.objects.create(
-        subject=referral.subject, action_type=step_type, state=_open_state(referral),
+        record=referral.record, action_type=step_type, state=_open_state(referral),
         note=note, action_date=timezone.localdate(), created_by=user, assigned_to=assigned_to,
         due_date=due_date or _followup_due(referral),
     )
-    referral.subject.refresh_current()
     return action
 
 
@@ -390,11 +387,10 @@ def acknowledge(recipient, user):
     recipient.save(update_fields=["status", "received_at", "received_by"])
     referral.refresh_status()
     # العهدة تنتقل لمن استلم فعلياً ما دامت الإحالة هي آخر إجراء على الموضوع
-    latest = referral.subject.latest_action()
+    latest = referral.record.latest_action()
     if latest is not None and latest.pk == referral.action_id:
         referral.action.assigned_to = user
         referral.action.save(update_fields=["assigned_to"])
-        referral.subject.refresh_current()
     _audit(user, "ADMINLOG_REFERRAL_RECEIVED", referral,
            "تأكيد استلام الإحالة (%s) بواسطة %s" % (recipient.target_label, _name(user)))
     _notify(referral.referred_by, "تم استلام الإحالة",
