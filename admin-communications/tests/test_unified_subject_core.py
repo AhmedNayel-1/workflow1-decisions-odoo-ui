@@ -5,14 +5,18 @@
 - جدول المعالجة ما بيكرّرش حقول الموضوع، والحالة الحالية مشتقة من آخر إجراء.
 - عزل التطبيقات كما هو: موضوعات السجل الإداري ما تظهرش في موضوعات الاتصالات الإدارية.
 """
+from unittest import mock
+
+from django.core.management import call_command
 from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
 from adminlog.models import LogAction, LogRecord, State, SubjectClass
+from accounts.models import User
 from core.models import ConfidentialityLevel, PriorityLevel, TransactionType
 from subjects.models import Subject
-from subjects.write_service import ADMIN_LOG_TX_CODE
+from subjects.write_service import ADMIN_COMMS, ADMIN_LOG_TX_CODE, FOLLOWUP, SubjectWriteService
 from tests.docarchive_fixture import build
 
 
@@ -86,3 +90,48 @@ class UnifiedSubjectCoreTests(TestCase):
         self.assertFalse(LogRecord.objects.filter(pk=subject.pk).exists())
         html = self.cl("employee").get(reverse("adminlog:browse")).content.decode()
         self.assertNotIn("موضوع اتصالات", html)
+
+
+class OneWritePathTests(TestCase):
+    """كل تطبيق بيكتب الموضوع المشترك من طبقة واحدة، والتسمية بتوضّح التطبيق اللي كتب."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo_data", verbosity=0)
+
+    def payload(self, username, title):
+        u = User.objects.get(username=username)
+        return {"title": title,
+                "transaction_type_id": TransactionType.objects.filter(is_active=True).first().id,
+                "priority_id": PriorityLevel.objects.filter(is_active=True).first().id,
+                "confidentiality_id": ConfidentialityLevel.objects.filter(
+                    is_active=True, overrides_hierarchy=False).order_by("rank").first().id,
+                "sector_id": u.employee.current_unit.sector_id,
+                "org_unit_id": u.employee.current_unit_id}
+
+    def spy(self, calls):
+        original = SubjectWriteService.create_subject
+
+        def wrapper(*args, **kwargs):
+            calls.append(kwargs.get("app"))
+            return original(*args, **kwargs)
+
+        return mock.patch.object(SubjectWriteService, "create_subject", side_effect=wrapper)
+
+    def test_01_followup_creation_writes_through_the_layer(self):
+        c = Client(HTTP_HOST="localhost")
+        c.force_login(User.objects.get(username="hr_sec"))
+        calls = []
+        with self.spy(calls):
+            r = c.post("/followup/subjects/new/", self.payload("hr_sec", "موضوع من المتابعة"))
+        self.assertEqual(r.status_code, 302, r.content[:300])
+        self.assertEqual(calls, [FOLLOWUP])
+
+    def test_02_communications_creation_writes_through_the_layer(self):
+        c = Client(HTTP_HOST="localhost")
+        c.force_login(User.objects.get(username="hr_sec"))
+        calls = []
+        with self.spy(calls):
+            r = c.post(reverse("subjects:subject_create"), self.payload("hr_sec", "موضوع من الاتصالات"))
+        self.assertIn(r.status_code, (200, 302))
+        self.assertEqual(calls, [ADMIN_COMMS])
