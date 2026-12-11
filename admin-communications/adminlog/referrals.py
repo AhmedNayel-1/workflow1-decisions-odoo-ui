@@ -347,7 +347,21 @@ def _followup_due(referral):
     return today + timedelta(days=1)
 
 
-def _record_step_action(referral, *, user, action_type_name, note, assigned_to):
+def _parse_next_due(raw):
+    """استحقاق الخطوة التالية كما يختاره المستلم: فارغ يعني الإبقاء على الاستحقاق الحالي.
+
+    لا قيد على التاريخ المختار: أي تاريخ يقبله المستلم يُحفظ كما هو. التحقق هنا على الصيغة فقط.
+    """
+    raw = (raw or "").strip()
+    if not raw:
+        return None
+    try:
+        return date.fromisoformat(raw)
+    except ValueError:
+        raise ValidationError("اكتب استحقاق الخطوة التالية بالصيغة الصحيحة (سنة-شهر-يوم).")
+
+
+def _record_step_action(referral, *, user, action_type_name, note, assigned_to, due_date=None):
     """تسجيل خطوة الرد/الإرجاع كإجراء في سجل الحركة ورد العهدة إلى من عليه الدور."""
     step_type = _plain_type(action_type_name)
     if step_type is None:
@@ -355,7 +369,7 @@ def _record_step_action(referral, *, user, action_type_name, note, assigned_to):
     action = LogAction.objects.create(
         subject=referral.subject, action_type=step_type, state=_open_state(referral),
         note=note, action_date=timezone.localdate(), created_by=user, assigned_to=assigned_to,
-        due_date=_followup_due(referral),
+        due_date=due_date or _followup_due(referral),
     )
     referral.subject.refresh_current()
     return action
@@ -392,10 +406,14 @@ def acknowledge(recipient, user):
 
 
 @transaction.atomic
-def respond(recipient, user, response_notes):
-    """تسجيل الإفادة: تُقيَّد كإجراء «رد» في سجل الحركة وتعود العهدة للمحيل أو لمن عليه الدور."""
+def respond(recipient, user, response_notes, next_due=None):
+    """تسجيل الإفادة: تُقيَّد كإجراء «رد» في سجل الحركة وتعود العهدة للمحيل أو لمن عليه الدور.
+
+    next_due اختياري: تاريخ استحقاق الخطوة التالية كما يختاره المستلم، بلا قيد على التاريخ.
+    """
     _require_recipient(recipient, user)
     referral = recipient.referral
+    chosen_due = _parse_next_due(next_due)
     notes = (response_notes or "").strip()
     if not notes:
         raise ValidationError("اكتب الرد / الإفادة.")
@@ -415,7 +433,7 @@ def respond(recipient, user, response_notes):
     _record_step_action(referral, user=user, action_type_name=REPLY_TYPE_NAME,
                         note="إفادة على الإحالة%s: %s" % (
                             "" if recipient.target_user_id else " (نيابة عن %s)" % recipient.target_label, notes),
-                        assigned_to=next_holder(referral, referral.referred_by))
+                        assigned_to=next_holder(referral, referral.referred_by), due_date=chosen_due)
     _audit(user, "ADMINLOG_REFERRAL_RESPONDED", referral,
            "إفادة على الإحالة (%s) بواسطة %s: %s" % (recipient.target_label, _name(user), notes[:200]))
     _notify(referral.referred_by, "رد على إحالة",

@@ -20,7 +20,11 @@
     {% if my_referral.status == 'PENDING' %}
     <div class="al-rowform" style="margin-bottom:8px"><form method="post" action="{% url 'adminlog:referral_receive' my_referral.referral_id %}">{% csrf_token %}<input type="hidden" name="recipient" value="{{ my_referral.id }}"><button class="al-btn" type="submit">تأكيد الاستلام</button></form><span class="al-sub">أو سجّل الإفادة أو أرجع الإحالة من الأسفل.</span></div>
     {% endif %}
-    <div class="al-rowform" style="margin-bottom:8px"><form method="post" action="{% url 'adminlog:referral_respond' my_referral.referral_id %}" style="width:100%">{% csrf_token %}<input type="hidden" name="recipient" value="{{ my_referral.id }}"><input class="al-in" name="response_notes" placeholder="اكتب الإفادة / الرد" required><button class="al-btn" type="submit">تسجيل الرد</button></form></div>
+    <div class="al-rowform" style="margin-bottom:8px"><form method="post" action="{% url 'adminlog:referral_respond' my_referral.referral_id %}" style="width:100%">{% csrf_token %}<input type="hidden" name="recipient" value="{{ my_referral.id }}"><input class="al-in" name="response_notes" placeholder="اكتب الإفادة / الرد" required>
+      <div style="margin-top:6px"><label class="al-sub" for="next_due_detail">استحقاق الخطوة التالية (اختياري)</label>
+        <input class="al-in" id="next_due_detail" type="date" name="next_due">
+        <div class="al-sub">اتركه فارغًا ليبقى الاستحقاق الحالي كما هو.</div></div>
+      <button class="al-btn" type="submit">تسجيل الرد</button></form></div>
     <div class="al-rowform"><form method="post" action="{% url 'adminlog:referral_return' my_referral.referral_id %}" style="width:100%">{% csrf_token %}<input type="hidden" name="recipient" value="{{ my_referral.id }}"><input class="al-in" name="reason" placeholder="سبب الإرجاع" required><button class="al-btn sec" type="submit">إرجاع للمحيل</button></form></div>
   </div>
   {% endfor %}

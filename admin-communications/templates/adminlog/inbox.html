@@ -28,7 +28,11 @@
           {% if r.is_open %}
           <details style="margin-top:6px"><summary style="cursor:pointer;color:#714B67;font-weight:700;font-size:13px">رد / إرجاع</summary>
             <div class="al-rowform" style="margin-top:6px">
-              <form method="post" action="{% url 'adminlog:referral_respond' r.referral_id %}">{% csrf_token %}<input type="hidden" name="recipient" value="{{ r.id }}"><input type="hidden" name="next" value="{{ request.get_full_path }}"><input class="al-in" name="response_notes" placeholder="الإفادة / الرد" required><button class="al-btn sm" type="submit">تسجيل الرد</button></form>
+              <form method="post" action="{% url 'adminlog:referral_respond' r.referral_id %}">{% csrf_token %}<input type="hidden" name="recipient" value="{{ r.id }}"><input type="hidden" name="next" value="{{ request.get_full_path }}"><input class="al-in" name="response_notes" placeholder="الإفادة / الرد" required>
+                <div style="margin-top:6px"><label class="al-sub" for="next_due_{{ r.id }}">استحقاق الخطوة التالية (اختياري)</label>
+                  <input class="al-in" id="next_due_{{ r.id }}" type="date" name="next_due">
+                  <div class="al-sub">اتركه فارغًا ليبقى الاستحقاق الحالي كما هو.</div></div>
+                <button class="al-btn sm" type="submit">تسجيل الرد</button></form>
               <form method="post" action="{% url 'adminlog:referral_return' r.referral_id %}">{% csrf_token %}<input type="hidden" name="recipient" value="{{ r.id }}"><input type="hidden" name="next" value="{{ request.get_full_path }}"><input class="al-in" name="reason" placeholder="سبب الإرجاع" required><button class="al-btn sec sm" type="submit">إرجاع</button></form>
             </div>
           </details>

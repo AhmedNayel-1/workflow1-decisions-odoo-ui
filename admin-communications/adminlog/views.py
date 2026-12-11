@@ -350,7 +350,8 @@ def referral_receive(request, pk):
 
 @login_required
 def referral_respond(request, pk):
-    return _referral_action(request, pk, lambda recipient, user, post: referrals.respond(recipient, user, post.get("response_notes", "")))
+    return _referral_action(request, pk, lambda recipient, user, post: referrals.respond(
+        recipient, user, post.get("response_notes", ""), post.get("next_due", "")))
 
 
 @login_required
