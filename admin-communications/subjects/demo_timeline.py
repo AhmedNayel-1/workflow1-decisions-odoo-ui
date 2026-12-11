@@ -6,10 +6,28 @@
 """
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
 MIN_SPAN = timedelta(hours=1)
+
+# أرقام مواضيع العرض الخمسة التي ينشئها seed_demo_data عند قاعدة بيانات فارغة.
+DEMO_SUBJECT_NUMBER_RE = r"^INT-\d{4}-0000[1-5]$"
+
+
+def demo_subjects():
+    """المواضيع التجريبية فقط، وفي قاعدة بيانات العرض فقط.
+
+    الترحيلات التي تستدعي هذه الدوال تُطبَّق على أي قاعدة بيانات، فوجب حصرها ميكانيكيًا:
+    لا تعمل إلا إذا كان مبدّل حسابات العرض مفعّلًا (لا يكون كذلك خارج المعاينة)،
+    ثم على أرقام مواضيع العرض الخمسة وحدها. أي موضوع آخر لا يُمسّ.
+    """
+    from subjects.models import Subject
+
+    if not getattr(settings, "DEMO_ACCOUNT_SWITCHER", False):
+        return Subject.objects.none()
+    return Subject.objects.filter(internal_number__regex=DEMO_SUBJECT_NUMBER_RE)
 
 
 def spread_demo_stage_times(dry_run: bool = False):
@@ -19,7 +37,7 @@ def spread_demo_stage_times(dry_run: bool = False):
     now = timezone.now()
     report = []
     with transaction.atomic():
-        for subject in Subject.objects.all().order_by("id"):
+        for subject in demo_subjects().order_by("id"):
             rows = list(SubjectStatusHistory.objects.filter(subject_id=subject.id).order_by("changed_at", "id"))
             if len(rows) < 2:
                 continue
@@ -73,7 +91,9 @@ def align_suspension_times():
 
     moved = 0
     with transaction.atomic():
-        for row in SubjectStatusHistory.objects.filter(to_status="SUSPENDED").select_related("subject"):
+        for row in SubjectStatusHistory.objects.filter(
+            to_status="SUSPENDED", subject__in=demo_subjects()
+        ).select_related("subject"):
             moved += ActivityLog.objects.filter(
                 subject_id=row.subject_id, action_type="SUBJECT_SUSPENDED"
             ).update(created_at=row.changed_at)
