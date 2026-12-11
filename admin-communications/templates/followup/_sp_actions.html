@@ -1,0 +1,24 @@
+{% load ui_extras %}
+{% for rc in my_steps %}{% if forloop.first %}
+  {% if rc.status == 'PENDING' %}<form method="post" action="{% url 'followup:respond' rc.id %}">{% csrf_token %}<input type="hidden" name="action" value="receive_only"><button class="sp-btn sp-btn-main" type="submit">استلام</button></form>{% endif %}
+  <form method="post" action="{% url 'followup:respond' rc.id %}">{% csrf_token %}<input type="hidden" name="action" value="complete"><button class="sp-btn{% if rc.status != 'PENDING' %} sp-btn-main{% endif %}" type="submit">إنهاء خطوتي</button></form>
+{% endif %}{% endfor %}
+{% if can_refer %}<button class="sp-btn{% if not my_steps %} sp-btn-main{% endif %}" type="button" data-lite-open="dlg-refer">إحالة</button>{% endif %}
+{% if can_close %}<button class="sp-btn" type="button" data-lite-open="dlg-close">إغلاق الموضوع</button>{% endif %}
+<details class="sp-more"><summary class="sp-btn sp-btn-quiet">أدوات أخرى</summary>
+  <div class="sp-more-pop">
+    {% for rc in my_steps %}{% if forloop.first %}
+      <form method="post" action="{% url 'followup:respond' rc.id %}" class="sp-note-form">{% csrf_token %}<input class="in sm" name="response_notes" placeholder="ملاحظة على الرد (اختياري)"><button class="sp-more-it" name="action" value="complete" type="submit">إنهاء الخطوة مع ملاحظة</button></form>
+      <button class="sp-more-it" type="button" data-lite-open="dlg-reject-{{ rc.id }}">رفض وإرجاع للمحيل</button>
+    {% endif %}{% endfor %}
+    {% if can_upload %}<button class="sp-more-it" type="button" data-lite-open="dlg-upload">رفع مستند</button>{% endif %}
+    {% if can_edit %}<button class="sp-more-it" type="button" data-lite-open="dlg-edit">تعديل بيانات الموضوع</button>{% endif %}
+    {% if can_suspend %}<button class="sp-more-it" type="button" data-lite-open="dlg-suspend">تعليق لاستيفاء مستندات</button>{% endif %}
+    {% if can_resume %}<button class="sp-more-it" type="button" data-lite-open="dlg-resume">استئناف بعد التعليق</button>{% endif %}
+    {% if can_reopen %}<button class="sp-more-it" type="button" data-lite-open="dlg-reopen">إعادة فتح الموضوع</button>{% endif %}
+    {% if status_options %}<div class="sp-more-sep">تغيير الحالة يدوياً</div>
+      {% for o in status_options %}<form method="post" action="{% url 'followup:status' subject.id %}">{% csrf_token %}<input type="hidden" name="status" value="{{ o.code }}"><button class="sp-more-it" type="submit">تحويل الحالة إلى: {{ o.label }}</button></form>{% endfor %}
+    {% endif %}
+    <a class="sp-more-it" href="{% url 'followup:pdf' subject.id %}" target="_blank">تصدير PDF</a>
+  </div>
+</details>

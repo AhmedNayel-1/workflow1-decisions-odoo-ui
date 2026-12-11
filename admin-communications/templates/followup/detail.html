@@ -13,47 +13,10 @@
  {% if steps_more %}<div class="fd-more-sep">حالات سابقة</div>{% for st in steps_more %}<div class="fd-more-it idle">{{ st.label }}{% if st.span %} <small>{{ st.span }}</small>{% endif %}</div>{% endfor %}{% endif %}</div></div>{% endif %}</div></div>
 <div class="fd">
 <div class="fd-main"><div class="fd-card">
-<section class="fd-panel fd-act"><div class="fd-act-info">
-  <div class="fd-act-title">{% icon 'send' 'sm' %} {% if my_steps %}خطوتك الآن{% elif finished %}الموضوع {{ subject.get_status_display }}{% else %}الخطوة التالية{% endif %}</div>
-  <div class="fd-act-desc">{% if my_steps %}الموضوع لديك الآن. استلمه أو أنهِ خطوتك أو أعده من الشريط السفلي.{% elif finished %}لا إجراءات مطلوبة.{% if can_reopen %} يمكن إعادة فتحه عند الحاجة.{% endif %}{% else %}الموضوع عند <b>{{ holder }}</b>.{% endif %}</div></div>
- <div class="fd-act-btns">
-  {% if can_refer %}<button class="btn primary" type="button" data-lite-open="dlg-refer">{% icon 'share' 'sm' %} إحالة</button>{% endif %}
-  {% if can_upload %}<button class="btn" type="button" data-lite-open="dlg-upload">{% icon 'upload' 'sm' %} رفع مستند</button>{% endif %}
-  {% if can_edit %}<button class="btn" type="button" data-lite-open="dlg-edit">{% icon 'edit' 'sm' %} تعديل البيانات</button>{% endif %}
-  {% if can_suspend %}<button class="btn" type="button" data-lite-open="dlg-suspend">{% icon 'clock' 'sm' %} تعليق</button>{% endif %}
-  {% if can_resume %}<button class="btn primary" type="button" data-lite-open="dlg-resume">{% icon 'refresh' 'sm' %} استئناف بعد التعليق</button>{% endif %}
-  {% if can_close %}<button class="btn" type="button" data-lite-open="dlg-close">{% icon 'archive' 'sm' %} إغلاق الموضوع</button>{% endif %}
-  {% if can_reopen %}<button class="btn" type="button" data-lite-open="dlg-reopen">{% icon 'refresh' 'sm' %} إعادة فتح</button>{% endif %}
-  <a class="btn" href="{% url 'followup:pdf' subject.id %}" target="_blank">{% icon 'download' 'sm' %} تصدير PDF</a></div></section>
-{% for rc in my_steps %}<section class="guide ui-guide" role="region"><div class="grow"><div class="eyebrow">{% if rc.status == 'PENDING' %}بانتظار استلامك{% else %}الموضوع لديك الآن{% endif %}</div><h3>أحاله {{ rc.referral.referred_by.get_full_name|default:rc.referral.referred_by.username }} · {{ rc.referral.get_purpose_display }}</h3>{% if rc.referral.notes %}<p>{{ rc.referral.notes }}</p>{% endif %}</div>
- <div class="acts"><form method="post" action="{% url 'followup:respond' rc.id %}" class="row wrap gap-s" style="align-items:flex-end">{% csrf_token %}
-  <input class="in sm" name="response_notes" placeholder="ملاحظة (اختياري)" style="min-width:220px">
-  {% if rc.status == 'PENDING' %}<button class="btn sm" name="action" value="receive_only" type="submit">استلام</button>{% endif %}
-  <button class="btn primary sm" name="action" value="complete" type="submit">إنهاء خطوتي</button>
-  <button class="btn sm line-bad" type="button" data-lite-open="dlg-reject-{{ rc.id }}">رفض وإرجاع</button></form></div></section>
-<div class="overlay" id="dlg-reject-{{ rc.id }}"><div class="modal sm" style="max-width:480px"><form method="post" action="{% url 'followup:respond' rc.id %}">{% csrf_token %}<input type="hidden" name="action" value="reject_return"><div class="modal-h"><h3>رفض وإرجاع الإحالة</h3><button type="button" class="iconbtn" data-lite-close>{% icon 'x' %}</button></div><div class="modal-b"><div class="form"><label class="fld full"><span>سبب الرفض / الإرجاع <small>(إجباري)</small></span><textarea class="in" name="reason" rows="3" required></textarea></label></div></div><div class="modal-f"><span class="grow"></span><button class="btn ghost" type="button" data-lite-close>إلغاء</button><button class="btn primary" type="submit">رفض وإرجاع</button></div></form></div></div>{% endfor %}
+{% include "partials/subject_head.html" %}
+{% for rc in my_steps %}<div class="overlay" id="dlg-reject-{{ rc.id }}"><div class="modal sm" style="max-width:480px"><form method="post" action="{% url 'followup:respond' rc.id %}">{% csrf_token %}<input type="hidden" name="action" value="reject_return"><div class="modal-h"><h3>رفض وإرجاع الإحالة</h3><button type="button" class="iconbtn" data-lite-close>{% icon 'x' %}</button></div><div class="modal-b"><div class="form"><label class="fld full"><span>سبب الرفض / الإرجاع <small>(إجباري)</small></span><textarea class="in" name="reason" rows="3" required></textarea></label></div></div><div class="modal-f"><span class="grow"></span><button class="btn ghost" type="button" data-lite-close>إلغاء</button><button class="btn primary" type="submit">رفض وإرجاع</button></div></form></div></div>{% endfor %}
 
 <section class="fd-panel fd-body">
- <h2 class="fd-title">{{ subject.title }}</h2>
- <div class="fd-badges"><span class="fd-bd fd-bd-num"><bdi dir="ltr">{{ subject.internal_number }}</bdi></span><span class="fd-bd fd-bd-st">{{ subject.get_status_display }}</span><span class="fd-bd fd-bd-hot">{% icon 'alert' 'sm' %} {{ subject.priority.name }}</span><span class="fd-bd fd-bd-hot">{% icon 'lock' 'sm' %} {{ subject.confidentiality.name }}</span>{% if overdue %}<span class="fd-bd fd-bd-late">{% icon 'clock' 'sm' %} متأخر</span>{% endif %}</div>
- <div class="fd-reg">{{ subject.created_by.get_full_name|default:subject.created_by.username }} سجّل الموضوع في <span class="num">{{ subject.created_at|date:"Y-m-d H:i" }}</span></div>
- <div class="fd-stats"><div><b>{{ docs|length }}</b> المستندات</div><div><b>{{ referral_count }}</b> الإحالات</div><div><b>{{ events|length }}</b> سجل النشاط</div></div>
- <div class="fd-grid">
-  <div class="fd-item"><span>المسؤول الحالي</span><b>{{ holder }}</b></div>
-  <div class="fd-item"><span>نوع المعاملة</span><b>{{ subject.transaction_type.name }}</b></div>
-  <div class="fd-item"><span>الاستحقاق</span><b class="num{% if overdue %} fd-late{% endif %}">{{ subject.due_date|date:"Y-m-d"|default:"—" }}</b></div>
-  <div class="fd-item"><span>الأولوية / السرية</span><b>{{ subject.priority.name }} · {{ subject.confidentiality.name }}</b></div>
-  <div class="fd-item"><span>الاتجاه</span><b>{% if subject.direction == "OUT" %}صادر{% elif subject.direction == "IN" %}وارد{% else %}داخلي{% endif %}</b></div>
-  {% if subject.origin_unit or subject.origin_external %}<div class="fd-item"><span>{% if subject.direction == "OUT" %}الصادر إلى{% else %}الوارد من{% endif %}</span><b>{% if subject.origin_unit %}{{ subject.origin_unit.name }}{% else %}{{ subject.origin_external.name }}{% endif %}</b></div>{% endif %}
-  <div class="fd-item"><span>{{ subject.paper_number_label }}</span><b>{{ subject.paper_number|default:"—" }}</b></div>
-  {% if subject.received_date or subject.sent_date %}<div class="fd-item"><span>{% if subject.direction == "OUT" %}تاريخ الإرسال{% else %}تاريخ الاستلام{% endif %}</span><b class="num">{{ subject.sent_date|default:subject.received_date|date:"Y-m-d" }}</b></div>{% endif %}
-  {% if subject.signer_name %}<div class="fd-item"><span>الموقّع</span><b>{{ subject.signer_name }}</b></div>{% endif %}
-  {% if subject.applicant_name %}<div class="fd-item"><span>مقدم الطلب / المعني</span><b>{{ subject.applicant_name }}</b></div>{% endif %}
-  <div class="fd-item"><span>القطاع / الوحدة</span><b>{{ subject.sector.name }} — {{ subject.org_unit.name }}</b></div>
-  <div class="fd-item"><span>تاريخ التسجيل</span><b class="num">{{ subject.created_at|date:"Y-m-d H:i" }}</b></div>
-  <div class="fd-item"><span>سجّله</span><b>{{ subject.created_by.get_full_name|default:subject.created_by.username }}</b></div>
-  {% if subject.closure_outcome or subject.closure_notes %}<div class="fd-item"><span>{% if subject.status != 'CLOSED' %}نتيجة الإغلاق السابق{% else %}نتيجة الإغلاق{% endif %}</span><b>{{ subject.closure_outcome|default:"—" }}</b></div><div class="fd-item"><span>{% if subject.status != 'CLOSED' %}مبرر الإغلاق السابق{% else %}مبرر الإغلاق{% endif %}</span><b>{{ subject.closure_notes|default:"—" }}</b></div>{% endif %}
- </div>
  {% if subject.description %}<p class="fd-desc">{{ subject.description }}</p>{% endif %}
  <h3 class="fd-h" id="sec-documents">المستندات والمرفقات</h3>
  {% for d in docs %}<div class="item"><div class="ficon">{% icon 'file' %}</div><div class="grow"><h5>{{ d.doc.title }}</h5><div class="row wrap gap-s"><span class="tag code">{{ d.doc.internal_number }}</span><span class="pill info nodot">{{ d.doc.doc_type.name }}</span>{% if d.ver %}<span class="muted xs">الإصدار v{{ d.ver.version_number }}</span>{% endif %}</div>

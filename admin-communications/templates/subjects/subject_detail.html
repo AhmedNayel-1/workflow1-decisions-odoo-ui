@@ -62,62 +62,7 @@ show(t&&t.classList.contains('o_panel')?h:(def&&def.getAttribute('data-jump')));
   </div>
   {% endif %}
   <div class="o_sheet">
-    <div class="o_sheet_head">
-      <div class="o_name_block">
-        <h1 class="o_record_name">{{ subject.title }}</h1>
-        <div class="o_tag_list">
-          <span class="o_tag o_tag_ref"><bdi dir="ltr">{{ subject.internal_number }}</bdi></span>
-          <span class="o_tag">{% if subject.direction == "OUT" %}صادر{% elif subject.direction == "IN" %}وارد{% else %}داخلي{% endif %}</span>
-          <span class="o_tag">{{ subject.confidentiality.name }}</span>
-          {% if subject.is_overdue %}<span class="o_tag o_tag_late">متأخر</span>{% endif %}
-        </div>
-        <div class="o_record_meta">{{ subject.created_by.get_full_name|default:subject.created_by.username }} سجّل الموضوع في <span class="num">{{ subject.created_at|date:"Y-m-d H:i" }}</span>{% if subject.paper_number %} · {{ subject.paper_number_label }}: <bdi dir="ltr">{{ subject.paper_number }}</bdi>{% endif %}</div>
-      </div>
-      <div class="o_button_box fd-act-btns">{% url 'workflow:referral_create' subject.id as ref_url %}
-        {% if subject.status == "CLOSED" %}
-        {% if perms.can_reopen %}<a class="btn primary" href="#action-reopen" data-open-details>{% icon 'refresh' 'sm' %} إعادة فتح</a>{% endif %}
-        {% if perms.can_manage_access %}<a class="btn" href="#action-access" data-open-details>{% icon 'lock' 'sm' %} صلاحية اطلاع</a>{% endif %}
-        {% else %}
-        {% if actionable_recipient %}
-        {% if actionable_recipient.status == 'PENDING' %}<a class="btn primary" href="#action-receive" data-open-details>{% icon 'check' 'sm' %} استلام</a>{% endif %}
-        <a class="btn{% if actionable_recipient.status != 'PENDING' %} primary{% endif %}" href="#action-complete" data-open-details>{% icon 'check' 'sm' %} إنهاء خطوتي</a>
-        <a class="btn line-bad" href="#{% if is_specialist_acting %}action-specialist-return{% else %}action-return{% endif %}" data-open-details>{% icon 'refresh' 'sm' %} رفض وإرجاع</a>
-        {% if perms.can_refer %}<a class="btn" href="{{ ref_url }}">{% icon 'share' 'sm' %} إحالة</a>{% endif %}
-        {% else %}
-        {% if perms.can_refer %}<a class="btn primary" href="{{ ref_url }}">{% icon 'share' 'sm' %} إحالة</a>{% endif %}
-        {% endif %}
-        {% if perms.can_memo %}<a class="btn" href="#action-memo" data-open-details>{% icon 'note' 'sm' %} إعداد مذكرة</a>{% endif %}
-        {% if perms.can_act %}<a class="btn" href="#action-upload" data-open-details>{% icon 'upload' 'sm' %} رفع مستند</a>{% endif %}
-        {% if perms.can_edit %}<a class="btn" href="#action-edit" data-open-details>{% icon 'edit' 'sm' %} تعديل البيانات</a>{% endif %}
-        <details class="o_more"><summary class="btn">أدوات أخرى</summary><div class="o_more_pop">
-          {% if active_suspension and perms.can_resume %}<a href="#action-resume" data-open-details>{% icon 'refresh' 'sm' %} استئناف بعد التعليق</a>{% endif %}
-          {% if guide and not actionable_recipient and guide.primary.href != ref_url %}{% include "partials/guide_act.html" with a=guide.primary cls="o_menu_item" %}{% endif %}
-          {% if perms.can_decide %}<a href="{% url 'decisions:decision_create' subject.id %}">{% icon 'gavel' 'sm' %} إعداد قرار</a>{% endif %}
-          {% if perms.can_annotate %}<a href="#action-annotation" data-open-details>{% icon 'edit' 'sm' %} إضافة تأشيرة</a>{% endif %}
-          {% if perms.can_task %}<a href="#action-task" data-open-details>{% icon 'task' 'sm' %} تكليف بمهمة</a>{% endif %}
-          {% if perms.can_suspend and subject.status != "SUSPENDED" %}<a href="#action-suspend" data-open-details>{% icon 'clock' 'sm' %} تعليق الموضوع</a>{% endif %}
-          {% if perms.can_close %}<a href="#action-close" data-open-details>{% icon 'archive' 'sm' %} إغلاق الموضوع</a>{% endif %}
-          <a href="{% url 'subjects:subject_export_pdf' subject.id %}">{% icon 'download' 'sm' %} تصدير PDF</a>
-        </div></details>
-        {% endif %}
-      </div>
-    {% if actionable_recipient %}<div class="o_guidance" role="note"><b>{% if actionable_recipient.status == 'PENDING' %}بانتظار استلامك{% else %}الموضوع لديك الآن{% endif %}</b> — أحاله {{ actionable_recipient.referral.referred_by.get_full_name|default:actionable_recipient.referral.referred_by.username }} · {{ actionable_recipient.referral.get_purpose_display }}.{% if actionable_recipient.referral.notes %} «{{ actionable_recipient.referral.notes }}»{% endif %} {% if actionable_recipient.status == 'PENDING' %}استلمه أو أنهِ خطوتك، أو أعده للمحيل.{% else %}أنهِ خطوتك، أو أعده للمحيل.{% endif %}</div>{% elif fd_unreferred %}<div class="o_guidance" role="note">خطوتك الآن — الموضوع لديك، ولم يصل إلى أحد بعد. بإمكانك إحالته إلى من ينفّذه، أو العمل عليه بنفسك.</div>{% endif %}
-    <div class="o_group">
-      <div class="o_field"><span class="o_label">المسؤول الحالي</span><span class="o_value">{{ fd_holder }}</span></div>
-      <div class="o_field"><span class="o_label">نوع المعاملة</span><span class="o_value">{{ subject.transaction_type.name }}</span></div>
-      <div class="o_field"><span class="o_label">الاستحقاق</span><span class="o_value num{% if subject.is_overdue %} fd-late{% endif %}">{{ subject.due_date|date:"Y-m-d"|default:"—" }}</span></div>
-      <div class="o_field"><span class="o_label">الأولوية / السرية</span><span class="o_value">{{ subject.priority.name }} · {{ subject.confidentiality.name }}</span></div>
-      <div class="o_field"><span class="o_label">الاتجاه</span><span class="o_value">{% if subject.direction == "OUT" %}صادر{% elif subject.direction == "IN" %}وارد{% else %}داخلي{% endif %}</span></div>
-      {% if subject.origin_unit or subject.origin_external %}<div class="o_field"><span class="o_label">{% if subject.direction == "OUT" %}الصادر إلى{% else %}الوارد من{% endif %}</span><span class="o_value">{% if subject.origin_unit %}{{ subject.origin_unit.name }}{% else %}{{ subject.origin_external.name }}{% endif %}</span></div>{% endif %}
-      <div class="o_field"><span class="o_label">{{ subject.paper_number_label }}</span><span class="o_value">{{ subject.paper_number|default:"—" }}</span></div>
-      {% if subject.received_date or subject.sent_date %}<div class="o_field"><span class="o_label">{% if subject.direction == "OUT" %}تاريخ الإرسال{% else %}تاريخ الاستلام{% endif %}</span><span class="o_value num">{{ subject.sent_date|default:subject.received_date|date:"Y-m-d" }}</span></div>{% endif %}
-      {% if subject.signer_name %}<div class="o_field"><span class="o_label">الموقّع</span><span class="o_value">{{ subject.signer_name }}</span></div>{% endif %}
-      {% if subject.applicant_name %}<div class="o_field"><span class="o_label">مقدم الطلب / المعني</span><span class="o_value">{{ subject.applicant_name }}</span></div>{% endif %}
-      <div class="o_field"><span class="o_label">القطاع / الوحدة</span><span class="o_value">{{ subject.sector.name }} — {{ subject.org_unit.name }}</span></div>
-      <div class="o_field"><span class="o_label">تاريخ التسجيل</span><span class="o_value num">{{ subject.created_at|date:"Y-m-d H:i" }}</span></div>
-      <div class="o_field"><span class="o_label">سجّله</span><span class="o_value">{{ subject.created_by.get_full_name|default:subject.created_by.username }}</span></div>
-      {% if subject.closure_outcome or subject.closure_notes %}<div class="o_field"><span class="o_label">{% if subject.status != 'CLOSED' %}نتيجة الإغلاق السابق{% else %}نتيجة الإغلاق{% endif %}</span><span class="o_value">{{ subject.closure_outcome|default:"—" }}</span></div><div class="o_field"><span class="o_label">{% if subject.status != 'CLOSED' %}مبرر الإغلاق السابق{% else %}مبرر الإغلاق{% endif %}</span><span class="o_value">{{ subject.closure_notes|default:"—" }}</span></div>{% endif %}
-    </div>
+    {% include "partials/subject_head.html" %}
     {% if subject.description %}<p class="fd-desc">{{ subject.description }}</p>{% endif %}
     <div class="o_notebook">
       <nav class="o_nav subnav" role="tablist" aria-label="أقسام الموضوع" data-subject-nav>

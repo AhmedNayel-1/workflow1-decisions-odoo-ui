@@ -1,0 +1,23 @@
+{% include "partials/guide_act.html" with a=guide.primary cls="sp-btn sp-btn-main" %}
+{% for a in guide.secondary %}{% if forloop.counter <= 3 %}{% include "partials/guide_act.html" with a=a cls="sp-btn" %}{% endif %}{% endfor %}
+<details class="sp-more"><summary class="sp-btn sp-btn-quiet">أدوات أخرى</summary>
+  <div class="sp-more-pop">
+    {% for a in guide.secondary %}{% if forloop.counter > 3 %}{% include "partials/guide_act.html" with a=a cls="sp-more-it" %}{% endif %}{% endfor %}
+    {% if perms.can_refer %}<a class="sp-more-it" href="{% url 'workflow:referral_create' subject.id %}">إحالة الموضوع</a>{% endif %}
+    {% if perms.can_memo %}<a class="sp-more-it" href="#action-memo" data-open-details>إعداد مذكرة</a>{% endif %}
+    {% if perms.can_upload_document %}<a class="sp-more-it" href="#action-upload" data-open-details>رفع مستند</a>{% endif %}
+    {% if perms.can_decide %}<a class="sp-more-it" href="{% url 'decisions:decision_create' subject.id %}">إعداد قرار</a>{% endif %}
+    {% if perms.can_annotate %}<a class="sp-more-it" href="#action-annotation" data-open-details>إضافة تأشيرة</a>{% endif %}
+    {% if perms.can_task %}<a class="sp-more-it" href="#action-task" data-open-details>تكليف بمهمة</a>{% endif %}
+    {% if perms.can_edit %}<a class="sp-more-it" href="#action-edit" data-open-details>تعديل بيانات الموضوع</a>{% endif %}
+    {% if perms.can_suspend and subject.status != "SUSPENDED" %}<a class="sp-more-it" href="#action-suspend" data-open-details>تعليق الموضوع</a>{% endif %}
+    {% if active_suspension and perms.can_resume %}<a class="sp-more-it" href="#action-resume" data-open-details>استئناف بعد التعليق</a>{% endif %}
+    {% if perms.can_close %}<a class="sp-more-it" href="#action-close" data-open-details>إغلاق الموضوع</a>{% endif %}
+    {% if perms.can_reopen %}<a class="sp-more-it" href="#action-reopen" data-open-details>إعادة فتح الموضوع</a>{% endif %}
+    {% if perms.can_manage_access %}<a class="sp-more-it" href="#action-access" data-open-details>صلاحية اطلاع</a>{% endif %}
+    {% if fd_status_options %}<div class="sp-more-sep">تغيير الحالة يدوياً</div>
+      {% for o in fd_status_options %}<form method="post" action="{% url 'subjects:subject_set_status' subject.id %}">{% csrf_token %}<input type="hidden" name="status" value="{{ o.code }}"><button type="submit" class="sp-more-it">{{ o.label }}</button></form>{% endfor %}
+    {% endif %}
+    <a class="sp-more-it" href="{% url 'subjects:subject_export_pdf' subject.id %}">تصدير PDF</a>
+  </div>
+</details>

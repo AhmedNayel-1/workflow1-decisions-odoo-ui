@@ -1,0 +1,16 @@
+{% for my_referral in my_referrals %}{% if forloop.first and my_referral.status == 'PENDING' %}
+<form method="post" action="{% url 'adminlog:referral_receive' my_referral.referral_id %}">{% csrf_token %}<input type="hidden" name="recipient" value="{{ my_referral.id }}"><button class="sp-btn sp-btn-main" type="submit">تأكيد الاستلام</button></form>
+{% endif %}{% endfor %}
+<button class="sp-btn{% if not my_referrals %} sp-btn-main{% endif %}" type="button" data-al-open="al-addform">+ إضافة إجراء</button>
+{% if referral_tree %}<button class="sp-btn" type="button" data-al-open="al-refform">+ إحالة إلى مستخدم</button>{% endif %}
+<details class="sp-more"><summary class="sp-btn sp-btn-quiet">أدوات أخرى</summary>
+  <div class="sp-more-pop">
+    {% for my_referral in my_referrals %}{% if forloop.first %}
+      <form method="post" action="{% url 'adminlog:referral_respond' my_referral.referral_id %}" class="sp-note-form">{% csrf_token %}<input type="hidden" name="recipient" value="{{ my_referral.id }}"><input class="in sm" name="response_notes" placeholder="الإفادة / الرد" required><button class="sp-more-it" type="submit">تسجيل الإفادة</button></form>
+      <form method="post" action="{% url 'adminlog:referral_return' my_referral.referral_id %}" class="sp-note-form">{% csrf_token %}<input type="hidden" name="recipient" value="{{ my_referral.id }}"><input class="in sm" name="reason" placeholder="سبب الإرجاع" required><button class="sp-more-it" type="submit">إرجاع للمحيل</button></form>
+    {% endif %}{% endfor %}
+    <a class="sp-more-it" href="{% url 'adminlog:browse' %}">رجوع للسجل الإداري</a>
+    <a class="sp-more-it" href="{% url 'adminlog:inbox' %}">وارد الإحالات</a>
+  </div>
+</details>
+<script>(function(){document.querySelectorAll('[data-al-open]').forEach(function(btn){btn.addEventListener('click',function(){var f=document.getElementById(btn.getAttribute('data-al-open'));if(!f)return;f.hidden=false;f.scrollIntoView({block:'center',behavior:'smooth'});});});})();</script>

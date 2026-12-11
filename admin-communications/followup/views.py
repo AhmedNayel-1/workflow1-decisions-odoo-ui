@@ -311,7 +311,62 @@ def subject_detail(request, subject_id):
     can_sus_perm = can_act and not finished and perm("SUBJECT_SUSPEND")
     from subjects.edit_rule import creator_only_edit_ok
     can_edit = bool(subject.status != S.CLOSED and creator_only_edit_ok(user, subject))
-    ctx = {"can_edit": can_edit, "can_suspend": bool(can_sus_perm and subject.status != S.SUSPENDED and subject.status != S.CLOSED),
+    if my_steps:
+        _rc = my_steps[0]
+        if _rc.status == "PENDING":
+            _note = {"eyebrow": "بانتظار استلامك", "title": "وصلتك إحالة على هذا الموضوع",
+                     "text": "استلمه ليعرف المُحيل أنك اطلعت، ثم أنهِ خطوتك أو أعده إليه."}
+        else:
+            _note = {"eyebrow": "الموضوع لديك الآن", "title": "أنهِ خطوتك أو أعدها للمحيل",
+                     "text": "أضف ملاحظتك إن لزم، وسجّل الإفادة عند الانتهاء."}
+    elif finished:
+        _note = {"eyebrow": "اكتمل المسار", "title": f"الموضوع {subject.get_status_display()}",
+                 "text": "لا إجراءات مطلوبة؛ يمكنك مراجعة سجل النشاط أو تصدير نسخة PDF."}
+    elif can_refer:
+        _note = {"eyebrow": "الخطوة التالية", "title": "وجّه الموضوع إلى من ينفّذه",
+                 "text": "اختر المستلم من شجرة التوجيه لتظهر الإحالة في صندوقه ويستلمها."}
+    else:
+        _note = {"eyebrow": "لا إجراء مطلوب منك الآن", "title": "تابع الموضوع من سجل النشاط",
+                 "text": "الإجراء عند المسؤول الحالي؛ ستصل إليك إحالة عند الحاجة."}
+    _tone = {"CLOSED": "ok", "COMPLETED": "ok", "CANCELLED": "bad", "REJECTED": "bad",
+             "SUSPENDED": "warn", "AWAITING_APPROVAL": "warn", "AWAITING_COMMITTEE": "warn",
+             "UNDER_REVIEW": "info", "NEW": "info"}.get(subject.status, "")
+    sp_ctx = {
+        "sp_app": "متابعة إدارية",
+        "sp_number": subject.internal_number,
+        "sp_title": subject.title,
+        "sp_status": subject.get_status_display(),
+        "sp_tone": _tone,
+        "sp_overdue": bool(subject.due_date and subject.due_date < timezone.localdate() and not finished),
+        "sp_conf": subject.confidentiality.name if subject.confidentiality else "—",
+        "sp_prio": subject.priority.name if subject.priority else "—",
+        "sp_facts": [
+            {"label": "المسؤول الحالي", "value": holder_label(subject)},
+            {"label": "الاستحقاق", "value": subject.due_date.strftime("%Y-%m-%d") if subject.due_date else "—", "num": True},
+            {"label": "القطاع / الوحدة", "value": f"{subject.sector.name} — {subject.org_unit.name}"},
+            {"label": "نوع المعاملة", "value": subject.transaction_type.name if subject.transaction_type else "—"},
+            {"label": "الاتجاه", "value": {"OUT": "صادر", "IN": "وارد"}.get(subject.direction, "داخلي")},
+            {"label": "تاريخ التسجيل", "value": subject.created_at.strftime("%Y-%m-%d"), "num": True},
+        ],
+        "sp_role": __import__("subjects.roles", fromlist=["x"]).role_card(
+            user, {"can_act": can_act}, closed=bool(finished)),
+        "sp_note": _note,
+        "sp_details": [
+            {"label": subject.paper_number_label, "value": subject.paper_number or ""},
+            {"label": "الجهة الواردة" if subject.direction != "OUT" else "الصادر إلى",
+             "value": (getattr(getattr(subject, "origin_unit", None), "name", "") or getattr(getattr(subject, "origin_external", None), "name", "") or "")},
+            {"label": "تاريخ الاستلام" if subject.direction != "OUT" else "تاريخ الإرسال",
+             "value": (subject.received_date or subject.sent_date).strftime("%Y-%m-%d") if (subject.received_date or subject.sent_date) else ""},
+            {"label": "الموقّع", "value": subject.signer_name or ""},
+            {"label": "مقدم الطلب / المعني", "value": subject.applicant_name or ""},
+            {"label": "سجّله", "value": subject.created_by.get_full_name() or subject.created_by.username},
+            {"label": "نتيجة الإغلاق", "value": subject.closure_outcome or ""},
+        ],
+        "sp_actions": "followup/_sp_actions.html",
+    }
+    ctx = {
+        **sp_ctx,
+        "can_edit": can_edit, "can_suspend": bool(can_sus_perm and subject.status != S.SUSPENDED and subject.status != S.CLOSED),
         "can_resume": bool(active_sus and not finished and __import__("subjects.edit_rule", fromlist=["x"]).resume_rule_ok(user, subject)), "active_sus": active_sus,
         "suspension_reasons": SuspensionReason.objects.filter(is_active=True),
         "resume_choices": [(c, dict(Subject.Status.choices)[c]) for c in (S.IN_PROGRESS, S.UNDER_REVIEW, S.AWAITING_APPROVAL, S.AWAITING_COMMITTEE)],"status_options": status_options, "steps": steps, "steps_more": steps_more,

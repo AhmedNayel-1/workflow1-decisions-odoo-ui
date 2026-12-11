@@ -1,0 +1,32 @@
+{% load static ui_extras %}<link rel="stylesheet" href="{% static 'css/subject-page.css' %}?v=1">
+<section class="sp" dir="rtl" aria-label="رأس الموضوع">
+  <div class="sp-top">
+    <div class="sp-ident">
+      <div class="sp-eyebrow"><span>{{ sp_app }}</span><span class="sp-num"><bdi dir="ltr">{{ sp_number }}</bdi></span></div>
+      <h1 class="sp-title">{{ sp_title }}</h1>
+      <div class="sp-chips">
+        <span class="sp-chip sp-chip-{{ sp_tone }}">{{ sp_status }}</span>
+        {% if sp_overdue %}<span class="sp-chip sp-chip-bad">متأخر</span>{% endif %}
+        <span class="sp-chip">السرية: {{ sp_conf }}</span>
+        {% if sp_prio %}<span class="sp-chip">الأولوية: {{ sp_prio }}</span>{% endif %}
+      </div>
+    </div>
+    <dl class="sp-facts">{% for f in sp_facts %}<div><dt>{{ f.label }}</dt><dd{% if f.num %} class="num"{% endif %} title="{{ f.value }}">{{ f.value }}</dd></div>{% endfor %}</dl>
+  </div>
+  {% if sp_role %}
+  <div class="sp-role">
+    <div class="sp-who"><span class="sp-who-l">مستواك: {{ sp_role.name }}</span><span class="sp-who-d">{{ sp_role.duty }}</span><span class="sp-who-s">{{ sp_role.scope }}</span></div>
+    <div class="sp-now">
+      <div class="sp-now-eyebrow">{{ sp_note.eyebrow }}</div>
+      <div class="sp-now-title">{{ sp_note.title }}</div>
+      {% if sp_note.text %}<p class="sp-now-text">{{ sp_note.text }}</p>{% endif %}
+    </div>
+    <div class="sp-acts">{% if sp_actions %}{% include sp_actions %}{% endif %}</div>
+  </div>
+  {% endif %}
+  {% if sp_details %}
+  <details class="sp-details"><summary>كل التفاصيل</summary>
+    <dl class="sp-dgrid">{% for f in sp_details %}{% if f.value %}<div><dt>{{ f.label }}</dt><dd>{{ f.value }}</dd></div>{% endif %}{% endfor %}</dl>
+  </details>
+  {% endif %}
+</section>

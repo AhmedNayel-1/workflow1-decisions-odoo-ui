@@ -180,7 +180,34 @@ def detail(request, pk):
         for rec in r.recipients.all():
             if rec.is_open and referrals.can_act_for(rec, request.user):
                 mine.append(rec)
-    return render(request, "adminlog/detail.html", {"s": s, "actions": actions, "latest": latest, "today": date.today().isoformat(),
+    _tone_map = {"amber": "warn", "blue": "info", "green": "ok", "red": "bad", "gray": ""}
+    if mine:
+        _note = {"eyebrow": "بانتظار إجرائك", "title": "وصلتك إحالة على هذا الموضوع",
+                 "text": "أكّد الاستلام ثم سجّل الإفادة أو أرجع الإحالة إلى المحيل."}
+    else:
+        _note = {"eyebrow": "الخطوة التالية", "title": "أضف إجراءً أو أحِل الموضوع",
+                 "text": "كل إجراء تضيفه يغيّر حالة الموضوع. الإحالة تحوّله إلى الموظف أو الوحدة المختصة."}
+    sp_ctx = {
+        "sp_app": "السجل الإداري",
+        "sp_number": s.subject.internal_number,
+        "sp_title": s.subject.title,
+        "sp_status": s.current_state.name if s.current_state else "بدون حالة",
+        "sp_tone": _tone_map.get(getattr(s.current_state, "tone", ""), ""),
+        "sp_overdue": bool(getattr(s, "is_overdue", False)),
+        "sp_conf": s.classification.name,
+        "sp_prio": "",
+        "sp_facts": [
+            {"label": "المسؤول", "value": s.owner.get_full_name() or s.owner.username},
+            {"label": "المسؤول الحالي", "value": (s.current_holder.get_full_name() or s.current_holder.username) if s.current_holder else "بدون إسناد"},
+            {"label": "الاستحقاق", "value": s.due_date.strftime("%Y-%m-%d") if s.due_date else "—", "num": True},
+            {"label": "بدأ في", "value": s.start_date.strftime("%Y-%m-%d") if s.start_date else "—", "num": True},
+            {"label": "عدد الإجراءات", "value": str(len(actions)), "num": True},
+        ],
+        "sp_role": __import__("subjects.roles", fromlist=["x"]).role_card(request.user, {"can_act": True}),
+        "sp_note": _note,
+        "sp_actions": "adminlog/_sp_actions.html",
+    }
+    return render(request, "adminlog/detail.html", {**sp_ctx, "s": s, "actions": actions, "latest": latest, "today": date.today().isoformat(),
                                                     "errors": request.GET.getlist("e"), "saved": request.GET.get("saved", ""),
                                                     "my_referrals": mine, **_lookups(user=request.user, subject=s)})
 

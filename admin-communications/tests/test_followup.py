@@ -425,7 +425,7 @@ class DetailScreenTests(TestCase):
         set_modules("hr_sec", "followup")
         c, s = self.make()
         html = c.get(f"/followup/subjects/{s.id}/").content.decode()
-        for t in ("fd-stats", "fd-side", "data-fd-f=\"ref\"", "9/9", "مقدم س", "تصدير PDF", "fd-ev"):
+        for t in ("sp-facts", "fd-side", "data-fd-f=\"ref\"", "9/9", "مقدم س", "تصدير PDF", "fd-ev"):
             self.assertIn(t, html)
 
     def test_pdf_export(self):
