@@ -233,9 +233,10 @@ def _status_options(user, subject):
 
 
 def _fmt_span(sec):
+    """مدة المرحلة كنص. أقل من دقيقة لا تُعرض: قد تكون أثرًا لتسجيل دفعة واحدة ولا يصح عرضها كرقم."""
     m = int(sec // 60)
     if m < 1:
-        return "أقل من دقيقة"
+        return ""
     if m < 60:
         return f"{m} د"
     h = m // 60

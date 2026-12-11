@@ -7,8 +7,8 @@ function show(id){var found=false;panels.forEach(function(p){var on=(p.id===id);
 links.forEach(function(a){var on=(a.getAttribute('data-jump')===id);a.classList.toggle('on',on);a.setAttribute('aria-selected',on?'true':'false');});
 if(found){try{history.replaceState(null,'','#'+id);}catch(e){}}}
 links.forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();show(a.getAttribute('data-jump'));});});
-var h=(location.hash||'').replace('#','');var t=document.getElementById(h);
-show(t&&t.classList.contains('o_panel')?h:(links[0]&&links[0].getAttribute('data-jump')));})();
+var h=(location.hash||'').replace('#','');var t=document.getElementById(h);var def=(links.filter(function(a){return a.classList.contains('on')})[0]||links[0]);
+show(t&&t.classList.contains('o_panel')?h:(def&&def.getAttribute('data-jump')));})();
 </script>{% endblock %}
 {% block cp_extra %}{% qs request as subject_detail_qs %}{% if pager %}<nav class="od-pager" aria-label="التنقل بين الموضوعات"><span class="num">{{ pager.pos }} / {{ pager.total }}</span>{% if pager.prev %}<a class="btn sm" href="{% url 'subjects:subject_detail' pager.prev %}{% if subject_detail_qs %}?{{ subject_detail_qs }}{% endif %}" aria-label="الموضوع السابق" title="السابق">&rsaquo;</a>{% else %}<span class="btn sm dis" aria-hidden="true">&rsaquo;</span>{% endif %}{% if pager.next %}<a class="btn sm" href="{% url 'subjects:subject_detail' pager.next %}{% if subject_detail_qs %}?{{ subject_detail_qs }}{% endif %}" aria-label="الموضوع التالي" title="التالي">&lsaquo;</a>{% else %}<span class="btn sm dis" aria-hidden="true">&lsaquo;</span>{% endif %}</nav>{% endif %}
 {% endblock %}
@@ -121,16 +121,16 @@ show(t&&t.classList.contains('o_panel')?h:(links[0]&&links[0].getAttribute('data
     {% if subject.description %}<p class="fd-desc">{{ subject.description }}</p>{% endif %}
     <div class="o_notebook">
       <nav class="o_nav subnav" role="tablist" aria-label="أقسام الموضوع" data-subject-nav>
-        <a role="tab" href="#sec-documents" data-jump="sec-documents" class="on">المستندات <span class="cnt">{{ doc_links|length }}</span></a>
+        <a role="tab" href="#sec-documents" data-jump="sec-documents">المستندات <span class="cnt">{{ doc_links|length }}</span></a>
         <a role="tab" href="#sec-memos" data-jump="sec-memos">المذكرات <span class="cnt">{{ memos|length }}</span></a>
         <a role="tab" href="#sec-referrals" data-jump="sec-referrals">الإحالات <span class="cnt">{{ referrals|length }}</span></a>
         <a role="tab" href="#sec-tasks" data-jump="sec-tasks">القرارات</a>
         <a role="tab" href="#sec-closure" data-jump="sec-closure">الإجراءات</a>
-        <a role="tab" href="#sec-stages" data-jump="sec-stages">التفاصيل <span class="cnt">{{ workflow_stages|length }}</span></a>
+        <a role="tab" href="#sec-stages" data-jump="sec-stages" class="on">التفاصيل <span class="cnt">{{ workflow_stages|length }}</span></a>
       </nav>
       <div class="o_panels">
 {# ====================== المستندات ====================== #}
-<section class="panel o_panel" role="tabpanel" id="sec-documents"><div class="panel-h"><h3>{% icon 'file' %} المستندات والمرفقات</h3><a class="btn sm" href="{% url 'documents:document_create' %}?subject_id={{ subject.id }}">مستند بنموذج كامل</a></div>
+<section class="panel o_panel" role="tabpanel" hidden id="sec-documents"><div class="panel-h"><h3>{% icon 'file' %} المستندات والمرفقات</h3><a class="btn sm" href="{% url 'documents:document_create' %}?subject_id={{ subject.id }}">مستند بنموذج كامل</a></div>
   <div class="panel-b">
     {% if all_doc_groups|length > 1 %}<div class="chips mb"><a class="chip {% if not selected_doc_type %}on{% endif %}" href="?#sec-documents">الكل</a>{% for g in all_doc_groups %}<a class="chip {% if selected_doc_type == g.doc_type.id|stringformat:'s' %}on{% endif %}" href="?doc_type={{ g.doc_type.id }}#sec-documents">{{ g.doc_type.name }} ({{ g.count }})</a>{% endfor %}</div>{% endif %}
     {% for g in filtered_doc_groups %}{% for link in g.links %}{% with doc=link.document %}
@@ -244,7 +244,7 @@ show(t&&t.classList.contains('o_panel')?h:(links[0]&&links[0].getAttribute('data
   {% if perms.can_reopen %}<details id="action-reopen" class="dd"><summary>{% icon 'refresh' 'sm' %} إعادة فتح الموضوع {% icon 'chevd' 'sm' %}</summary><form class="dd-b col" method="post" data-confirm="إعادة فتح الموضوع؟">{% csrf_token %}<input type="hidden" name="action" value="reopen_subject"><textarea class="in" name="reopen_reason" rows="2" placeholder="سبب إعادة الفتح" required></textarea><div><button class="btn primary" type="submit">إعادة الفتح</button></div></form></details>{% endif %}{% endif %}
   {% if perms.can_manage_access %}<details id="action-access" class="dd mt"><summary>{% icon 'lock' 'sm' %} منح / منع صلاحية اطلاع {% icon 'chevd' 'sm' %}</summary><form class="dd-b form" method="post">{% csrf_token %}<input type="hidden" name="action" value="grant_access"><label class="fld"><span>المستخدم</span><select class="in" name="target_user_id">{% for u in users %}<option value="{{ u.id }}">{{ u.get_full_name|default:u.username }}</option>{% endfor %}</select></label><label class="fld"><span>الإجراء</span><select class="in" name="access_type"><option value="GRANT">منح</option><option value="DENY">منع</option></select></label><label class="fld full"><span>السبب</span><input class="in" name="access_reason" required></label><div class="full"><button class="btn primary" type="submit">تنفيذ</button></div></form></details>{% endif %}
 </div></section>
-<section class="panel gh-side od-detail o_panel" role="tabpanel" hidden id="sec-stages"><div class="panel-b">
+<section class="panel gh-side od-detail o_panel" role="tabpanel" id="sec-stages"><div class="panel-b">
   <div class="sd-side-sec"><small>المرحلة <span class="num">{% for st in workflow_steps %}{% if st.current %}{{ st.id }}{% endif %}{% endfor %}</span> من <span class="num">{{ workflow_steps|length }}</span></small>
   <div class="sd-bar" aria-hidden="true">{% for st in workflow_steps %}<i class="{% if st.done %}done{% elif st.current %}now{% endif %}"></i>{% endfor %}</div>
   <div class="steps">{% for st in workflow_steps %}<div class="step {% if st.done %}done{% endif %} {% if st.current %}now{% endif %}"><i>{% if st.done %}✓{% else %}{{ st.id }}{% endif %}</i><span>{{ st.title }}</span></div>{% endfor %}</div></div>
