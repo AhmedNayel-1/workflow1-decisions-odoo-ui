@@ -1,0 +1,55 @@
+"""توزيع أوقات مراحل المواضيع التجريبية على مدة حياتها الحقيقية.
+
+بيانات العرض تُهيَّأ دفعة واحدة، فتُكتب كل انتقالات الحالة في نفس اللحظة وتظهر مدة
+كل مرحلة «أقل من دقيقة». هذه الدالة تُعيد توزيع أوقات الانتقالات بالتساوي بين وقت
+إنشاء الموضوع والآن، وتُطابق سجل النشاط معها. لا تُغيّر أي محتوى أو أشخاص أو حالات.
+"""
+from datetime import timedelta
+
+from django.db import transaction
+from django.utils import timezone
+
+MIN_SPAN = timedelta(hours=1)
+
+
+def spread_demo_stage_times(dry_run: bool = False):
+    from audit.models import ActivityLog
+    from subjects.models import Subject, SubjectStatusHistory
+
+    now = timezone.now()
+    report = []
+    with transaction.atomic():
+        for subject in Subject.objects.all().order_by("id"):
+            rows = list(SubjectStatusHistory.objects.filter(subject_id=subject.id).order_by("changed_at", "id"))
+            if len(rows) < 2:
+                continue
+            t0 = subject.created_at
+            span = now - t0
+            if span < MIN_SPAN:
+                continue
+            transitions = rows[1:]
+            if (transitions[-1].changed_at - t0) > max(MIN_SPAN, span * 0.05):
+                continue  # موزّعة بالفعل
+            m = len(transitions)
+            new_times = [t0 + span * (k + 1) / (m + 1) for k in range(m)]
+            changes = list(
+                ActivityLog.objects.filter(subject_id=subject.id, action_type="SUBJECT_STATUS_CHANGED").order_by("created_at", "id")
+            )
+            if not dry_run:
+                SubjectStatusHistory.objects.filter(pk=rows[0].pk).update(changed_at=t0)
+                for row, when in zip(transitions, new_times):
+                    SubjectStatusHistory.objects.filter(pk=row.pk).update(changed_at=when)
+                for entry, when in zip(changes, new_times):
+                    ActivityLog.objects.filter(pk=entry.pk).update(created_at=when)
+            report.append(
+                {
+                    "subject": subject.internal_number,
+                    "status": subject.status,
+                    "created": t0,
+                    "transitions": [(row.to_status, when) for row, when in zip(transitions, new_times)],
+                    "activity_rows_moved": len(changes),
+                }
+            )
+        if dry_run:
+            transaction.set_rollback(True)
+    return report
