@@ -15,7 +15,7 @@ show(t&&t.classList.contains('o_panel')?h:(links[0]&&links[0].getAttribute('data
 {% block heading %}<a class="crumb" href="{% url 'subjects:subject_list' %}">الموضوعات</a><span class="crumb-sep" aria-hidden="true">/</span> <span class="num">{{ subject.internal_number }}</span>{% endblock %}
 {% block content %}
 {% with nxt=request.get_full_path %}
-{% if not is_specialist_acting %}{% include "subjects/_fd_head.html" %}{% endif %}
+{% include "subjects/_fd_head.html" %}
 
 
 
