@@ -15,7 +15,7 @@
     <table><thead><tr><th>الموضوع</th><th>من</th><th>إلى</th><th>المطلوب</th><th>الاستحقاق</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>
       {% for r in incoming %}
       <tr>
-        <td class="nm"><a href="{% url 'adminlog:detail' r.referral.subject_id %}">{{ r.referral.subject.title }}</a><div class="al-sub"><span class="tag">{{ r.referral.subject.classification.name }}</span> · {{ r.referral.created_at|date:"Y-m-d" }}</div></td>
+        <td class="nm"><a href="{% url 'adminlog:detail' r.referral.subject_id %}">{{ r.referral.subject.title }}</a><div class="al-sub"><span class="tag">{{ r.referral.record.classification.name }}</span> · {{ r.referral.created_at|date:"Y-m-d" }}</div></td>
         <td>{{ r.referral.referred_by.get_full_name|default:r.referral.referred_by.username }}</td>
         <td>{% if r.is_unit %}{{ r.target_label }} <div class="al-sub">الوحدة كلها</div>{% else %}{{ r.target_label }}{% endif %}</td>
         <td style="max-width:340px">{{ r.referral.required|linebreaksbr }}{% if r.referral.note %}<div class="al-sub">توجيه: {{ r.referral.note }}</div>{% endif %}</td>
@@ -50,7 +50,7 @@
     <table><thead><tr><th>الموضوع</th><th>إلى</th><th>المطلوب</th><th>الاستحقاق</th><th>الحالة</th><th>الإفادة</th></tr></thead><tbody>
       {% for r in outgoing %}
       <tr>
-        <td class="nm"><a href="{% url 'adminlog:detail' r.subject_id %}">{{ r.subject.title }}</a><div class="al-sub"><span class="tag">{{ r.subject.classification.name }}</span> · {{ r.created_at|date:"Y-m-d" }}</div></td>
+        <td class="nm"><a href="{% url 'adminlog:detail' r.subject_id %}">{{ r.subject.title }}</a><div class="al-sub"><span class="tag">{{ r.record.classification.name }}</span> · {{ r.created_at|date:"Y-m-d" }}</div></td>
         <td>{% for rc in r.recipients.all %}<div>{{ rc.target_label }}{% if rc.is_unit %} <span class="al-sub">(الوحدة كلها)</span>{% endif %}: <span class="b b-{% if rc.status == 'PENDING' %}amber{% elif rc.status == 'RECEIVED' %}blue{% elif rc.status == 'RESPONDED' %}green{% else %}gray{% endif %}">{{ rc.get_status_display }}</span></div>{% empty %}{{ r.target_label }}{% endfor %}</td>
         <td style="max-width:340px">{{ r.required|linebreaksbr }}</td>
         <td>{% if r.due_date %}{{ r.due_date|date:"Y-m-d" }}{% if r.is_overdue %} <span class="b b-red">متأخر</span>{% endif %}{% else %}—{% endif %}</td>
