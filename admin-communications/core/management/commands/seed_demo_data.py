@@ -28,6 +28,7 @@ from core.models import (
 from documents.models import SubjectDocumentLink
 from documents.services import DocumentService
 from organization.models import Company, Employee, OrgUnit, OrgUnitType, PositionAssignment, Sector
+from subjects.demo_timeline import demo_due_date
 from subjects.models import Memo
 from subjects.services import SubjectService
 from workflow.models import Referral, WorkflowStepDefinition, WorkflowTemplate, WorkflowTemplateVersion
@@ -424,6 +425,7 @@ class Command(BaseCommand):
         if not SubjectService.create_subject.__module__ or True:
             from subjects.models import Subject
             if Subject.objects.count() == 0:
+                # تاريخ التسجيل: created_at يُضبط لحظة الإنشاء، فتاريخ الزرع هو تاريخ التسجيل.
                 today = timezone.localdate()
                 # السيناريو 1: طلب نقل محمد محمود علي (متجاوز الاستحقاق بيومين ومعلق لتحليل مخدرات)
                 s1 = SubjectService.create_subject(
@@ -439,7 +441,7 @@ class Command(BaseCommand):
                     applicant_name="محمد محمود علي",
                     external_source="رئاسة قطاع الإنتاج",
                     keywords="نقل، سيدي كرير، أبو قير",
-                    due_date=today - timedelta(days=2),
+                    due_date=demo_due_date(today, 1),
                 )
                 from django.core.files.uploadedfile import SimpleUploadedFile
 
@@ -495,7 +497,7 @@ class Command(BaseCommand):
                     current_owner=penalties_emp,
                     external_source="الإدارة العامة للشئون القانونية",
                     keywords="جزاء، تحقيق",
-                    due_date=today - timedelta(days=1),
+                    due_date=demo_due_date(today, 2),
                 )
                 DocumentService.register_document(
                     title="ملف التحقيق والمذكرة القانونية 412",
@@ -520,7 +522,7 @@ class Command(BaseCommand):
                     current_owner=settlements_emp,
                     applicant_name="يحيى أحمد",
                     keywords="علاوة تشجيعية، ماجستير، تسويات",
-                    due_date=today + timedelta(days=3),
+                    due_date=demo_due_date(today, 3),
                 )
                 DocumentService.register_document(
                     title="أصل شهادة الماجستير وموافقة قطاع التدريب",
@@ -545,7 +547,7 @@ class Command(BaseCommand):
                     applicant_name="علي علي محمود",
                     external_source="رئيس قطاعات الإنتاج",
                     keywords="إسكان مصلحي، تحسين شقة",
-                    due_date=today + timedelta(days=4),
+                    due_date=demo_due_date(today, 4),
                 )
 
                 # السيناريو 5: بيان عاجل وسري للغاية (متأخر يوماً واحداً ومحجوب تنبيهه عن المدير العام)
@@ -561,7 +563,7 @@ class Command(BaseCommand):
                     current_owner=hr_head,
                     external_source="الجهاز المركزي للتعبئة العامة والإحصاء",
                     keywords="سري للغاية، الجهاز المركزي",
-                    due_date=today - timedelta(days=1),
+                    due_date=demo_due_date(today, 5),
                 )
                 DocumentService.register_document(
                     title="خطاب الجهاز المركزي السري للغاية",

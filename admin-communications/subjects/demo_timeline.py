@@ -30,6 +30,36 @@ def demo_subjects():
     return Subject.objects.filter(internal_number__regex=DEMO_SUBJECT_NUMBER_RE)
 
 
+# أيام الاستحقاق بعد تاريخ التسجيل لكل سيناريو عرض (1 = INT-2026-00001 ...).
+# الاستحقاق يُحسب من تاريخ التسجيل دائمًا، فلا يسبقه أبدًا.
+DEMO_DUE_OFFSET_DAYS = {1: 2, 2: 1, 3: 3, 4: 4, 5: 1}
+
+
+def demo_due_date(registered_on, number: int):
+    """تاريخ الاستحقاق لموضوع عرض: تاريخ التسجيل + أيام السيناريو (يوم واحد على الأقل)."""
+    offset = max(1, DEMO_DUE_OFFSET_DAYS.get(number, 1))
+    return registered_on + timedelta(days=offset)
+
+
+def fix_demo_due_dates(dry_run: bool = False):
+    """يجعل استحقاق مواضيع العرض لاحقًا لتاريخ تسجيلها، محسوبًا منه."""
+    from subjects.models import Subject
+
+    changed = []
+    with transaction.atomic():
+        for subject in demo_subjects().order_by("id"):
+            number = int(subject.internal_number.rsplit("-", 1)[-1])
+            target = demo_due_date(timezone.localtime(subject.created_at).date(), number)
+            if subject.due_date == target:
+                continue
+            changed.append({"subject": subject.internal_number, "was": subject.due_date, "now": target})
+            if not dry_run:
+                Subject.objects.filter(pk=subject.pk).update(due_date=target)
+        if dry_run:
+            transaction.set_rollback(True)
+    return changed
+
+
 def spread_demo_stage_times(dry_run: bool = False):
     from audit.models import ActivityLog
     from subjects.models import Subject, SubjectStatusHistory
