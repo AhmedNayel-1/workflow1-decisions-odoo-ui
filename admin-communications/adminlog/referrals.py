@@ -7,7 +7,7 @@
   (`target_unit == user.current_unit` و`target_user` فارغ)، والمستلم الشخصي هو صاحب الخطوة وحده.
 - كل خطوة تُقيَّد في سجل الحركة (إجراء باسم من نفّذها وتاريخه) وفي سجل التدقيق.
 """
-from datetime import date
+from datetime import date, timedelta
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -244,6 +244,8 @@ def create_referral(*, subject, referred_by, target_users=(), target_units=(), r
         raise ValidationError("لا يمكن إحالة الموضوع إلى نفسك.")
     if due_date and due_date < action_date:
         raise ValidationError("تاريخ الاستحقاق قبل تاريخ الإجراء.")
+    if due_date and subject.start_date and due_date < subject.start_date:
+        raise ValidationError("تاريخ الاستحقاق قبل تاريخ بدء الموضوع.")
     holder = _holder_for(target_users, target_units, referred_by)
     action = LogAction.objects.create(
         subject=subject, action_type=rtype, state=state, note=note, action_date=action_date,
@@ -332,6 +334,19 @@ def _open_state(referral):
     return subject.current_state or referral.action.state
 
 
+def _followup_due(referral):
+    """استحقاق الإجراء التالي بعد الرد أو الإرجاع: لاحق دائمًا لتاريخ الخطوة.
+
+    يُحتفظ باستحقاق الإحالة ما دام في المستقبل، وإلا صار الاستحقاق غدًا، فلا يخرج
+    الإجراء التالي بلا تاريخ استحقاق ولا بتاريخ سابق لتاريخ تسجيله.
+    """
+    today = timezone.localdate()
+    due = referral.action.due_date
+    if due and due > today:
+        return due
+    return today + timedelta(days=1)
+
+
 def _record_step_action(referral, *, user, action_type_name, note, assigned_to):
     """تسجيل خطوة الرد/الإرجاع كإجراء في سجل الحركة ورد العهدة إلى من عليه الدور."""
     step_type = _plain_type(action_type_name)
@@ -339,7 +354,8 @@ def _record_step_action(referral, *, user, action_type_name, note, assigned_to):
         return None
     action = LogAction.objects.create(
         subject=referral.subject, action_type=step_type, state=_open_state(referral),
-        note=note, action_date=timezone.localdate(), created_by=user, assigned_to=assigned_to, due_date=None,
+        note=note, action_date=timezone.localdate(), created_by=user, assigned_to=assigned_to,
+        due_date=_followup_due(referral),
     )
     referral.subject.refresh_current()
     return action

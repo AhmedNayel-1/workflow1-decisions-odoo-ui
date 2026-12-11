@@ -198,6 +198,10 @@ def _apply(request, s, action):
         # العهدة تبقى للمحال إليه حتى يرد أو يُرجع الإحالة
         vals["assigned_to"] = existing_ref.target_user or referrals.next_holder(existing_ref, None)
     previous_assignee_id = action.assigned_to_id if action is not None else None
+    if vals["due_date"] and vals["action_date"] and vals["due_date"] < vals["action_date"]:
+        return ["تاريخ الاستحقاق قبل تاريخ الإجراء."]
+    if vals["due_date"] and s.start_date and vals["due_date"] < s.start_date:
+        return ["تاريخ الاستحقاق قبل تاريخ بدء الموضوع."]
     if action is None:
         action = LogAction(subject=s, created_by=request.user)
     else:
