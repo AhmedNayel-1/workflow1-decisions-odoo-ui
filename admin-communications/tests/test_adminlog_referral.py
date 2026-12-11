@@ -6,7 +6,7 @@ from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from adminlog.models import ActionType, LogAction, LogReferral, LogSubject, State, SubjectClass
+from adminlog.models import ActionType, LogAction, LogReferral, LogRecord, State, SubjectClass
 from accounts.models import Role, UserRoleAssignment
 from audit.models import AuditLog
 from notifications.models import Notification
@@ -39,7 +39,7 @@ class LogReferralTests(TestCase):
         self.cl("employee").post(reverse("adminlog:new"), {
             "title": title, "classification": SubjectClass.objects.first().id,
             "start_date": "2026-12-01", "note": "تسجيل الموضوع"})
-        return LogSubject.objects.get(title=title)
+        return LogRecord.objects.get(subject__title=title)
 
     def refer(self, s, who="employee", to="colleague", required="مراجعة المستندات وإبداء الرأي",
               state="تحت الإجراء", due=None, note="توجيه للمختص", action_date=None, follow=False):
@@ -55,7 +55,7 @@ class LogReferralTests(TestCase):
         r = self.refer(s, due=self.tomorrow)
         self.assertEqual(r.status_code, 302)
 
-        ref = LogReferral.objects.get(subject=s)
+        ref = LogReferral.objects.get(record=s)
         self.assertEqual(ref.status, LogReferral.Status.PENDING)
         self.assertEqual(ref.target_user, self.u["colleague"])
         self.assertEqual(ref.referred_by, self.u["employee"])
@@ -98,7 +98,7 @@ class LogReferralTests(TestCase):
         s = self.mk()
         r = self.refer(s, required="", follow=True)
         self.assertEqual(r.status_code, 200)
-        self.assertFalse(LogReferral.objects.filter(subject=s).exists())
+        self.assertFalse(LogReferral.objects.filter(record=s).exists())
         self.assertEqual(s.actions.count(), 1)  # إجراء التسجيل فقط
         self.assertIn("اكتب المطلوب من المحال إليه", r.content.decode())
 
@@ -129,7 +129,7 @@ class LogReferralTests(TestCase):
     def test_06_recipient_acknowledges(self):
         s = self.mk()
         self.refer(s)
-        ref = LogReferral.objects.get(subject=s)
+        ref = LogReferral.objects.get(record=s)
         r = self.cl("colleague").post(reverse("adminlog:referral_receive", args=[ref.id]),
                                       {"next": reverse("adminlog:inbox")})
         self.assertEqual(r.status_code, 302)
@@ -145,7 +145,7 @@ class LogReferralTests(TestCase):
     def test_07_recipient_responds_and_custody_returns_to_sender(self):
         s = self.mk()
         self.refer(s)
-        ref = LogReferral.objects.get(subject=s)
+        ref = LogReferral.objects.get(record=s)
         self.cl("colleague").post(reverse("adminlog:referral_respond", args=[ref.id]),
                                   {"response_notes": "تمت المراجعة ولا ملاحظات"})
         ref.refresh_from_db()
@@ -167,7 +167,7 @@ class LogReferralTests(TestCase):
     def test_08_respond_requires_notes(self):
         s = self.mk()
         self.refer(s)
-        ref = LogReferral.objects.get(subject=s)
+        ref = LogReferral.objects.get(record=s)
         r = self.cl("colleague").post(reverse("adminlog:referral_respond", args=[ref.id]),
                                       {"response_notes": "  "}, follow=True)
         ref.refresh_from_db()
@@ -178,7 +178,7 @@ class LogReferralTests(TestCase):
     def test_09_recipient_returns_with_reason(self):
         s = self.mk()
         self.refer(s)
-        ref = LogReferral.objects.get(subject=s)
+        ref = LogReferral.objects.get(record=s)
         self.cl("colleague").post(reverse("adminlog:referral_return", args=[ref.id]), {"reason": "خارج اختصاصي"})
         ref.refresh_from_db()
         self.assertEqual(ref.status, LogReferral.Status.RETURNED)
@@ -190,7 +190,7 @@ class LogReferralTests(TestCase):
     def test_10_only_the_recipient_can_act(self):
         s = self.mk()
         self.refer(s, to="colleague")
-        ref = LogReferral.objects.get(subject=s)
+        ref = LogReferral.objects.get(record=s)
         r = self.cl("secretary").post(reverse("adminlog:referral_receive", args=[ref.id]))
         self.assertEqual(r.status_code, 403)
         ref.refresh_from_db()
@@ -230,7 +230,7 @@ class LogReferralTests(TestCase):
         r = self.refer(s, to="general_manager", follow=True)
         self.assertEqual(r.status_code, 200)
         self.assertIn("غير متاح لك للإحالة", r.content.decode())
-        self.assertFalse(LogReferral.objects.filter(subject=s).exists())
+        self.assertFalse(LogReferral.objects.filter(record=s).exists())
         self.assertEqual(s.actions.count(), 1)
 
     def test_15_no_targets_shows_empty_state(self):

@@ -7,6 +7,24 @@ from django.db import models
 from django.utils import timezone
 
 
+class SubjectManager(models.Manager):
+    """المدير الافتراضي للموضوعات: موضوعات الاتصالات الإدارية والمتابعة الإدارية.
+
+    موضوعات السجل الإداري تُستثنى هنا لأن عزل التطبيقات يبقى كما هو: نفس الجدول المشترك،
+    وكل تطبيق يرى موضوعاته وحدها. من يحتاج كل الصفوف يستخدم Subject.all_objects صراحةً.
+    """
+
+    def get_queryset(self):
+        return super().get_queryset().filter(adminlog_record__isnull=True)
+
+
+class AllSubjectsManager(models.Manager):
+    """كل الموضوعات بلا استثناء: للسجل الإداري ولوحة الإدارة والمهام الإدارية."""
+
+    def get_queryset(self):
+        return super().get_queryset()
+
+
 class Subject(models.Model):
     class Status(models.TextChoices):
         NEW = "NEW", "جديد"
@@ -40,14 +58,20 @@ class Subject(models.Model):
         on_delete=models.PROTECT,
         verbose_name="نوع المعاملة",
     )
+    # القطاع والوحدة مطلوبان في شاشات الاتصالات الإدارية والمتابعة، وممكن يكونا فاضيين لموضوع
+    # جاي من تطبيق قواعده مش بتشترطهما (السجل الإداري). الشرط يفضل في شاشة كل تطبيق.
     sector = models.ForeignKey(
         "organization.Sector",
         on_delete=models.PROTECT,
+        null=True,
+        blank=True,
         verbose_name="القطاع المختص",
     )
     org_unit = models.ForeignKey(
         "organization.OrgUnit",
         on_delete=models.PROTECT,
+        null=True,
+        blank=True,
         verbose_name="الوحدة التنظيمية المعنية",
     )
     applicant_name = models.CharField("مقدم الطلب / صاحب الشأن", max_length=180, blank=True)
@@ -133,6 +157,9 @@ class Subject(models.Model):
     closure_notes = models.TextField("ملاحظات / مبرر الإغلاق", blank=True)
     closure_outcome = models.CharField("نتيجة الإغلاق", max_length=255, blank=True)
     is_exceptional_closure = models.BooleanField("إغلاق استثنائي", default=False)
+
+    objects = SubjectManager()
+    all_objects = AllSubjectsManager()
 
     class Meta:
         verbose_name = "موضوع"

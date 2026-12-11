@@ -10,7 +10,7 @@ from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from adminlog.models import LogAction, LogReferral, LogReferralRecipient, LogSubject, State, SubjectClass
+from adminlog.models import LogAction, LogReferral, LogReferralRecipient, LogRecord, State, SubjectClass
 from adminlog.referrals import referral_tree, referral_units
 from accounts.models import Role, UserRoleAssignment
 from audit.models import AuditLog
@@ -49,7 +49,7 @@ class RoutingTreeReferralTests(TestCase):
     def mk(self, who="general_manager", title="موضوع شجرة التوجيه"):
         self.cl(who).post(reverse("adminlog:new"), {
             "title": title, "classification": self.cls_id, "start_date": self.today, "note": "تسجيل"})
-        return LogSubject.objects.get(title=title)
+        return LogRecord.objects.get(subject__title=title)
 
     def refer(self, s, *, who="general_manager", users=(), units=(), required="مراجعة وإبداء الرأي", follow=False):
         data = {"required": required, "state": self.state_id, "action_date": self.today, "due_date": self.due}
@@ -86,7 +86,7 @@ class RoutingTreeReferralTests(TestCase):
         r = self.refer(s, units=["employee"])
         self.assertEqual(r.status_code, 302)
 
-        ref = LogReferral.objects.get(subject=s)
+        ref = LogReferral.objects.get(record=s)
         rec = ref.recipients.get()
         self.assertEqual(rec.target_unit, self.units["employee"])
         self.assertIsNone(rec.target_user_id)
@@ -112,7 +112,7 @@ class RoutingTreeReferralTests(TestCase):
     def test_04_unit_member_receives_and_responds_on_behalf_of_the_unit(self):
         s = self.mk()
         self.refer(s, units=["employee"])
-        ref = LogReferral.objects.get(subject=s)
+        ref = LogReferral.objects.get(record=s)
         rec = ref.recipients.get()
 
         r = self.cl("colleague").post(reverse("adminlog:referral_receive", args=[ref.id]),
@@ -139,7 +139,7 @@ class RoutingTreeReferralTests(TestCase):
     def test_05_member_of_another_unit_cannot_act_for_the_unit(self):
         s = self.mk()
         self.refer(s, units=["employee"])
-        ref = LogReferral.objects.get(subject=s)
+        ref = LogReferral.objects.get(record=s)
         rec = ref.recipients.get()
         r = self.cl("dept_head").post(reverse("adminlog:referral_receive", args=[ref.id]), {"recipient": rec.id})
         self.assertEqual(r.status_code, 403)
@@ -149,7 +149,7 @@ class RoutingTreeReferralTests(TestCase):
     def test_06_named_recipient_step_is_his_alone_not_his_unit_colleagues(self):
         s = self.mk()
         self.refer(s, users=["colleague"])
-        ref = LogReferral.objects.get(subject=s)
+        ref = LogReferral.objects.get(record=s)
         rec = ref.recipients.get()
         r = self.cl("secretary").post(reverse("adminlog:referral_receive", args=[ref.id]), {"recipient": rec.id})
         self.assertEqual(r.status_code, 403)
@@ -159,7 +159,7 @@ class RoutingTreeReferralTests(TestCase):
         r = self.refer(s, units=["other_sector"], follow=True)
         self.assertEqual(r.status_code, 200)
         self.assertIn("غير متاح لك للإحالة", r.content.decode())
-        self.assertFalse(LogReferral.objects.filter(subject=s).exists())
+        self.assertFalse(LogReferral.objects.filter(record=s).exists())
         self.assertEqual(s.actions.count(), 1)
 
     # ---- أكثر من محال إليه ----
@@ -167,7 +167,7 @@ class RoutingTreeReferralTests(TestCase):
         s = self.mk()
         r = self.refer(s, users=["colleague", "secretary"], units=["dept_head"])
         self.assertEqual(r.status_code, 302)
-        ref = LogReferral.objects.get(subject=s)
+        ref = LogReferral.objects.get(record=s)
         self.assertEqual(ref.recipients.count(), 3)
         self.assertEqual(ref.status, LogReferral.Status.PENDING)
         self.assertEqual(ref.target_user, self.u["colleague"])  # المحال إليه الأول في السجل
@@ -200,7 +200,7 @@ class RoutingTreeReferralTests(TestCase):
     def test_09_one_return_keeps_the_other_recipients_open(self):
         s = self.mk()
         self.refer(s, users=["colleague", "secretary"])
-        ref = LogReferral.objects.get(subject=s)
+        ref = LogReferral.objects.get(record=s)
         first = ref.recipients.get(target_user=self.u["colleague"])
         self.cl("colleague").post(reverse("adminlog:referral_return", args=[ref.id]),
                                   {"recipient": first.id, "reason": "خارج اختصاصي"})
@@ -224,7 +224,7 @@ class RoutingTreeReferralTests(TestCase):
                       self.cl("employee").get(reverse("adminlog:new")).content.decode())
         r = self.refer(s, who="employee", users=["colleague"], follow=True)
         self.assertIn("غير متاح لك للإحالة", r.content.decode())
-        self.assertFalse(LogReferral.objects.filter(subject=s).exists())
+        self.assertFalse(LogReferral.objects.filter(record=s).exists())
         self.assertEqual(s.actions.count(), 1)
         detail = self.cl("employee").get(reverse("adminlog:detail", args=[s.id])).content.decode()
         self.assertIn("لا يوجد أشخاص متاحون لك للإحالة", detail)
@@ -236,8 +236,8 @@ class RoutingTreeReferralTests(TestCase):
             "refer_unit_ids": [str(self.units["employee"].id)], "refer_required": "حصر المرفقات",
             "refer_state": str(self.state_id), "refer_due": self.due})
         self.assertEqual(r.status_code, 302)
-        s = LogSubject.objects.get(title="طلب إلى القسم كوحدة")
-        ref = LogReferral.objects.get(subject=s)
+        s = LogRecord.objects.get(subject__title="طلب إلى القسم كوحدة")
+        ref = LogReferral.objects.get(record=s)
         self.assertEqual(ref.recipients.get().target_unit, self.units["employee"])
         self.assertIn(s.title, self.cl("colleague").get(reverse("adminlog:inbox")).content.decode())
 
@@ -248,7 +248,7 @@ class RoutingTreeReferralTests(TestCase):
             "refer_state": str(self.state_id)})
         self.assertEqual(r.status_code, 200)
         self.assertIn("غير متاح لك للإحالة", r.content.decode())
-        self.assertFalse(LogSubject.objects.filter(title="محاولة خارج النطاق").exists())
+        self.assertFalse(LogRecord.objects.filter(subject__title="محاولة خارج النطاق").exists())
 
     def test_13_unit_recipient_sees_the_record_after_referral(self):
         s = self.mk()

@@ -7,7 +7,7 @@ from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
 from accounts.models import Role, UserRoleAssignment
-from adminlog.models import ActionType, LogAction, LogSubject, State, SubjectClass
+from adminlog.models import ActionType, LogAction, LogRecord, State, SubjectClass
 from tests.docarchive_fixture import PDF, build
 
 _VAULT = tempfile.mkdtemp()
@@ -47,7 +47,7 @@ class LogMatrix(TestCase):
         if files:
             data["docfile"] = SimpleUploadedFile("a.pdf", PDF, "application/pdf")
         r = self.cl("employee").post(reverse("adminlog:new"), data)
-        return r, LogSubject.objects.filter(title=title).first()
+        return r, LogRecord.objects.filter(subject__title=title).first()
 
     def test_01_seed_lookups_are_data(self):
         rec("lookups", "التصنيفات والحالات وتصنيفات الإجراءات موجودة كبيانات في الجداول", (6, 5, 4), (SubjectClass.objects.count(), ActionType.objects.count(), State.objects.count()))
@@ -62,7 +62,7 @@ class LogMatrix(TestCase):
 
     def test_02_visibility_by_role(self):
         r, s = self.mk("موضوع الرؤية")
-        rec("create", "الموظف ينشئ موضوعا: يُحفظ ويتحول للسجل", (302, 1), (r.status_code, LogSubject.objects.filter(title="موضوع الرؤية").count()))
+        rec("create", "الموظف ينشئ موضوعا: يُحفظ ويتحول للسجل", (302, 1), (r.status_code, LogRecord.objects.filter(subject__title="موضوع الرؤية").count()))
         want = {"employee": True, "secretary": True, "colleague": False, "section_head": True, "dept_head": True, "general_manager": True,
                 "sector_head": True, "other_sector": False, "admin": True}
         for role, exp in want.items():
@@ -84,59 +84,59 @@ class LogMatrix(TestCase):
         t = ActionType.objects.get(name="متابعة")
         c = self.cl("section_head")
         add = lambda state, date, note="": c.post(reverse("adminlog:action_add", args=[s.id]), {"action_type": t.id, "state": st[state].id, "action_date": date, "note": note})
-        rec("state", "بعد التسجيل: الحالة جديد", "جديد", LogSubject.objects.get(pk=s.id).current_state.name)
+        rec("state", "بعد التسجيل: الحالة جديد", "جديد", LogRecord.objects.get(pk=s.id).current_state.name)
         add("تحت الإجراء", "2026-12-03", "x")
-        rec("state", "إجراء جديد بحالة تحت الإجراء: الحالة الحالية تتبعه", "تحت الإجراء", LogSubject.objects.get(pk=s.id).current_state.name)
+        rec("state", "إجراء جديد بحالة تحت الإجراء: الحالة الحالية تتبعه", "تحت الإجراء", LogRecord.objects.get(pk=s.id).current_state.name)
         add("معلق", "2026-12-05")
-        rec("state", "إجراء أحدث بحالة معلق", "معلق", LogSubject.objects.get(pk=s.id).current_state.name)
+        rec("state", "إجراء أحدث بحالة معلق", "معلق", LogRecord.objects.get(pk=s.id).current_state.name)
         add("تم", "2026-12-02")
-        rec("state", "إجراء بتاريخ أقدم لا يغيّر الحالة الحالية (آخر إجراء بالتاريخ)", "معلق", LogSubject.objects.get(pk=s.id).current_state.name)
-        latest = LogAction.objects.filter(subject=s).order_by("-action_date", "-id").first()
+        rec("state", "إجراء بتاريخ أقدم لا يغيّر الحالة الحالية (آخر إجراء بالتاريخ)", "معلق", LogRecord.objects.get(pk=s.id).current_state.name)
+        latest = LogAction.objects.filter(record=s).order_by("-action_date", "-id").first()
         c.post(reverse("adminlog:action_edit", args=[latest.id]), {"action_type": t.id, "state": st["تم"].id, "action_date": "2026-12-05", "note": "عدّلت"})
-        rec("state", "تعديل حالة آخر إجراء يغيّر الحالة الحالية", "تم", LogSubject.objects.get(pk=s.id).current_state.name)
-        old = LogAction.objects.filter(subject=s).order_by("action_date", "id").first()
+        rec("state", "تعديل حالة آخر إجراء يغيّر الحالة الحالية", "تم", LogRecord.objects.get(pk=s.id).current_state.name)
+        old = LogAction.objects.filter(record=s).order_by("action_date", "id").first()
         c.post(reverse("adminlog:action_edit", args=[old.id]), {"action_type": t.id, "state": st["معلق"].id, "action_date": "2026-12-01", "note": "قديم"})
-        rec("state", "تعديل حالة إجراء قديم لا يغيّر الحالة الحالية", "تم", LogSubject.objects.get(pk=s.id).current_state.name)
+        rec("state", "تعديل حالة إجراء قديم لا يغيّر الحالة الحالية", "تم", LogRecord.objects.get(pk=s.id).current_state.name)
         c.post(reverse("adminlog:action_edit", args=[old.id]), {"action_type": t.id, "state": st["معلق"].id, "action_date": "2026-12-20", "note": "صار الأحدث"})
-        rec("state", "تعديل تاريخ إجراء قديم ليصير الأحدث: الحالة تتبعه", "معلق", LogSubject.objects.get(pk=s.id).current_state.name)
+        rec("state", "تعديل تاريخ إجراء قديم ليصير الأحدث: الحالة تتبعه", "معلق", LogRecord.objects.get(pk=s.id).current_state.name)
         a = LogAction.objects.get(pk=old.id)
         rec("state", "التعديل يسجَّل باسم من عدّل", ("section_head", True), (a.edited_by.username, a.edited_at is not None))
         html = self.cl("employee").get(reverse("adminlog:detail", args=[s.id])).content.decode()
         rec("state", "صفحة الموضوع تعرض الحالة الحالية وكل الإجراءات", True, "معلق" in html and html.count(">تعديل<") >= 4)
         rec("state", "الموظف (غير القيادي) يضيف ويعدّل إجراءات موضوعه", 302, self.cl("employee").post(reverse("adminlog:action_add", args=[s.id]), {"action_type": t.id, "state": st["تم"].id, "action_date": "2026-12-25"}).status_code)
-        rec("state", "…والحالة الحالية صارت تم", "تم", LogSubject.objects.get(pk=s.id).current_state.name)
+        rec("state", "…والحالة الحالية صارت تم", "تم", LogRecord.objects.get(pk=s.id).current_state.name)
 
     def test_04_files_and_inputs(self):
         r, s = self.mk("موضوع الملفات")
         t, st = ActionType.objects.first(), State.objects.first()
         c = self.cl("employee")
         base = {"action_type": t.id, "state": st.id, "action_date": "2026-12-06"}
-        n0 = LogAction.objects.filter(subject=s).count()
+        n0 = LogAction.objects.filter(record=s).count()
         bad = [("بدون تصنيف", {**base, "action_type": ""}), ("بدون حالة", {**base, "state": ""}), ("تاريخ خاطئ", {**base, "action_date": "x"}),
                ("حالة وهمية", {**base, "state": 99999})]
         for name, d in bad:
             c.post(reverse("adminlog:action_add", args=[s.id]), d)
-            rec("invalid", "إجراء " + name + ": يُرفض ولا يُحفظ", n0, LogAction.objects.filter(subject=s).count())
+            rec("invalid", "إجراء " + name + ": يُرفض ولا يُحفظ", n0, LogAction.objects.filter(record=s).count())
         c.post(reverse("adminlog:action_add", args=[s.id]), {**base, "docfile": SimpleUploadedFile("v.exe", b"MZ\x00bad", "application/octet-stream")})
-        rec("invalid", "إجراء بملف exe: يُرفض", n0, LogAction.objects.filter(subject=s).count())
+        rec("invalid", "إجراء بملف exe: يُرفض", n0, LogAction.objects.filter(record=s).count())
         c.post(reverse("adminlog:action_add", args=[s.id]), {**base, "docfile": SimpleUploadedFile("f.pdf", b"not pdf", "application/pdf")})
-        rec("invalid", "إجراء بملف PDF مزيف: يُرفض", n0, LogAction.objects.filter(subject=s).count())
+        rec("invalid", "إجراء بملف PDF مزيف: يُرفض", n0, LogAction.objects.filter(record=s).count())
         with self.settings(MAX_UPLOAD_SIZE_MB=1):
             c.post(reverse("adminlog:action_add", args=[s.id]), {**base, "docfile": SimpleUploadedFile("b.pdf", PDF + b"0" * (1024 * 1024 + 5), "application/pdf")})
-        rec("invalid", "إجراء بملف أكبر من الحد: يُرفض", n0, LogAction.objects.filter(subject=s).count())
+        rec("invalid", "إجراء بملف أكبر من الحد: يُرفض", n0, LogAction.objects.filter(record=s).count())
         c.post(reverse("adminlog:action_add", args=[s.id]), {**base, "note": "ok", "docfile": SimpleUploadedFile("ok.pdf", PDF, "application/pdf")})
-        a = LogAction.objects.filter(subject=s).order_by("-id").first()
-        rec("files", "إجراء صحيح بملف: يُحفظ ومعه الملف", (n0 + 1, 1), (LogAction.objects.filter(subject=s).count(), a.files.count()))
+        a = LogAction.objects.filter(record=s).order_by("-id").first()
+        rec("files", "إجراء صحيح بملف: يُحفظ ومعه الملف", (n0 + 1, 1), (LogAction.objects.filter(record=s).count(), a.files.count()))
         c.post(reverse("adminlog:action_edit", args=[a.id]), {**base, "docfile": SimpleUploadedFile("two.png", b"\x89PNG\r\n\x1a\n0000", "image/png")})
         rec("files", "تعديل إجراء وإضافة ملف ثان", 2, a.files.count())
         for name, d in (("عنوان فارغ", {"title": ""}), ("تصنيف وهمي", {"classification": 99999}), ("تاريخ خاطئ", {"start_date": "zz"})):
             data = {"title": "ب", "classification": SubjectClass.objects.first().id, "start_date": "2026-12-01", **d}
-            before = LogSubject.objects.count()
+            before = LogRecord.objects.count()
             c.post(reverse("adminlog:new"), data)
-            rec("invalid", "موضوع جديد " + name + ": يُرفض", before, LogSubject.objects.count())
-        before = LogSubject.objects.count()
+            rec("invalid", "موضوع جديد " + name + ": يُرفض", before, LogRecord.objects.count())
+        before = LogRecord.objects.count()
         r2, s2 = self.mk("بلا ملفات", files=False)
-        rec("files", "موضوع بدون ملفات مسموح (المرفقات اختيارية)", (302, before + 1), (r2.status_code, LogSubject.objects.count()))
+        rec("files", "موضوع بدون ملفات مسموح (المرفقات اختيارية)", (302, before + 1), (r2.status_code, LogRecord.objects.count()))
         rec("access", "بدون دخول: تحويل لتسجيل الدخول", (302, 302), (Client().get(reverse("adminlog:browse")).status_code, Client().get(reverse("adminlog:new")).status_code))
         html = c.get(reverse("adminlog:new")).content.decode()
         rec("form", "نموذج الموضوع: زر الاسكانر ورفع الملف وحقل الملاحظة موجودة", True, "data-pf-scan" in html and "data-pf-pick" in html and 'name="note"' in html)

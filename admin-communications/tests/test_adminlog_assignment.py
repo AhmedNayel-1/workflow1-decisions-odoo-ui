@@ -6,7 +6,7 @@ from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from adminlog.models import ActionType, LogAction, LogSubject, State, SubjectClass
+from adminlog.models import ActionType, LogAction, LogRecord, State, SubjectClass
 from notifications.models import Notification
 from tests.docarchive_fixture import build
 
@@ -30,7 +30,7 @@ class LogAssignment(TestCase):
         c = self.cl("employee")
         c.post(reverse("adminlog:new"), {"title": title, "classification": SubjectClass.objects.first().id,
                                          "start_date": "2026-12-01", "note": "تسجيل"})
-        return LogSubject.objects.get(title=title)
+        return LogRecord.objects.get(subject__title=title)
 
     def add(self, s, state=None, assignee=None, due=None, who="employee"):
         data = {"action_type": ActionType.objects.first().id,
@@ -94,7 +94,7 @@ class LogAssignment(TestCase):
 
     def test_05_editing_older_action_does_not_notify(self):
         s = self.mk()
-        first = LogAction.objects.get(subject=s)
+        first = LogAction.objects.get(record=s)
         self.add(s, assignee=self.u["colleague"], due=self.tomorrow)
         Notification.objects.all().delete()
         self.cl("employee").post(reverse("adminlog:action_edit", args=[first.id]),

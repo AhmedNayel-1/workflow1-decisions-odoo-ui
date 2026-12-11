@@ -29,9 +29,12 @@ class Command(BaseCommand):
             self.stdout.write("REAL_DATA=1: تم تخطي بيانات الأرشيف التجريبية.")
             # موظفون وهميون فقط ليعمل قسم «الموظفون داخل القرار» على المعاينة
             call_command("seed_fake_employees")
+            call_command("seed_adminlog_demo")
             return
         if options.get("reseed") or os.environ.get("FORCE_DEMO_RESEED", "").lower() in ("1", "true", "yes"):
             self.stdout.write("إعادة زرع بيانات الأرشيف التجريبية (reseed).")
             call_command("seed_demo", force=True)
         else:
             call_command("seed_demo")
+        # بيانات السجل الإداري: موضوعات بقصة وتواريخ متباعدة (آمن للتكرار)
+        call_command("seed_adminlog_demo")

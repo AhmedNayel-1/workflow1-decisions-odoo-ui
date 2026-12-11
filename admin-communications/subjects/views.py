@@ -39,6 +39,7 @@ from .models import SubjectActionFile
 from .models import SubjectAction, Annotation, NoticeRecord, OutgoingCorrespondence, Memo, Subject, SubjectAccessGrant, SubjectSuspension
 from .guidance import build_subject_guidance
 from .services import OptimisticLockError, SubjectService
+from .write_service import ADMIN_COMMS, FOLLOWUP, SubjectWriteService
 
 
 def build_subject_cards(user, items):
@@ -310,7 +311,11 @@ def subject_create(request):
             if first_to:
                 owner = first_to
 
-        subject = SubjectService.create_subject(
+        # الكتابة من طبقة الكتابة الواحدة: نفس القواعد ونفس الحقول، بلا قواعد خاصة في الشاشة
+        _ns = getattr(getattr(request, "resolver_match", None), "namespace", "") or ""
+        subject = SubjectWriteService.create_subject(
+            app=(FOLLOWUP if _ns == "followup" else ADMIN_COMMS),
+            actor=request.user,
             title=title,
             description=request.POST.get("description", ""),
             transaction_type=tx_type,
@@ -318,7 +323,6 @@ def subject_create(request):
             org_unit=org_unit,
             confidentiality=conf,
             priority=prio,
-            created_by=request.user,
             current_owner=owner,
             applicant_name=request.POST.get("applicant_name", ""),
             external_source=(
