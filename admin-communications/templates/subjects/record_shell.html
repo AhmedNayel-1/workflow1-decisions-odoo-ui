@@ -24,6 +24,7 @@ show(t&&t.classList.contains('o_panel')?h:(def&&def.getAttribute('data-jump')));
     {% block record_status %}{% include "partials/record_status.html" %}{% endblock %}
     {% if record.guidance %}<div class="o_guidance" role="note">{{ record.guidance }}</div>{% endif %}
     <div class="o_two">
+    <div class="o_right">
     <div class="o_sheet">
       <div class="o_sheet_head">
         <div class="o_name_block">
@@ -43,6 +44,8 @@ show(t&&t.classList.contains('o_panel')?h:(def&&def.getAttribute('data-jump')));
           {% for r in record.rows %}<div class="o_field"><span class="o_label">{{ r.label }}</span><span class="o_value{% if r.num %} num{% endif %}">{{ r.value|default:"—" }}</span></div>{% endfor %}
         </div>
       </div>
+    </div>
+    <div class="o_activity_card">{% block record_activity %}{% endblock %}</div>
     </div>
     <div class="o_side_card">
       <div class="o_notebook">

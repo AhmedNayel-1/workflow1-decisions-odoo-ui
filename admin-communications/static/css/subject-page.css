@@ -63,7 +63,11 @@
 /* لوحتان منفصلتان: كارت الموضوع (الرأس + التفاصيل) على اليمين، وسجل النشاط كارت مستقل على
    الشمال بحدوده الخاصة. مفيش غلاف واحد بيضم الاتنين. */
 .o_form_view .o_two{display:flex;gap:18px;align-items:flex-start}
-.o_form_view .o_two > .o_sheet{flex:0 0 54%;min-width:420px;margin-top:8px}
+.o_form_view .o_two > .o_right{flex:0 0 54%;min-width:420px}
+.o_form_view .o_two > .o_right > .o_sheet{margin-top:8px}
+.o_form_view .o_activity_card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+  padding:14px 16px 12px;margin-top:18px}
+.o_form_view .o_activity_card:empty{display:none}
 .o_form_view .o_side_card{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);
   border-radius:var(--r);padding:14px 16px 12px;margin-top:8px}
 .o_form_view .o_side_card .o_panels{overflow-x:auto}
@@ -72,7 +76,7 @@
 .o_form_view .o_split_desc{order:2;flex:1;min-width:0}
 @media (max-width:900px){
   .o_form_view .o_two{flex-direction:column}
-  .o_form_view .o_two > .o_sheet,.o_form_view .o_side_card{flex:1 1 auto;width:100%;min-width:0}
+  .o_form_view .o_two > .o_right,.o_form_view .o_side_card{flex:1 1 auto;width:100%;min-width:0}
   .o_form_view .o_split{flex-direction:column}
   .o_form_view .o_split .o_group,.o_form_view .o_split_desc{flex:1 1 auto;width:100%;min-width:0}
 }
