@@ -71,7 +71,14 @@
    1120. هامش الصفحة نفسه محدد بـ !important في odoo-shell.css فمش بيتغير من هنا، وباقي
    صفحات التطبيق زي ما هي. */
 .o_form_view{max-width:none}
-.o_form_view .o_two{display:flex;gap:16px;align-items:flex-start}
+.o_form_view .o_two{display:flex;gap:16px;align-items:stretch}
+/* الكروت التلاتة بنفس ارتفاع الصف: الصف نفسه متمدد على أعلى كارت، وبسقف ارتفاع الشاشة
+   (211px رأس ثابت فوق الكروت)، فمفيش صفحة بتطول ولا كارت فاضي جنب كارت طويل. اللي جواه
+   أطول من الصف بيعمل سكرول جوه الكارت نفسه. */
+.o_form_view .o_two > .o_right > .o_sheet,
+.o_form_view .o_activity_card,
+.o_form_view .o_two > .od-chatter,
+.o_form_view .o_side_card{max-height:calc(100vh - 245px);min-height:300px;overflow-y:auto}
 .o_form_view .o_two > .o_right{display:contents}
 .o_form_view .o_two > .o_right > .o_sheet{order:1;flex:0 0 36%;min-width:330px;margin-top:8px}
 .o_form_view .o_two > .o_right > .o_sheet .o_split{flex-direction:column;gap:12px}
@@ -98,8 +105,8 @@
 .o_form_view .o_split .o_group{order:1;flex:0 0 300px;min-width:280px;grid-template-columns:1fr;padding-top:0}
 .o_form_view .o_split_desc{order:2;flex:1;min-width:0}
 @media (max-width:900px){
-  .o_form_view .o_two{flex-direction:column}
-  .o_form_view .o_two > .o_right > .o_sheet,.o_form_view .o_activity_card,.o_form_view .o_two > .od-chatter,.o_form_view .o_side_card{flex:1 1 auto;width:100%;min-width:0}
+  .o_form_view .o_two{flex-direction:column;align-items:stretch}
+  .o_form_view .o_two > .o_right > .o_sheet,.o_form_view .o_activity_card,.o_form_view .o_two > .od-chatter,.o_form_view .o_side_card{flex:1 1 auto;width:100%;min-width:0;max-height:none;min-height:0;overflow:visible}
   .o_form_view .o_split{flex-direction:column}
   .o_form_view .o_split .o_group,.o_form_view .o_split_desc{flex:1 1 auto;width:100%;min-width:0}
 }
