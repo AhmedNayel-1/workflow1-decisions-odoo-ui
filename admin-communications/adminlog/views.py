@@ -274,8 +274,6 @@ def detail(request, pk):
     _vals = rv.subject_values(s.subject, _holder)
     # الاستحقاق في السجل مشتق من آخر إجراء، مش من حقل الموضوع المشترك
     _vals["الاستحقاق"] = s.due_date.strftime("%Y-%m-%d") if s.due_date else ""
-    _vals["تصنيف السجل"] = s.subject.transaction_type.name if getattr(s.subject, "transaction_type_id", None) else ""
-    _vals["حالة السجل"] = s.current_state.name if s.current_state else ""
     record = {
         "title": s.subject.title,
         "number": s.subject.internal_number,
