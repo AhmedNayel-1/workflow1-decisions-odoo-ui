@@ -343,6 +343,13 @@ class SubjectService:
             delegation=delegation,
             description=f"تم إنشاء الموضوع ({subject.internal_number}): {subject.title}",
         )
+        # موضوع الاتصالات/المتابعة بيتسجل في السجل الإداري من لحظة إنشائه، بنفس رقمه وتاريخه،
+        # فمافيش موضوع بيغيب عن السجل ومحتاج خطوة تحويل. موضوع السجل نفسه (comms_handled=False)
+        # ما بيدخلش هنا لأنه بياخد صف المعالجة من شاشته.
+        if comms_handled:
+            from adminlog.auto import auto_register
+
+            auto_register(subject, actor=created_by)
         return subject
 
     @staticmethod

@@ -38,7 +38,12 @@ def can_hand_to_log(user, subject) -> bool:
     """
     if not user or not user.is_authenticated or subject is None:
         return False
-    if hasattr(subject, "adminlog_record"):
+    from adminlog.auto import is_unclassified
+
+    # كل موضوع اتصالات بقى له صف في السجل من لحظة إنشائه بتصنيف «غير مصنّف». التحويل في الحالة
+    # دي معناه تحديد التصنيف الحقيقي، مش فتح صف جديد.
+    record = getattr(subject, "adminlog_record", None)
+    if record is not None and not is_unclassified(record):
         return False
     if subject.status in (Subject.Status.CLOSED, Subject.Status.CANCELLED, Subject.Status.REJECTED):
         return False
@@ -80,7 +85,10 @@ def hand_to_log(*, subject, actor, classification, start_date=None, assignee=Non
 
     if not can_hand_to_log(actor, subject):
         raise PermissionDenied("لا تملك صلاحية تحويل هذا الموضوع إلى السجل الإداري.")
-    if hasattr(subject, "adminlog_record"):
+    from adminlog.auto import is_unclassified
+
+    record = getattr(subject, "adminlog_record", None)
+    if record is not None and not is_unclassified(record):
         raise ValidationError("الموضوع موجود في السجل الإداري بالفعل.")
     if classification is None:
         raise ValidationError("اختر تصنيف الموضوع في السجل الإداري.")
@@ -89,11 +97,30 @@ def hand_to_log(*, subject, actor, classification, start_date=None, assignee=Non
     if action_type is None or state is None:
         raise ValidationError("لا توجد تصنيفات إجراء أو حالات مفعّلة في السجل الإداري.")
     day = start_date or timezone.localdate()
-    record = LogRecord.objects.create(subject=subject, classification=classification, start_date=day)
-    action = LogAction.objects.create(
-        record=record, action_type=action_type, state=state, note=note or FIRST_ACTION_NOTE,
-        action_date=day, created_by=actor, assigned_to=assignee or actor,
-    )
+    if record is None:
+        record = LogRecord.objects.create(subject=subject, classification=classification, start_date=day)
+        action = LogAction.objects.create(
+            record=record, action_type=action_type, state=state, note=note or FIRST_ACTION_NOTE,
+            action_date=day, created_by=actor, assigned_to=assignee or actor,
+        )
+    else:
+        # صف التسجيل التلقائي: يتحدّث تصنيفه وإجراءه الأول بدل ما يتفتح صف أو إجراء تاني
+        record.classification = classification
+        record.start_date = day
+        record.save(update_fields=["classification", "start_date"])
+        action = record.actions.order_by("id").first()
+        if action is None:
+            action = LogAction.objects.create(
+                record=record, action_type=action_type, state=state, note=note or FIRST_ACTION_NOTE,
+                action_date=day, created_by=actor, assigned_to=assignee or actor,
+            )
+        else:
+            action.action_type = action_type
+            action.state = state
+            action.note = note or FIRST_ACTION_NOTE
+            action.action_date = day
+            action.assigned_to = assignee or actor
+            action.save()
     SubjectAction.objects.create(
         subject=subject, user=actor, label=LBL_TO_LOG,
         notes="تحويل من الاتصالات الإدارية إلى السجل الإداري (تصنيف: %s)." % classification.name,
@@ -175,8 +202,12 @@ def hand_to_comms(*, subject, actor, transaction_type, direction, confidentialit
 
 def bridge_comms(user, subject):
     """ما يُعرض في شاشة موضوع الاتصالات/المتابعة: إمكانية التحويل، ورابط السجل إن وُجد."""
-    bridge = {"can_hand_to_log": can_hand_to_log(user, subject), "to_other": None}
+    from adminlog.auto import is_unclassified
+
     record = getattr(subject, "adminlog_record", None)
+    # موضوع ليه صف تسجيل تلقائي بتصنيف «غير مصنّف»: الخطوة المتبقية هي تحديد التصنيف نفسه
+    label = "تحديد تصنيف السجل" if (record is not None and is_unclassified(record)) else "تحويل إلى السجل الإداري"
+    bridge = {"can_hand_to_log": can_hand_to_log(user, subject), "to_other": None, "hand_to_log_label": label}
     if record is not None:
         from adminlog.visibility import visible_records
 

@@ -7,7 +7,7 @@
 {% if can_close %}<button class="sp-btn" type="button" data-lite-open="dlg-close">إغلاق الموضوع</button>{% endif %}
 <details class="sp-more"><summary class="sp-btn sp-btn-quiet">أدوات أخرى</summary>
   <div class="sp-more-pop">
-    {% if bridge.can_hand_to_log %}<a class="sp-more-it" href="{% url 'subjects:handover_to_log' subject.id %}">تحويل إلى السجل الإداري</a>{% endif %}
+    {% if bridge.can_hand_to_log %}<a class="sp-more-it" href="{% url 'subjects:handover_to_log' subject.id %}">{{ bridge.hand_to_log_label|default:"تحويل إلى السجل الإداري" }}</a>{% endif %}
 
     {% for rc in my_steps %}{% if forloop.first %}
       <form method="post" action="{% url 'followup:respond' rc.id %}" class="sp-note-form">{% csrf_token %}<input class="in sm" name="response_notes" placeholder="ملاحظة على الرد (اختياري)"><button class="sp-more-it" name="action" value="complete" type="submit">إنهاء الخطوة مع ملاحظة</button></form>

@@ -65,9 +65,14 @@ def handover_to_log(request, subject_id):
             else:
                 messages.success(request, "تم تحويل الموضوع إلى السجل الإداري بنفس رقمه وتاريخه.")
                 return redirect("%s?saved=1" % _detail_url(record))
+    from adminlog.auto import is_unclassified
+
+    record = getattr(subject, "adminlog_record", None)
     return render(request, "subjects/handover_log.html", {
         "subject": subject, "errors": errors, "form": form,
         "classes": SubjectClass.objects.filter(is_active=True), "users": active_users(),
+        # موضوع له صف تسجيل تلقائي بتصنيف «غير مصنّف»: الشاشة دي بتحدد تصنيفه بدل ما تفتح صف جديد
+        "upgrade": record is not None and is_unclassified(record),
     })
 
 
