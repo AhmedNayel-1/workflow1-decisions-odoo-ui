@@ -20,6 +20,14 @@ from subjects.write_service import ADMIN_COMMS, ADMIN_LOG_TX_CODE, FOLLOWUP, Sub
 from tests.docarchive_fixture import build
 
 
+def _first_tx_id():
+    """أول نوع معاملة حقيقي؛ يتعمل لو القاعدة فاضية (الاختبارات اللي ما بتزرعش البيانات)."""
+    tx = TransactionType.objects.filter(is_active=True).exclude(code="ADMIN_LOG").first()
+    if tx is None:
+        tx = TransactionType.objects.create(code="TEST_TX", name="نوع تجريبي", is_active=True)
+    return tx.id
+
+
 class UnifiedSubjectCoreTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -33,7 +41,7 @@ class UnifiedSubjectCoreTests(TestCase):
     def register(self, title="موضوع موحّد"):
         r = self.cl("employee").post(
             reverse("adminlog:new"),
-            {"title": title, "classification": SubjectClass.objects.first().id,
+            {"title": title, "tx": _first_tx_id(),
              "start_date": timezone.localdate().isoformat(), "note": "تسجيل"},
         )
         self.assertEqual(r.status_code, 302)
@@ -43,7 +51,7 @@ class UnifiedSubjectCoreTests(TestCase):
         record = self.register()
         self.assertEqual(Subject.all_objects.filter(title="موضوع موحّد").count(), 1)
         self.assertEqual(record.subject.title, "موضوع موحّد")
-        self.assertEqual(record.subject.transaction_type.code, ADMIN_LOG_TX_CODE)
+        self.assertEqual(record.subject.transaction_type_id, _first_tx_id())
         self.assertEqual(record.subject.created_by, self.u["employee"])
         self.assertEqual(record.subject.org_unit, self.units["employee"])
 

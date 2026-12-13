@@ -65,7 +65,7 @@
         {% if perms.can_act %}<a class="btn" href="#action-upload" data-open-details>{% icon 'upload' 'sm' %} رفع مستند</a>{% endif %}
         {% if perms.can_edit %}<a class="btn" href="#action-edit" data-open-details>{% icon 'edit' 'sm' %} تعديل البيانات</a>{% endif %}
         <details class="o_more"><summary class="btn">أدوات أخرى</summary><div class="o_more_pop">
-          {% if bridge.can_hand_to_log %}<a href="{% url 'subjects:handover_to_log' subject.id %}">{% icon 'share' 'sm' %} {{ bridge.hand_to_log_label|default:"تحويل إلى السجل الإداري" }}</a>{% endif %}
+          {% if bridge.can_hand_to_log %}<a href="{% url 'subjects:handover_to_log' subject.id %}">{% icon 'share' 'sm' %} تحويل إلى السجل الإداري</a>{% endif %}
           {% if active_suspension and perms.can_resume %}<a href="#action-resume" data-open-details>{% icon 'refresh' 'sm' %} استئناف بعد التعليق</a>{% endif %}
           {% if guide and not actionable_recipient and guide.primary.href != ref_url %}{% include "partials/guide_act.html" with a=guide.primary cls="o_menu_item" %}{% endif %}
           {% if perms.can_decide %}<a href="{% url 'decisions:decision_create' subject.id %}">{% icon 'gavel' 'sm' %} إعداد قرار</a>{% endif %}

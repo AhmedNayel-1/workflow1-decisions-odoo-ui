@@ -14,7 +14,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
-from adminlog.auto import AUTO_NOTE, UNCLASSIFIED_NAME, auto_register
+from adminlog.auto import AUTO_NOTE, auto_register
 from adminlog.models import LogAction, LogRecord, SubjectClass
 from core.models import ConfidentialityLevel, PriorityLevel, TransactionType
 from subjects.models import Subject
@@ -95,45 +95,19 @@ class AutoRegisterTests(TestCase):
         html = self.cl("other_sector").get(reverse("adminlog:browse")).content.decode()
         self.assertNotIn("موضوع قطاع تاني", html)
 
-    # ------------------------------------------------ تحديد التصنيف بعد التسجيل
+    # ------------------------------------------------ مفيش تحويل يدوي بعد التسجيل التلقائي
 
-    def test_06_classifying_an_auto_row_updates_the_same_row_and_action(self):
+    def test_06_manual_handover_is_refused_because_the_row_exists(self):
         subject = self.comms_subject()
-        self.assertTrue(
-            self.cl("employee").get(reverse("adminlog:browse")).content.decode().count("طلب تجديد إجازة") >= 1
-        )
-        page = self.cl("employee").get(reverse("subjects:handover_to_log", args=[subject.pk]))
-        self.assertContains(page, "تحديد تصنيف السجل")
-        classification = SubjectClass.objects.exclude(name=UNCLASSIFIED_NAME).first()
-        r = self.cl("employee").post(reverse("subjects:handover_to_log", args=[subject.pk]), {
-            "classification": classification.id,
-            "start_date": (timezone.localdate() - timedelta(days=1)).isoformat(),
-            "assignee": self.u["colleague"].id, "note": "تصنيف من الاتصالات",
-        })
-        self.assertEqual(r.status_code, 302)
+        url = reverse("subjects:handover_to_log", args=[subject.pk])
+        self.assertEqual(self.cl("employee").get(url).status_code, 403)
         self.assertEqual(LogRecord.objects.filter(pk=subject.pk).count(), 1)
-        record = LogRecord.objects.get(pk=subject.pk)
-        self.assertEqual(record.classification_id, classification.id)
-        self.assertEqual(record.actions.count(), 1)
-        action = record.actions.get()
-        self.assertEqual(action.note, "تصنيف من الاتصالات")
-        self.assertEqual(action.assigned_to_id, self.u["colleague"].id)
-        # وبعد التصنيف مفيش تحويل تاني معروض
-        self.assertNotIn(
-            "تحديد تصنيف السجل",
-            self.cl("employee").get(reverse("subjects:subject_detail", args=[subject.pk])).content.decode(),
-        )
 
-    def test_07_outsider_cannot_classify_someone_elses_subject(self):
+    def test_07_outsider_cannot_reach_the_handover_screen(self):
         subject = self.comms_subject()
         outsider_client = Client()
         outsider_client.login(username="outsider", password="pw")
-        r = outsider_client.post(reverse("subjects:handover_to_log", args=[subject.pk]), {
-            "classification": SubjectClass.objects.exclude(name=UNCLASSIFIED_NAME).first().id,
-            "start_date": timezone.localdate().isoformat(), "assignee": self.outsider.id,
-        })
-        self.assertEqual(r.status_code, 403)
-        self.assertEqual(LogRecord.objects.get(pk=subject.pk).classification.name, subject.transaction_type.name)
+        self.assertEqual(outsider_client.get(reverse("subjects:handover_to_log", args=[subject.pk])).status_code, 403)
 
     def test_08_subject_created_directly_on_the_model_is_not_auto_registered(self):
         # الحد الفاصل: التسجيل التلقائي على مسار الكتابة الواحد (SubjectService)، لا على أي صف يُنشأ يدوياً

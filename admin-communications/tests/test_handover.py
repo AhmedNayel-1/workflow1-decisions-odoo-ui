@@ -19,9 +19,13 @@ from tests.docarchive_fixture import build
 
 
 def _first_tx_id():
+    """أول نوع معاملة حقيقي؛ يتعمل لو القاعدة فاضية (الاختبارات اللي ما بتزرعش البيانات)."""
     from core.models import TransactionType
 
-    return TransactionType.objects.filter(is_active=True).exclude(code="ADMIN_LOG").first().id
+    tx = TransactionType.objects.filter(is_active=True).exclude(code="ADMIN_LOG").first()
+    if tx is None:
+        tx = TransactionType.objects.create(code="TEST_TX", name="نوع تجريبي", is_active=True)
+    return tx.id
 
 
 class HandoverTests(TestCase):
@@ -55,57 +59,37 @@ class HandoverTests(TestCase):
 
     # ------------------------------------------------ الاتصالات ← السجل
 
-    def test_01_comms_subject_is_handed_to_the_log_on_the_same_record(self):
+    def test_01_comms_subject_arrives_in_the_log_on_its_own_row(self):
         subject = self.comms_subject()
         before = Subject.all_objects.count()
-        page = self.cl("employee").get(reverse("subjects:handover_to_log", args=[subject.id]))
-        self.assertEqual(page.status_code, 200)
-        r = self.cl("employee").post(reverse("subjects:handover_to_log", args=[subject.id]), {
-            "tx": _first_tx_id(),
-            "start_date": timezone.localdate().isoformat(),
-            "assignee": self.u["employee"].id, "note": "محال من الاتصالات",
-        })
-        self.assertEqual(r.status_code, 302)
-        self.assertEqual(Subject.all_objects.count(), before)  # مفيش موضوع جديد
         record = LogRecord.objects.get(pk=subject.id)
         self.assertEqual(record.subject_id, subject.id)
         self.assertEqual(record.subject.internal_number, subject.internal_number)
         self.assertEqual(record.actions.count(), 1)
-        self.assertEqual(record.actions.first().note, "محال من الاتصالات")
+        self.assertEqual(Subject.all_objects.count(), before)  # مفيش موضوع جديد
+        # ومفيش تحويل يدوي معروض: الصف موجود من لحظة التسجيل
+        self.assertEqual(self.cl("employee").get(reverse("subjects:handover_to_log", args=[subject.id])).status_code, 403)
 
     def test_02_handed_over_subject_stays_in_the_communications_list(self):
         subject = self.comms_subject()
-        self.cl("employee").post(reverse("subjects:handover_to_log", args=[subject.id]), {
-            "tx": _first_tx_id(),
-            "start_date": timezone.localdate().isoformat(),
-            "assignee": self.u["employee"].id,
-        })
-        # نفس الموضوع لسه في قوائم الاتصالات والمتابعة، وبقى ظاهر في السجل كذلك
         self.assertTrue(Subject.objects.filter(pk=subject.id).exists())
         self.assertEqual(self.cl("employee").get(reverse("subjects:subject_detail", args=[subject.id])).status_code, 200)
         browse = self.cl("employee").get(reverse("adminlog:browse"))
-        # القائمة بتربط على صفحة الموضوع في السجل، وده اللي يثبت إن الموضوع بقى ظاهر عندهم
         self.assertContains(browse, reverse("adminlog:detail", args=[subject.id]))
 
-    def test_03_comms_history_and_label_are_kept(self):
+    def test_03_comms_history_and_number_are_kept(self):
         subject = self.comms_subject()
-        self.cl("employee").post(reverse("subjects:handover_to_log", args=[subject.id]), {
-            "tx": _first_tx_id(),
-            "start_date": timezone.localdate().isoformat(),
-            "assignee": self.u["employee"].id,
-        })
-        labels = list(subject.actions.values_list("label", flat=True))
-        self.assertIn("تحويل إلى السجل الإداري", labels)
         self.assertEqual(subject.internal_number, Subject.all_objects.get(pk=subject.id).internal_number)
+        self.assertEqual(LogRecord.objects.get(pk=subject.id).subject.internal_number, subject.internal_number)
 
     def test_04_handing_over_twice_is_refused(self):
         subject = self.comms_subject()
         url = reverse("subjects:handover_to_log", args=[subject.id])
-        payload = {"tx": _first_tx_id(),
-                   "start_date": timezone.localdate().isoformat(), "assignee": self.u["employee"].id}
-        self.cl("employee").post(url, payload)
-        again = self.cl("employee").get(url)
-        self.assertEqual(again.status_code, 403)
+        self.assertEqual(self.cl("employee").get(url).status_code, 403)
+        r = self.cl("employee").post(url, {"classification": SubjectClass.objects.first().id,
+                                           "start_date": timezone.localdate().isoformat(),
+                                           "assignee": self.u["employee"].id})
+        self.assertEqual(r.status_code, 403)
         self.assertEqual(LogRecord.objects.filter(pk=subject.id).count(), 1)
 
     # ------------------------------------------------ السجل ← الاتصالات

@@ -11,10 +11,18 @@
 """
 from django.db import migrations
 
-# تصنيفات السجل القديمة اللي ليها نوع معاملة حقيقي بنفس المعنى
+# أنواع معاملات جديدة بطلب أحمد (13 ديسمبر، بكلامه: «ماشى») بنفس أسماء تصنيفات السجل القديمة،
+# عشان التحويل بالاسم يبقى بلا لبس وتظهر في نفس القائمة اللي الاتصالات والمتابعة بتقرأ منها.
+# «طلب» لسه ما اتقررش، فصفوفه تفضل على نوعها الداخلي لحد ما يقرر.
+NEW_TYPES = (("إجازة", "TYPE_LEAVE"), ("تسوية", "TYPE_SETTLEMENT"), ("عقود", "TYPE_CONTRACTS"))
+
+# تصنيفات السجل القديمة اللي ليها نوع معاملة حقيقي
 NAME_MAP = {
     "نقل": "طلب نقل موظف",
     "شكوى": "شكوى موظف",
+    "إجازة": "إجازة",
+    "تسوية": "تسوية",
+    "عقود": "عقود",
 }
 
 
@@ -22,6 +30,18 @@ def forwards(apps, schema_editor):
     LogRecord = apps.get_model("adminlog", "LogRecord")
     SubjectClass = apps.get_model("adminlog", "SubjectClass")
     TransactionType = apps.get_model("core", "TransactionType")
+
+    for name, code in NEW_TYPES:
+        TransactionType.objects.get_or_create(
+            name=name,
+            defaults={
+                "code": code,
+                "is_active": True,
+                "requires_committee": False,
+                "requires_decision": False,
+                "requires_execution_proof": False,
+            },
+        )
 
     for record in LogRecord.objects.select_related("subject", "classification").iterator():
         subject = record.subject

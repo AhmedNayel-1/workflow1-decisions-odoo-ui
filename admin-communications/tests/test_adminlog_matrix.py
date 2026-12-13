@@ -22,6 +22,16 @@ def rec(group, scenario, expected, actual):
     ROWS.append({"group": group, "scenario": scenario, "expected": str(expected), "actual": str(actual), "pass": expected == actual})
 
 
+def _first_tx_id():
+    """أول نوع معاملة حقيقي؛ يتعمل لو القاعدة فاضية (الاختبارات اللي ما بتزرعش البيانات)."""
+    from core.models import TransactionType
+
+    tx = TransactionType.objects.filter(is_active=True).exclude(code="ADMIN_LOG").first()
+    if tx is None:
+        tx = TransactionType.objects.create(code="TEST_TX", name="نوع تجريبي", is_active=True)
+    return tx.id
+
+
 @override_settings(SECURE_STORAGE_ROOT=_VAULT)
 class LogMatrix(TestCase):
     @classmethod

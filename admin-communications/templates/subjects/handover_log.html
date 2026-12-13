@@ -1,11 +1,11 @@
 {% extends "base.html" %}{% load ui_extras %}
-{% block title %}{% if upgrade %}تحديد تصنيف السجل{% else %}تحويل إلى السجل الإداري{% endif %}{% endblock %}
-{% block heading %}{% if upgrade %}تحديد تصنيف السجل{% else %}تحويل إلى السجل الإداري{% endif %}{% endblock %}
+{% block title %}تحويل إلى السجل الإداري{% endblock %}
+{% block heading %}تحويل إلى السجل الإداري{% endblock %}
 {% block extra_js %}<script>document.body.classList.add('odoo-ui');</script>{% endblock %}
 {% block content %}
 <div class="page-h od-list-heading"><div>
-  <h2>{% if upgrade %}تحديد تصنيف السجل{% else %}تحويل إلى السجل الإداري{% endif %}</h2>
-  <p>{% if upgrade %}الموضوع مسجَّل في السجل الإداري تلقائياً بتصنيف «غير مصنّف». اختَر تصنيفه الحقيقي، ويُحدَّث صف السجل نفسه بنفس الرقم والتاريخ من غير صف جديد.{% else %}نفس الموضوع ونفس الرقم والتاريخ. يُفتح له صف معالجة في السجل الإداري بأول إجراء، ويبقى في مكانه هنا كما هو.{% endif %}</p>
+  <h2>تحويل إلى السجل الإداري</h2>
+  <p>نفس الموضوع ونفس الرقم والتاريخ. يُفتح له صف معالجة في السجل الإداري بأول إجراء، ويبقى في مكانه هنا كما هو.</p>
 </div></div>
 <section class="panel" style="max-width:860px">
   <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;margin-bottom:14px">
@@ -30,7 +30,7 @@
     <label class="fld" style="margin-top:12px"><span>ملاحظة الإجراء الأول (اختياري)</span>
       <input class="in" name="note" maxlength="240" value="{{ form.note }}" placeholder="مثال: محال من الاتصالات الإدارية لمتابعة التنفيذ."></label>
     <div style="display:flex;gap:10px;margin-top:16px">
-      <button class="btn primary" type="submit">{% if upgrade %}حفظ التصنيف{% else %}تحويل إلى السجل{% endif %}</button>
+      <button class="btn primary" type="submit">تحويل إلى السجل</button>
       <a class="btn ghost" href="{% url 'subjects:subject_detail' subject.id %}">إلغاء</a>
     </div>
   </form>

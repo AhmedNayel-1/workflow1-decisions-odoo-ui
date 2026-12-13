@@ -2,7 +2,7 @@
 {% for a in guide.secondary %}{% if forloop.counter <= 3 %}{% include "partials/guide_act.html" with a=a cls="sp-btn" %}{% endif %}{% endfor %}
 <details class="sp-more"><summary class="sp-btn sp-btn-quiet">أدوات أخرى</summary>
   <div class="sp-more-pop">
-    {% if bridge.can_hand_to_log %}<a class="sp-more-it" href="{% url 'subjects:handover_to_log' subject.id %}">{{ bridge.hand_to_log_label|default:"تحويل إلى السجل الإداري" }}</a>{% endif %}
+    {% if bridge.can_hand_to_log %}<a class="sp-more-it" href="{% url 'subjects:handover_to_log' subject.id %}">تحويل إلى السجل الإداري</a>{% endif %}
 
     {% for a in guide.secondary %}{% if forloop.counter > 3 %}{% include "partials/guide_act.html" with a=a cls="sp-more-it" %}{% endif %}{% endfor %}
     {% if perms.can_refer %}<a class="sp-more-it" href="{% url 'workflow:referral_create' subject.id %}">إحالة الموضوع</a>{% endif %}

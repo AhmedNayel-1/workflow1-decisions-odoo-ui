@@ -20,6 +20,7 @@ from .auto import class_for_transaction
 from .visibility import visible_records
 from core.models import ConfidentialityLevel, PriorityLevel, TransactionType
 from organization.models import OrgUnit, Sector
+from subjects.models import Subject
 from subjects.write_service import ADMIN_LOG, ADMIN_LOG_TX_CODE, SubjectWriteService
 from documents.services import DocumentService
 from notifications.models import Notification
@@ -125,11 +126,21 @@ def new(request):
     if request.method == "POST":
         for key in ("title", "tx", "direction", "sector", "org_unit", "confidentiality", "priority", "owner",
                     "applicant", "external_source", "description", "incoming_number", "received_date",
-                    "due_date", "note", "start", "refer_required", "refer_state", "refer_due", "refer_note"):
+                    "due_date", "note", "refer_required", "refer_state", "refer_due", "refer_note"):
             if key in request.POST:
                 pf[key] = (request.POST.get(key) or "").strip()
+        # تاريخ تسجيل الموضوع (اسم الحقل في الشاشة start_date)
+        if (request.POST.get("start_date") or "").strip():
+            pf["start"] = (request.POST.get("start_date") or "").strip()
         pf["refer_users"] = [x for x in request.POST.getlist("refer_user_ids") if x.isdigit()]
         pf["refer_units"] = [x for x in request.POST.getlist("refer_unit_ids") if x.isdigit()]
+        # الافتراضيات قبل التحقق: الشاشات القديمة والاختبارات ما بتبعتش السرية والأولوية
+        if not pf["confidentiality"]:
+            c0 = ConfidentialityLevel.objects.filter(is_active=True).order_by("rank").first()
+            pf["confidentiality"] = str(c0.pk) if c0 is not None else ""
+        if not pf["priority"]:
+            p0 = PriorityLevel.objects.filter(is_active=True).order_by("rank").first()
+            pf["priority"] = str(p0.pk) if p0 is not None else ""
 
         tx = (TransactionType.objects.filter(pk=pf["tx"] or 0, is_active=True)
               .exclude(code=ADMIN_LOG_TX_CODE).first())
@@ -144,8 +155,6 @@ def new(request):
             errors.append("اختر نوع المعاملة.")
         if pf["direction"] not in ("IN", "OUT"):
             errors.append("اختر اتجاه المعاملة: وارد أو صادر.")
-        if conf is None or prio is None:
-            errors.append("اختر درجة السرية والأولوية.")
         if owner is None:
             errors.append("اختر المسؤول عن الموضوع.")
         received = _parse_date(pf["received_date"], errors, "تاريخ الاستلام / الإرسال")
@@ -176,15 +185,20 @@ def new(request):
         if not errors:
             try:
                 with transaction.atomic():
+                    extra = {"sector": sector, "org_unit": unit, "current_owner": owner,
+                             "applicant_name": pf["applicant"], "external_source": pf["external_source"],
+                             "description": pf["description"], "incoming_number": pf["incoming_number"],
+                             "received_date": received, "due_date": due,
+                             "status": Subject.Status.INCOMING if pf["direction"] == "IN" else Subject.Status.NEW,
+                             "apply_sla_default": False}
+                    # السرية والأولوية: لو مفيش صف مفعّل في القاعدة، طبقة الكتابة بتهيّئ الافتراضي
+                    if conf is not None:
+                        extra["confidentiality"] = conf
+                    if prio is not None:
+                        extra["priority"] = prio
                     subject = SubjectWriteService.create_subject(
                         app=ADMIN_LOG, actor=request.user, title=pf["title"],
-                        transaction_type=tx, direction=pf["direction"],
-                        sector=sector, org_unit=unit, confidentiality=conf, priority=prio,
-                        current_owner=owner, applicant_name=pf["applicant"],
-                        external_source=pf["external_source"], description=pf["description"],
-                        incoming_number=pf["incoming_number"], received_date=received,
-                        due_date=due, status=Subject.Status.INCOMING if pf["direction"] == "IN" else Subject.Status.NEW,
-                        apply_sla_default=False,
+                        transaction_type=tx, direction=pf["direction"], **extra
                     )
                     s = LogRecord.objects.create(subject=subject, classification=class_for_transaction(tx), start_date=d)
                     a = LogAction.objects.create(record=s, action_type=first_type, state=first_state, note=pf["note"] or "تسجيل الموضوع.",
@@ -197,12 +211,6 @@ def new(request):
             else:
                 return redirect("%s?saved=%d%s" % (reverse("adminlog:browse"), s.pk,
                                                   "&ref=1" if ref_values is not None else ""))
-    if not pf["confidentiality"]:
-        c0 = ConfidentialityLevel.objects.filter(is_active=True).order_by("rank").first()
-        pf["confidentiality"] = str(c0.pk) if c0 is not None else ""
-    if not pf["priority"]:
-        p0 = PriorityLevel.objects.filter(is_active=True).order_by("rank").first()
-        pf["priority"] = str(p0.pk) if p0 is not None else ""
     if not pf["refer_state"]:
         default_state = State.objects.filter(name="تحت الإجراء", is_active=True).first() or first_state
         pf["refer_state"] = str(default_state.pk) if default_state is not None else ""
