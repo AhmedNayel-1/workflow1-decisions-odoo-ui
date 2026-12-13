@@ -19,16 +19,17 @@ class FullCard(TestCase):
         html = client("personnel_gm").get(f"/subjects/{s.id}/").content.decode()
         lite = client("personnel_gm").get(f"/followup/subjects/{s.id}/").content.decode()
         self.assertIn('class="o_form_view"', html)
-        self.assertIn('class="sp-title"', html)
-        # الرأس المشترك: نفس حقائق الموضوع ونفس بطاقة الدور في التطبيقين
+        self.assertIn('class="o_record_name"', html)
+        # الشكل الموحّد: نفس جدول التفاصيل بنفس الصفوف ونفس الترتيب في التطبيقين
         for label in ("المسؤول الحالي", "الاستحقاق", "القطاع / الوحدة", "نوع المعاملة", "الاتجاه", "تاريخ التسجيل"):
-            self.assertIn(f"<dt>{label}</dt>", html, label)
-            self.assertIn(f"<dt>{label}</dt>", lite, label)
-        self.assertIn('class="sp-role"', html)
-        self.assertIn('class="sp-role"', lite)
-        # إجراء رئيسي واحد فقط في الشاشة، والإحالة متاحة من نفس المنطقة
-        acts = html.split('class="sp-acts"')[1].split("</details>")[0]
-        self.assertEqual(acts.count("sp-btn sp-btn-main"), 1)
+            self.assertIn(f'<span class="o_label">{label}</span>', html, label)
+            self.assertIn(f'<span class="o_label">{label}</span>', lite, label)
+        # شريط التبويبات واحد في التطبيقين
+        for tab in ("sec-documents", "sec-memos", "sec-referrals", "sec-tasks", "sec-closure", "sec-stages"):
+            self.assertIn(f'data-jump="{tab}"', html, tab)
+            self.assertIn(f'data-jump="{tab}"', lite, tab)
+        # الإحالة متاحة من صف الإجراءات
+        acts = html.split('class="o_button_box')[1].split("</div>")[0]
         self.assertIn("/workflow/referrals/create/", acts)
 
 
@@ -45,7 +46,7 @@ class ReferralButton(TestCase):
         Subject.objects.filter(id=s.id).update(current_owner=hr_head, status="IN_PROGRESS")
         c = client("hr_head")
         html = c.get(f"/subjects/{s.id}/").content.decode()
-        card = html.split('class="sp-acts"')[1].split("</details>")[0]
+        card = html.split('class="o_button_box')[1].split("</div>")[0]
         m = re.search(r'<a class="btn primary" href="(/workflow/referrals/create/\d+/)">[^<]*<[^>]*>[^<]*(?:<[^>]*>)*\s*إحالة</a>', card) or re.search(r'href="(/workflow/referrals/create/\d+/)"', card)
         self.assertTrue(m, "زر الإحالة يجب أن يكون رابطاً لصفحة الإحالة")
         href = m.group(1)

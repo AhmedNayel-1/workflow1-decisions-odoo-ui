@@ -48,6 +48,7 @@
   {% endif %}
 {% endwith %}{% endblock %}
 {% block record_actions %}{% with nxt=request.get_full_path %}
+{% url 'workflow:referral_create' subject.id as ref_url %}
         {% if subject.status == "CLOSED" %}
         {% if perms.can_reopen %}<a class="btn primary" href="#action-reopen" data-open-details>{% icon 'refresh' 'sm' %} إعادة فتح</a>{% endif %}
         {% if perms.can_manage_access %}<a class="btn" href="#action-access" data-open-details>{% icon 'lock' 'sm' %} صلاحية اطلاع</a>{% endif %}
