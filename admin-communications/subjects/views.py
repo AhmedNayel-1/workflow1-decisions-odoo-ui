@@ -194,7 +194,12 @@ def _outgoing_unit_ids(user):
         for c in kids.get(stack.pop(), []):
             if c not in banned:
                 banned.add(c); stack.append(c)
-    return {i for i, _ in rows} - banned
+    result = {i for i, _ in rows} - banned
+    if not result and own is not None:
+        # مستخدم وحدته في قمة الهيكل (مكتب الرئاسة): كل الوحدات تابعة له فيُحجب الجميع،
+        # فتبقى القائمة فاضية. الجهة الداخلية في الحالة دي هي أي وحدة غير وحدته نفسها.
+        result = {i for i, _ in rows} - {own.id}
+    return result
 
 
 @login_required
