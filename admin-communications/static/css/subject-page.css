@@ -62,21 +62,44 @@
    نفس الترتيب في التطبيقات الثلاثة. */
 /* لوحتان منفصلتان: كارت الموضوع (الرأس + التفاصيل) على اليمين، وسجل النشاط كارت مستقل على
    الشمال بحدوده الخاصة. مفيش غلاف واحد بيضم الاتنين. */
-.o_form_view .o_two{display:flex;gap:18px;align-items:flex-start}
-.o_form_view .o_two > .o_right{flex:0 0 54%;min-width:420px}
-.o_form_view .o_two > .o_right > .o_sheet{margin-top:8px}
-.o_form_view .o_activity_card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
-  padding:14px 16px 12px;margin-top:18px}
+/* تلات كروت على مستوى أفقي واحد: كارت الموضوع (يمين)، كارت سجل النشاط (وسط)، وكارت
+   التبويبات والمستندات (شمال). النسب مش متساوية عن قصد: الموضوع محتاج عرض يقرأ فيه
+   التسمية والقيمة من غير ما القيمة تتقطع، والسجل أضيق لأن مدخلاته سطر أو سطرين،
+   والباقي للتبويبات اللي جواها جداول المستندات. */
+/* استغلال المساحات من الجانبين على شاشة الموضوع بس: العرض الأقصى 1120px اللي كان محفوظ
+   لصفحات القراءة اتشال، فالتلات كروت بتاخد عرض الصفحة كله (1248px على شاشة 1280) بدل
+   1120. هامش الصفحة نفسه محدد بـ !important في odoo-shell.css فمش بيتغير من هنا، وباقي
+   صفحات التطبيق زي ما هي. */
+.o_form_view{max-width:none}
+.o_form_view .o_two{display:flex;gap:16px;align-items:flex-start}
+.o_form_view .o_two > .o_right{display:contents}
+.o_form_view .o_two > .o_right > .o_sheet{order:1;flex:0 0 36%;min-width:330px;margin-top:8px}
+.o_form_view .o_two > .o_right > .o_sheet .o_split{flex-direction:column;gap:12px}
+.o_form_view .o_two > .o_right > .o_sheet .o_split .o_group{flex:0 0 auto;width:100%;min-width:0}
+.o_form_view .o_activity_card{order:2;flex:0 0 23%;min-width:215px;background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--r);padding:12px 14px 10px;margin-top:8px}
 .o_form_view .o_activity_card:empty{display:none}
-.o_form_view .o_side_card{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);
+.o_form_view .o_activity_card .fd-side{width:auto;flex:1 1 auto;min-width:0;position:static;max-height:none;
+  border:0;background:transparent;box-shadow:none;border-radius:0;padding:0}
+/* في الاتصالات الإدارية كارت النشاط هو نفسه الخط الزمني (od-chatter) اللي بيطلع من
+   تبويبات الصفحة، فبياخد نفس مكان وترتيب كارت سجل النشاط: يمين الموضوع، شمال التبويبات. */
+.o_form_view .o_two > .od-chatter{order:2;flex:0 0 23%;min-width:215px}
+.o_form_view .o_side_card{order:3;flex:1 1 0;min-width:0;background:var(--panel);border:1px solid var(--line);
   border-radius:var(--r);padding:14px 16px 12px;margin-top:8px}
 .o_form_view .o_side_card .o_panels{overflow-x:auto}
+/* تبويب «التفاصيل» جوه كارت التبويبات: كان شبكة عمودين فكل زوج ياخد 183px والتسمية لوحدها
+   130px، والقيمة كانت بتتقطع في 44px وتنزل حرف حرف. بقى عمود واحد: التسمية 130px والقيمة
+   بتاخد الباقي على سطر أو سطرين. */
+.odoo-ui .o_side_card #sec-stages .case-meta{grid-template-columns:1fr;gap:0}
+.odoo-ui .o_side_card #sec-stages .case-meta>div{grid-template-columns:130px minmax(0,1fr)}
+.odoo-ui .o_side_card #sec-stages .sd-full-b{grid-template-columns:minmax(0,1fr)!important;gap:0!important}
+.odoo-ui .o_side_card #sec-stages .sd-full-b>div{grid-template-columns:130px minmax(0,1fr)!important}
 .o_form_view .o_split{display:flex;gap:28px;align-items:flex-start;padding-top:6px}
 .o_form_view .o_split .o_group{order:1;flex:0 0 300px;min-width:280px;grid-template-columns:1fr;padding-top:0}
 .o_form_view .o_split_desc{order:2;flex:1;min-width:0}
 @media (max-width:900px){
   .o_form_view .o_two{flex-direction:column}
-  .o_form_view .o_two > .o_right,.o_form_view .o_side_card{flex:1 1 auto;width:100%;min-width:0}
+  .o_form_view .o_two > .o_right > .o_sheet,.o_form_view .o_activity_card,.o_form_view .o_two > .od-chatter,.o_form_view .o_side_card{flex:1 1 auto;width:100%;min-width:0}
   .o_form_view .o_split{flex-direction:column}
   .o_form_view .o_split .o_group,.o_form_view .o_split_desc{flex:1 1 auto;width:100%;min-width:0}
 }
