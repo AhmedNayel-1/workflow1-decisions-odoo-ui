@@ -821,3 +821,12 @@ body[data-login-bg="watermark"] .auth-art .auth-f div,body[data-login-bg="split"
 .nf-f.nf-title-fld input.nf-title:hover{border-bottom-color:var(--ox-muted)}
 .nf-f.nf-title-fld input.nf-title:focus{border-bottom:var(--ox-px-2) solid var(--ox-brand);padding-bottom:var(--ox-px-4)}
 .nf-actions-bottom{justify-content:flex-end;margin-top:var(--ox-s5);padding-bottom:var(--ox-s2)}
+
+/* اسم المستخدم الحالي بجانب الجرس والأفاتار: يوضح مين داخل بأي حساب */
+.ox-user-btn{display:inline-flex;align-items:center;gap:8px;max-width:280px}
+.ox-user-name{display:flex;flex-direction:column;min-width:0;line-height:1.25;text-align:start}
+.ox-user-name b{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+.ox-user-name small{font-size:10.5px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+@media (max-width:1200px){.ox-user-name small{display:none}}
+@media (max-width:900px){.ox-user-name{display:none}}
+.ox-user-btn .ox-av-wrap{position:relative;display:inline-flex;flex:0 0 auto}
