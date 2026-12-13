@@ -213,6 +213,8 @@ def detail(request, pk):
 
     _holder = (s.current_holder.get_full_name() or s.current_holder.username) if s.current_holder else "بدون إسناد"
     _vals = rv.subject_values(s.subject, _holder)
+    # الاستحقاق في السجل مشتق من آخر إجراء، مش من حقل الموضوع المشترك
+    _vals["الاستحقاق"] = s.due_date.strftime("%Y-%m-%d") if s.due_date else ""
     _vals["تصنيف السجل"] = s.classification.name if s.classification_id else ""
     _vals["حالة السجل"] = s.current_state.name if s.current_state else ""
     record = {
