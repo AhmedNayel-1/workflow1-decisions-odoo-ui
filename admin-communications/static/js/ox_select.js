@@ -37,6 +37,12 @@
       }
       draw(); host.appendChild(L);
       var rb = L.getBoundingClientRect(); if (rb.bottom > innerHeight - 8) { L.style.top = Math.max(8, r.top - rb.height) + "px"; }
+      // العجلة فوق القائمة تحرّك خياراتها؛ وعند آخر القائمة ما تتنقلش للصفحة فتقفلها
+      L.addEventListener("wheel", function (e) {
+        var atTop = L.scrollTop <= 0 && e.deltaY < 0;
+        var atEnd = Math.ceil(L.scrollTop + L.clientHeight) >= L.scrollHeight - 1 && e.deltaY > 0;
+        if (atTop || atEnd) e.preventDefault();
+      }, { passive: false });
       L.addEventListener("mousedown", function (e) { e.preventDefault(); });
       L.addEventListener("click", function (e) {
         e.stopPropagation();
@@ -73,7 +79,12 @@
   var FSEL = ".nf-f input[type=file], .af-dlg input[type=file]";
   function scan(root) { (root || document).querySelectorAll(FSEL).forEach(enhanceFile); (root || document).querySelectorAll(SEL).forEach(enhance); }
   document.addEventListener("click", closeAll);
-  document.addEventListener("scroll", closeAll, true);
+  // التمرير داخل القائمة نفسها ما يقفلش القائمة: العجلة فوق القائمة لازم تحرّك خياراتها.
+  // اللي بيقفلها هو تمرير الصفحة (القائمة مثبتة على زر بعيد عنها).
+  document.addEventListener("scroll", function (e) {
+    if (openList && (e.target === openList || (e.target && e.target.nodeType === 1 && openList.contains(e.target)))) return;
+    closeAll();
+  }, true);
   window.addEventListener("resize", closeAll);
   new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType === 1) { if (n.matches && n.matches(SEL)) enhance(n); else if (n.matches && n.matches(FSEL)) enhanceFile(n); else scan(n); } }); }); }).observe(document.documentElement, { childList: true, subtree: true });
   scan();
