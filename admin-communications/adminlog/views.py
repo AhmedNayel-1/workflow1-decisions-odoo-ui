@@ -206,6 +206,8 @@ def detail(request, pk):
         "sp_role": __import__("subjects.roles", fromlist=["x"]).role_card(request.user, {"can_act": True}),
         "sp_note": _note,
         "sp_actions": "adminlog/_sp_actions.html",
+        # الجسر: هل الموضوع معالَج في الاتصالات أيضاً، وهل يحق لهذا المستخدم تحويله
+        "bridge": __import__("subjects.handover", fromlist=["x"]).bridge_log(request.user, s),
     }
     return render(request, "adminlog/detail.html", {**sp_ctx, "s": s, "actions": actions, "latest": latest, "today": date.today().isoformat(),
                                                     "errors": request.GET.getlist("e"), "saved": request.GET.get("saved", ""),

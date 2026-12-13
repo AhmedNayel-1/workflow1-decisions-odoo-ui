@@ -1,4 +1,4 @@
-{% load static ui_extras %}<link rel="stylesheet" href="{% static 'css/subject-page.css' %}?v=1">
+{% load static ui_extras %}<link rel="stylesheet" href="{% static 'css/subject-page.css' %}?v=2">
 <section class="sp" dir="rtl" aria-label="رأس الموضوع">
   <div class="sp-top">
     <div class="sp-ident">
@@ -9,6 +9,7 @@
         {% if sp_overdue %}<span class="sp-chip sp-chip-bad">متأخر</span>{% endif %}
         <span class="sp-chip">السرية: {{ sp_conf }}</span>
         {% if sp_prio %}<span class="sp-chip">الأولوية: {{ sp_prio }}</span>{% endif %}
+        {% if bridge.to_other %}<a class="sp-chip sp-chip-link" href="{{ bridge.to_other.url }}" title="افتح نفس الموضوع في التطبيق الآخر">{{ bridge.to_other.label }}</a>{% endif %}
       </div>
     </div>
     <dl class="sp-facts">{% for f in sp_facts %}<div><dt>{{ f.label }}</dt><dd{% if f.num %} class="num"{% endif %} title="{{ f.value }}">{{ f.value }}</dd></div>{% endfor %}</dl>

@@ -10,12 +10,14 @@ from django.utils import timezone
 class SubjectManager(models.Manager):
     """المدير الافتراضي للموضوعات: موضوعات الاتصالات الإدارية والمتابعة الإدارية.
 
-    موضوعات السجل الإداري تُستثنى هنا لأن عزل التطبيقات يبقى كما هو: نفس الجدول المشترك،
-    وكل تطبيق يرى موضوعاته وحدها. من يحتاج كل الصفوف يستخدم Subject.all_objects صراحةً.
+    العزل بين التطبيقات كما هو: موضوع السجل الإداري لا يظهر في قوائم الاتصالات والمتابعة.
+    والفصل هنا على علم «مُعالَج في الاتصالات» لا على وجود صف معالجة سجل، لأن موضوعاً حُوِّل
+    من الاتصالات إلى السجل يبقى ظاهراً في مكانه بنفس رقمه وتاريخه بدل أن يختفي.
+    من يحتاج كل الصفوف يستخدم Subject.all_objects صراحةً.
     """
 
     def get_queryset(self):
-        return super().get_queryset().filter(adminlog_record__isnull=True)
+        return super().get_queryset().filter(comms_handled=True)
 
 
 class AllSubjectsManager(models.Manager):
@@ -109,6 +111,10 @@ class Subject(models.Model):
     )
     due_date = models.DateField("تاريخ الاستحقاق المحدد", null=True, blank=True, db_index=True)
     status = models.CharField("الحالة الحالية", max_length=30, choices=Status.choices, default=Status.NEW)
+    # طرق التعامل: موضوع السجل الإداري الجديد يبدأ غير معالَج في الاتصالات (False) فلا يظهر في
+    # قوائمها. تحويله إلى الاتصالات يجعله True فيظهر عندهم. وموضوع الاتصالات المحوَّل إلى السجل
+    # يبقى True فلا يختفي من قوائم الاتصالات والمتابعة. صف المعالجة نفسه يظل في adminlog.LogRecord.
+    comms_handled = models.BooleanField("مُعالَج في الاتصالات الإدارية/المتابعة", default=True, db_index=True)
     current_owner = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,

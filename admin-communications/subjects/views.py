@@ -1335,6 +1335,8 @@ def subject_detail(request, subject_id: int):
             {"label": "نتيجة الإغلاق", "value": subject.closure_outcome or ""},
         ],
         "sp_actions": "subjects/_sp_actions.html",
+        # الجسر: هل الموضوع معالَج في السجل أيضاً، وهل يحق لهذا المستخدم تحويله
+        "bridge": __import__("subjects.handover", fromlist=["x"]).bridge_comms(request.user, subject),
     }
     return render(
         request,

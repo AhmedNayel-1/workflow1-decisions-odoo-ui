@@ -75,6 +75,8 @@ def _admin_log_defaults(*, actor, sector=None, org_unit=None):
         "status": Subject.Status.NEW,
         "apply_sla_default": False,
         "direction": "",
+        # موضوع السجل الجديد غير معالَج في الاتصالات، فلا يظهر في قوائمها حتى يُحوَّل إليها
+        "comms_handled": False,
     }
 
 
@@ -96,13 +98,13 @@ class SubjectWriteService:
                 fields.setdefault(key, value)
         return SubjectService.create_subject(title=title, created_by=actor, **fields)
 
-    # اسم مقروء للاختبارات والتقارير: التطبيق اللي بيملك الموضوع، مشتقاً من جدول المعالجة.
+    # اسم مقروء للاختبارات والتقارير: التطبيقات اللي بتعالج الموضوع فعلاً.
     @staticmethod
     def owning_apps(subject: Subject) -> list:
         apps = []
-        if hasattr(subject, "adminlog_record"):
-            apps.append(ADMIN_LOG)
-        else:
+        if getattr(subject, "comms_handled", True):
             apps.append(ADMIN_COMMS)
             apps.append(FOLLOWUP)
+        if hasattr(subject, "adminlog_record"):
+            apps.append(ADMIN_LOG)
         return apps

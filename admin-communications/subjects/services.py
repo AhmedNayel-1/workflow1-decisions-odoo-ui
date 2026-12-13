@@ -277,6 +277,7 @@ class SubjectService:
         outgoing_paper_number: str = "",
         sent_date=None,
         signer_name: str = "",
+        comms_handled: bool = True,
     ) -> Subject:
         WorkflowTemplateVersion = apps.get_model("workflow", "WorkflowTemplateVersion")
         active_template = (
@@ -324,6 +325,7 @@ class SubjectService:
             created_by=created_by,
             workflow_template_version=active_template,
             keywords=keywords,
+            comms_handled=comms_handled,
         )
         SubjectStatusHistory.objects.create(
             subject=subject,

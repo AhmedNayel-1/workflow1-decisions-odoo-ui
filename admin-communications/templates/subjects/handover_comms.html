@@ -1,0 +1,67 @@
+{% extends "base.html" %}{% load ui_extras %}
+{% block title %}تحويل إلى الاتصالات الإدارية{% endblock %}
+{% block heading %}تحويل إلى الاتصالات الإدارية{% endblock %}
+{% block extra_js %}<script>document.body.classList.add('odoo-ui');</script>{% endblock %}
+{% block content %}
+<div class="page-h od-list-heading"><div>
+  <h2>تحويل إلى الاتصالات الإدارية</h2>
+  <p>نفس الموضوع ونفس الرقم والتاريخ. يُكتب عليه بيانات المعاملة التي تطلبها شاشة الاتصالات، ويصبح ظاهراً عندها؛ سجل الإجراءات القديم يبقى في السجل الإداري.</p>
+</div></div>
+<section class="panel" style="max-width:900px">
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;margin-bottom:14px">
+    <bdi dir="ltr" class="muted">{{ subject.internal_number }}</bdi>
+    <strong>{{ subject.title }}</strong>
+  </div>
+  {% for e in errors %}<div style="background:#fde8e8;color:#a11;border-radius:8px;padding:8px 12px;margin-bottom:10px">{{ e }}</div>{% endfor %}
+  <form method="post">{% csrf_token %}
+    <div style="display:flex;gap:14px;flex-wrap:wrap">
+      <label class="fld" style="flex:2;min-width:240px"><span>نوع المعاملة *</span>
+        <select class="in" name="transaction_type" required>
+          <option value="">— اختر —</option>
+          {% for t in transaction_types %}<option value="{{ t.id }}"{% if form.transaction_type == t.id|stringformat:"s" %} selected{% endif %}>{{ t.name }}</option>{% endfor %}
+        </select></label>
+      <label class="fld" style="flex:1;min-width:150px"><span>الاتجاه *</span>
+        <select class="in" name="direction" required>
+          <option value="IN"{% if form.direction == "IN" %} selected{% endif %}>وارد</option>
+          <option value="OUT"{% if form.direction == "OUT" %} selected{% endif %}>صادر</option>
+        </select></label>
+    </div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:12px">
+      <label class="fld" style="flex:1;min-width:200px"><span>القطاع</span>
+        <select class="in" name="sector"><option value="">—</option>
+          {% for s in sectors %}<option value="{{ s.id }}"{% if form.sector == s.id|stringformat:"s" %} selected{% endif %}>{{ s.name }}</option>{% endfor %}
+        </select></label>
+      <label class="fld" style="flex:1;min-width:200px"><span>الوحدة التنظيمية</span>
+        <select class="in" name="org_unit"><option value="">—</option>
+          {% for u in units %}<option value="{{ u.id }}"{% if form.org_unit == u.id|stringformat:"s" %} selected{% endif %}>{{ u.name }}</option>{% endfor %}
+        </select></label>
+    </div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:12px">
+      <label class="fld" style="flex:1;min-width:160px"><span>درجة السرية *</span>
+        <select class="in" name="confidentiality" required>
+          {% for c in confidentialities %}<option value="{{ c.id }}"{% if form.confidentiality == c.id|stringformat:"s" %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
+        </select></label>
+      <label class="fld" style="flex:1;min-width:160px"><span>الأولوية *</span>
+        <select class="in" name="priority" required>
+          {% for p in priorities %}<option value="{{ p.id }}"{% if form.priority == p.id|stringformat:"s" %} selected{% endif %}>{{ p.name }}</option>{% endfor %}
+        </select></label>
+      <label class="fld" style="flex:1;min-width:180px"><span>تاريخ الاستحقاق</span>
+        <input class="in" type="date" name="due_date" value="{{ form.due_date }}"></label>
+    </div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:12px">
+      <label class="fld" style="flex:1;min-width:220px"><span>المسؤول عن الموضوع *</span>
+        <select class="in" name="owner" required>
+          {% for u in users %}<option value="{{ u.id }}"{% if form.owner == u.id|stringformat:"s" %} selected{% endif %}>{{ u.get_full_name|default:u.username }}</option>{% endfor %}
+        </select></label>
+      <label class="fld" style="flex:1;min-width:220px"><span>مقدم الطلب / صاحب الشأن</span>
+        <input class="in" name="applicant_name" maxlength="180" value="{{ form.applicant_name }}"></label>
+      <label class="fld" style="flex:1;min-width:220px"><span>الجهة الواردة</span>
+        <input class="in" name="external_source" maxlength="180" value="{{ form.external_source }}"></label>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:16px">
+      <button class="btn primary" type="submit">تحويل إلى الاتصالات</button>
+      <a class="btn ghost" href="{% url 'adminlog:detail' subject.id %}">إلغاء</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

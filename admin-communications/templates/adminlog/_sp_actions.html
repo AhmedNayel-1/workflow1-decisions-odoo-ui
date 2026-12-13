@@ -5,6 +5,8 @@
 {% if referral_tree %}<button class="sp-btn" type="button" data-al-open="al-refform">+ إحالة إلى مستخدم</button>{% endif %}
 <details class="sp-more"><summary class="sp-btn sp-btn-quiet">أدوات أخرى</summary>
   <div class="sp-more-pop">
+    {% if bridge.can_hand_to_comms %}<a class="sp-more-it" href="{% url 'subjects:handover_to_comms' s.id %}">تحويل إلى الاتصالات الإدارية</a>{% endif %}
+
     {% for my_referral in my_referrals %}{% if forloop.first %}
       <form method="post" action="{% url 'adminlog:referral_respond' my_referral.referral_id %}" class="sp-note-form">{% csrf_token %}<input type="hidden" name="recipient" value="{{ my_referral.id }}"><input class="in sm" name="response_notes" placeholder="الإفادة / الرد" required><button class="sp-more-it" type="submit">تسجيل الإفادة</button></form>
       <form method="post" action="{% url 'adminlog:referral_return' my_referral.referral_id %}" class="sp-note-form">{% csrf_token %}<input type="hidden" name="recipient" value="{{ my_referral.id }}"><input class="in sm" name="reason" placeholder="سبب الإرجاع" required><button class="sp-more-it" type="submit">إرجاع للمحيل</button></form>

@@ -1,0 +1,38 @@
+{% extends "base.html" %}{% load ui_extras %}
+{% block title %}تحويل إلى السجل الإداري{% endblock %}
+{% block heading %}تحويل إلى السجل الإداري{% endblock %}
+{% block extra_js %}<script>document.body.classList.add('odoo-ui');</script>{% endblock %}
+{% block content %}
+<div class="page-h od-list-heading"><div>
+  <h2>تحويل إلى السجل الإداري</h2>
+  <p>نفس الموضوع ونفس الرقم والتاريخ. يُفتح له صف معالجة في السجل الإداري بأول إجراء، ويبقى في مكانه هنا كما هو.</p>
+</div></div>
+<section class="panel" style="max-width:860px">
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;margin-bottom:14px">
+    <bdi dir="ltr" class="muted">{{ subject.internal_number }}</bdi>
+    <strong>{{ subject.title }}</strong>
+  </div>
+  {% for e in errors %}<div style="background:#fde8e8;color:#a11;border-radius:8px;padding:8px 12px;margin-bottom:10px">{{ e }}</div>{% endfor %}
+  <form method="post">{% csrf_token %}
+    <div style="display:flex;gap:14px;flex-wrap:wrap">
+      <label class="fld" style="flex:1;min-width:220px"><span>تصنيف الموضوع في السجل *</span>
+        <select class="in" name="classification" required>
+          <option value="">— اختر —</option>
+          {% for c in classes %}<option value="{{ c.id }}"{% if form.classification == c.id|stringformat:"s" %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
+        </select></label>
+      <label class="fld" style="flex:1;min-width:180px"><span>تاريخ البدء *</span>
+        <input class="in" type="date" name="start_date" required value="{{ form.start_date }}"></label>
+    </div>
+    <label class="fld" style="margin-top:12px"><span>المسؤول عن الإجراء الأول *</span>
+      <select class="in" name="assignee" required>
+        {% for u in users %}<option value="{{ u.id }}"{% if form.assignee == u.id|stringformat:"s" %} selected{% endif %}>{{ u.get_full_name|default:u.username }}</option>{% endfor %}
+      </select></label>
+    <label class="fld" style="margin-top:12px"><span>ملاحظة الإجراء الأول (اختياري)</span>
+      <input class="in" name="note" maxlength="240" value="{{ form.note }}" placeholder="مثال: محال من الاتصالات الإدارية لمتابعة التنفيذ."></label>
+    <div style="display:flex;gap:10px;margin-top:16px">
+      <button class="btn primary" type="submit">تحويل إلى السجل</button>
+      <a class="btn ghost" href="{% url 'subjects:subject_detail' subject.id %}">إلغاء</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

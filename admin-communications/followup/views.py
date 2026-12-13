@@ -363,6 +363,7 @@ def subject_detail(request, subject_id):
             {"label": "نتيجة الإغلاق", "value": subject.closure_outcome or ""},
         ],
         "sp_actions": "followup/_sp_actions.html",
+        "bridge": __import__("subjects.handover", fromlist=["x"]).bridge_comms(user, subject),
     }
     ctx = {
         **sp_ctx,

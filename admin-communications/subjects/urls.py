@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views
+from . import handover_views, views
 
 app_name = "subjects"
 
@@ -16,6 +16,9 @@ urlpatterns = [
     path("<int:subject_id>/timeline-json/", views.subject_timeline_json, name="subject_timeline_json"),
     path("action-file/<int:file_id>/", views.subject_action_file, name="subject_action_file"),
     path("<int:subject_id>/export-pdf/", views.subject_export_pdf, name="subject_export_pdf"),
+    # الجسر بين طرق التعامل: تحويل الموضوع للسجل الإداري أو للاتصالات، بنفس الصف والتاريخ
+    path("<int:subject_id>/handover/log/", handover_views.handover_to_log, name="handover_to_log"),
+    path("<int:subject_id>/handover/comms/", handover_views.handover_to_comms, name="handover_to_comms"),
     path("memos/<int:memo_id>/print/", views.memo_print, name="memo_print"),
     path("memos/<int:memo_id>/export-pdf/", views.memo_export_pdf, name="memo_export_pdf"),
 ]
