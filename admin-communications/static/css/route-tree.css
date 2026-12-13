@@ -1,0 +1,41 @@
+/* شجرة التوجيه: زر الطيّ وعدّاد العناصر داخل الفرع المطوي */
+.rt-node { position: relative; }
+.rt-tg {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 3px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  opacity: 0.5;
+  cursor: pointer;
+}
+.rt-tg:hover { opacity: 1; background: rgb(0 0 0 / 5%); }
+.rt-tg:focus-visible { opacity: 1; outline: 2px solid currentColor; outline-offset: 2px; }
+.rt-node > .rt-unit { padding-inline-start: 24px; }
+.rt-node.rt-closed > ul.rt-list { display: none; }
+.rt-cnt {
+  display: none;
+  margin-inline-start: 6px;
+  padding: 0 6px;
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.7;
+  opacity: 0.7;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+}
+.rt-node.rt-closed > .rt-unit > .rt-cnt,
+.rt-node.rt-closed > .rt-cnt { display: inline-block; }

@@ -83,9 +83,9 @@ function dir(){var d=f.querySelector('[name=direction]:checked').value;
 f.querySelectorAll('[data-dir]').forEach(function(e){var on=e.dataset.dir===d;e.hidden=!on;if(e.matches('.nf-group,section'))e.querySelectorAll('input,select,textarea').forEach(function(i){i.disabled=!on})});
 }
 f.querySelectorAll('[name=direction]').forEach(function(r){r.addEventListener('change',dir)});
-function org(){f.querySelectorAll('[data-origin-box]').forEach(function(b){var on=b.dataset.originBox===ot.value;b.hidden=!on;var s=b.querySelector('select');s._ac.required=on;if(!on){s.value='';s._ac.value='';s._ac.setCustomValidity('')}})}
+function org(){f.querySelectorAll('[data-origin-box]').forEach(function(b){var on=b.dataset.originBox===ot.value;b.hidden=!on;var s=b.querySelector('select'),a=s._ac;s.required=on;if(a)a.required=on;if(!on){s.value='';if(a){a.value='';a.setCustomValidity('')}}})}
 function nz(t){return String(t||'').toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/\s+/g,' ').trim()}
-function ac(sel){var inp=document.createElement('input'),box=document.createElement('ul'),wrap=document.createElement('div'),opts=[].filter.call(sel.options,function(o){return o.value}),act=-1;
+function ac(sel){if(sel.dataset.oxs)return;var inp=document.createElement('input'),box=document.createElement('ul'),wrap=document.createElement('div'),opts=[].filter.call(sel.options,function(o){return o.value}),act=-1;
 wrap.className='ac-wrap';box.className='ac-list';box.hidden=true;box.setAttribute('role','listbox');
 inp.type='text';inp.autocomplete='off';inp.placeholder='اكتب للبحث أو اختر...';inp.required=sel.required;sel.required=false;sel.hidden=true;
 sel.parentNode.insertBefore(wrap,sel);wrap.appendChild(inp);wrap.appendChild(box);sel._ac=inp;
