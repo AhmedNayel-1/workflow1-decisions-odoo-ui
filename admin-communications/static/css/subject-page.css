@@ -56,3 +56,8 @@
 .sp-dgrid>div{background:#fbf8fa;border:1px solid #eee4ea;border-radius:8px;padding:7px 11px}
 .sp-dgrid dt{font-size:11.5px;color:#8a7a85;margin:0}
 .sp-dgrid dd{margin:2px 0 0;font-size:13px;color:#332a36;font-weight:600}
+
+/* الشكل الموحّد لشاشة الموضوع: الوصف يسار وجدول التفاصيل يمين، بنفس الترتيب في التطبيقات الثلاثة */
+.o_form_view .o_split{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;align-items:start;padding-top:6px}
+.o_form_view .o_split_desc{min-width:0}
+@media (max-width:900px){.o_form_view .o_split{grid-template-columns:1fr}}

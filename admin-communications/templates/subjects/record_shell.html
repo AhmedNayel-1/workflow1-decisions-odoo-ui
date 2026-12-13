@@ -1,0 +1,56 @@
+{% extends "base.html" %}{% load ui_extras static %}
+{% comment %}
+هيكل شاشة الموضوع الواحد: نفس الرأس ونفس جدول التفاصيل ونفس شريط التبويبات في
+الاتصالات الإدارية والمتابعة الإدارية والسجل الإداري. اللي بيختلف هو الإجراءات
+والصفوف اللي بتخص كل تطبيق؛ الصفوف بتتقرأ من record.rows بنفس الترتيب في التلاتة،
+ولو التطبيق مفيهوش القيمة بتظهر شرطة بدل ما الصف يختفي.
+{% endcomment %}
+{% block title %}{{ record.number }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/odoo.css' %}?v=17"><link rel="stylesheet" href="{% static 'css/subject-page.css' %}?v=3">{% endblock %}
+{% block extra_js %}<script src="{% static 'js/lite-thumbs.js' %}?v=2" defer></script><script src="{% static 'js/odoo.js' %}?v=24" defer></script>
+<script>document.body.classList.add('fd-page','fd-full');(function(){var nav=document.querySelector('.o_nav');if(!nav)return;var links=[].slice.call(nav.querySelectorAll('a[data-jump]'));var panels=[].slice.call(document.querySelectorAll('.o_panel'));
+function show(id){var found=false;panels.forEach(function(p){var on=(p.id===id);p.hidden=!on;if(on)found=true;});
+links.forEach(function(a){var on=(a.getAttribute('data-jump')===id);a.classList.toggle('on',on);a.setAttribute('aria-selected',on?'true':'false');});
+if(found){try{history.replaceState(null,'','#'+id);}catch(e){}}}
+links.forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();show(a.getAttribute('data-jump'));});});
+var h=(location.hash||'').replace('#','');var t=document.getElementById(h);var def=(links.filter(function(a){return a.classList.contains('on')})[0]||links[0]);
+show(t&&t.classList.contains('o_panel')?h:(def&&def.getAttribute('data-jump')));})();
+(function(){var b=document.querySelector('.fd-more-btn'),p=document.querySelector('.fd-more-pop');if(!b)return;b.addEventListener('click',function(e){e.stopPropagation();p.hidden=!p.hidden});document.addEventListener('click',function(e){if(!e.target.closest('.fd-more-pop'))p.hidden=true},true)})();</script>{% endblock %}
+{% block heading %}{% block record_crumb %}{{ record.crumb }}{% endblock %}{% endblock %}
+{% block content %}
+<div class="o_form_view">
+  <div class="o_form_main">
+    {% block record_pre %}{% endblock %}
+    {% block record_status %}{% include "partials/record_status.html" %}{% endblock %}
+    {% if record.guidance %}<div class="o_guidance" role="note">{{ record.guidance }}</div>{% endif %}
+    <div class="o_sheet">
+      <div class="o_sheet_head">
+        <div class="o_name_block">
+          <h1 class="o_record_name">{{ record.title }}</h1>
+          <div class="o_tag_list">
+            <span class="o_tag o_tag_ref"><bdi dir="ltr">{{ record.number }}</bdi></span>
+            {% for t in record.tags %}<span class="o_tag{% if t.late %} o_tag_late{% endif %}">{{ t.text }}</span>{% endfor %}
+            {% if record.bridge %}<a class="o_tag" href="{{ record.bridge.url }}" title="افتح نفس الموضوع في التطبيق الآخر">{{ record.bridge.label }}</a>{% endif %}
+          </div>
+          <div class="o_record_meta">{{ record.meta }}</div>
+        </div>
+        <div class="o_button_box fd-act-btns">{% block record_actions %}{% endblock %}</div>
+      </div>
+      <div class="o_split">
+        <div class="o_split_desc">{% if record.description %}<p class="fd-desc">{{ record.description }}</p>{% endif %}</div>
+        <div class="o_group">
+          {% for r in record.rows %}<div class="o_field"><span class="o_label">{{ r.label }}</span><span class="o_value{% if r.num %} num{% endif %}">{{ r.value|default:"—" }}</span></div>{% endfor %}
+        </div>
+      </div>
+      <div class="o_notebook">
+        <nav class="o_nav subnav" role="tablist" aria-label="أقسام الموضوع" data-subject-nav>
+          {% for t in record.tabs %}<a role="tab" href="#sec-{{ t.id }}" data-jump="sec-{{ t.id }}"{% if t.on %} class="on"{% endif %}>{{ t.label }} <span class="cnt">{{ t.count }}</span></a>{% endfor %}
+        </nav>
+        <div class="o_panels">
+          {% block record_panels %}{% endblock %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

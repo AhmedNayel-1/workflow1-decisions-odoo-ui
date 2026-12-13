@@ -1338,11 +1338,31 @@ def subject_detail(request, subject_id: int):
         # الجسر: هل الموضوع معالَج في السجل أيضاً، وهل يحق لهذا المستخدم تحويله
         "bridge": __import__("subjects.handover", fromlist=["x"]).bridge_comms(request.user, subject),
     }
+    # الشكل الموحّد: نفس الرأس وجدول التفاصيل وشريط التبويبات في التطبيقات الثلاثة
+    from django.utils.safestring import mark_safe
+
+    from . import record_view as rv
+
+    _holder_label = sp_ctx["sp_facts"][0]["value"] if sp_ctx.get("sp_facts") else ""
+    record = {
+        "title": subject.title,
+        "number": subject.internal_number,
+        "tags": rv.tags(subject),
+        "meta": rv.meta(subject),
+        "description": subject.description,
+        "rows": rv.rows(**rv.subject_values(subject, _holder_label)),
+        "tabs": rv.tabs({"documents": len(doc_links), "memos": len(memos), "referrals": len(referrals),
+                         "tasks": len(decisions), "closure": 0, "stages": len(workflow_stages)}),
+        "guidance": mark_safe("<b>%s</b> — %s. %s" % (guide_ctx["eyebrow"], guide_ctx["title"], guide_ctx["text"]))
+        if guide_ctx else None,
+        "bridge": sp_ctx["bridge"].get("to_other"),
+    }
     return render(
         request,
         "subjects/subject_detail.html",
         {
             **sp_ctx,
+            "record": record,
             "subject": subject,
             "doc_links": doc_links,
             "all_doc_groups": all_doc_groups,
