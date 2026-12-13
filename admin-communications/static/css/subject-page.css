@@ -61,7 +61,7 @@
    فيتقرأ من فوق لتحت على اليمين بدل ما العين تتنقل بين عمودين. والوصف على يسار الشريحة.
    نفس الترتيب في التطبيقات الثلاثة. */
 .o_form_view .o_split{display:flex;gap:28px;align-items:flex-start;padding-top:6px}
-.o_form_view .o_split .o_group{order:1;flex:0 0 38%;grid-template-columns:1fr;padding-top:0}
+.o_form_view .o_split .o_group{order:1;flex:0 0 340px;min-width:300px;max-width:380px;grid-template-columns:1fr;padding-top:0}
 .o_form_view .o_side{order:2;flex:1;min-width:0}
 .o_form_view .o_side .o_notebook{margin-top:14px}
 .o_form_view .o_side .o_panels{overflow-x:auto}
