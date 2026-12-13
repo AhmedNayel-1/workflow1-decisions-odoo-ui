@@ -18,6 +18,12 @@ from subjects.write_service import ADMIN_COMMS, ADMIN_LOG, SubjectWriteService
 from tests.docarchive_fixture import build
 
 
+def _first_tx_id():
+    from core.models import TransactionType
+
+    return TransactionType.objects.filter(is_active=True).exclude(code="ADMIN_LOG").first().id
+
+
 class HandoverTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -41,7 +47,7 @@ class HandoverTests(TestCase):
 
     def log_subject(self, title="موضوع سجل"):
         r = self.cl("employee").post(reverse("adminlog:new"), {
-            "title": title, "classification": SubjectClass.objects.first().id,
+            "title": title, "tx": _first_tx_id(),
             "start_date": timezone.localdate().isoformat(), "note": "تسجيل",
         })
         self.assertEqual(r.status_code, 302)
@@ -55,7 +61,7 @@ class HandoverTests(TestCase):
         page = self.cl("employee").get(reverse("subjects:handover_to_log", args=[subject.id]))
         self.assertEqual(page.status_code, 200)
         r = self.cl("employee").post(reverse("subjects:handover_to_log", args=[subject.id]), {
-            "classification": SubjectClass.objects.first().id,
+            "tx": _first_tx_id(),
             "start_date": timezone.localdate().isoformat(),
             "assignee": self.u["employee"].id, "note": "محال من الاتصالات",
         })
@@ -70,7 +76,7 @@ class HandoverTests(TestCase):
     def test_02_handed_over_subject_stays_in_the_communications_list(self):
         subject = self.comms_subject()
         self.cl("employee").post(reverse("subjects:handover_to_log", args=[subject.id]), {
-            "classification": SubjectClass.objects.first().id,
+            "tx": _first_tx_id(),
             "start_date": timezone.localdate().isoformat(),
             "assignee": self.u["employee"].id,
         })
@@ -84,7 +90,7 @@ class HandoverTests(TestCase):
     def test_03_comms_history_and_label_are_kept(self):
         subject = self.comms_subject()
         self.cl("employee").post(reverse("subjects:handover_to_log", args=[subject.id]), {
-            "classification": SubjectClass.objects.first().id,
+            "tx": _first_tx_id(),
             "start_date": timezone.localdate().isoformat(),
             "assignee": self.u["employee"].id,
         })
@@ -95,7 +101,7 @@ class HandoverTests(TestCase):
     def test_04_handing_over_twice_is_refused(self):
         subject = self.comms_subject()
         url = reverse("subjects:handover_to_log", args=[subject.id])
-        payload = {"classification": SubjectClass.objects.first().id,
+        payload = {"tx": _first_tx_id(),
                    "start_date": timezone.localdate().isoformat(), "assignee": self.u["employee"].id}
         self.cl("employee").post(url, payload)
         again = self.cl("employee").get(url)
@@ -154,7 +160,7 @@ class HandoverTests(TestCase):
         #    تحويل للاتصالات لأنه معالَج فيها بالفعل.
         subject = self.comms_subject()
         self.cl("employee").post(reverse("subjects:handover_to_log", args=[subject.id]), {
-            "classification": SubjectClass.objects.first().id,
+            "tx": _first_tx_id(),
             "start_date": timezone.localdate().isoformat(),
             "assignee": self.u["employee"].id,
         })

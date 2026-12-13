@@ -33,6 +33,16 @@ def unclassified_class():
     return cls
 
 
+def class_for_transaction(transaction_type):
+    """تصنيف السجل بقى هو نوع المعاملة نفسه: صف تصنيف بنفس الاسم لصفوف السجل القديمة والقوائم."""
+    if transaction_type is None:
+        return unclassified_class()
+    cls, _ = SubjectClass.objects.get_or_create(
+        name=transaction_type.name, defaults={"sort": 500, "is_active": True}
+    )
+    return cls
+
+
 def is_unclassified(record) -> bool:
     return record is not None and record.classification_id is not None and record.classification.name == UNCLASSIFIED_NAME
 
@@ -61,7 +71,7 @@ def auto_register(subject, actor=None):
         return existing
     day = timezone.localdate(subject.created_at) if getattr(subject, "created_at", None) else timezone.localdate()
     record = LogRecord.objects.create(
-        subject=subject, classification=unclassified_class(), start_date=day
+        subject=subject, classification=class_for_transaction(getattr(subject, "transaction_type", None)), start_date=day
     )
     state = default_state()
     action_type = default_action_type()

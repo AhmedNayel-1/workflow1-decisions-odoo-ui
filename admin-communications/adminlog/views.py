@@ -16,8 +16,11 @@ from django.utils import timezone
 from . import referrals
 from .forms_util import active_users, read_action_form, save_files
 from .models import ActionType, LogAction, LogFile, LogReferral, LogReferralRecipient, LogRecord, State, SubjectClass
+from .auto import class_for_transaction
 from .visibility import visible_records
-from subjects.write_service import ADMIN_LOG, SubjectWriteService
+from core.models import ConfidentialityLevel, PriorityLevel, TransactionType
+from organization.models import OrgUnit, Sector
+from subjects.write_service import ADMIN_LOG, ADMIN_LOG_TX_CODE, SubjectWriteService
 from documents.services import DocumentService
 from notifications.models import Notification
 from notifications.services import NotificationService
@@ -37,6 +40,16 @@ def _lookups(include_referral=False, *, user=None, subject=None):
             "states": State.objects.filter(is_active=True), "users": active_users(), "referral_type": rtype,
             "referral_targets": targets, "referral_tree": tree, "referral_units": units,
             "has_referral_scope": bool(tree)}
+
+
+def _parse_date(raw, errors, label):
+    if not raw:
+        return None
+    try:
+        return date.fromisoformat(raw)
+    except ValueError:
+        errors.append("%s غير صالح." % label)
+        return None
 
 
 def _subject(request, pk):
@@ -69,7 +82,7 @@ def browse(request):
         qs = qs.filter(Q(subject__title__icontains=q) | Q(subject__current_owner__first_name__icontains=q)
                        | Q(subject__current_owner__last_name__icontains=q) | Q(subject__current_owner__username__icontains=q))
     if cls.isdigit():
-        qs = qs.filter(classification_id=int(cls))
+        qs = qs.filter(subject__transaction_type_id=int(cls))
     if st.isdigit():
         qs = qs.filter(_current_state_id=int(st))
     for key, lookup in (("from", "_last_action_date__gte"), ("to", "_last_action_date__lte")):
@@ -85,45 +98,68 @@ def browse(request):
         s.latest = latest.get(s.id)
     inbox_count = _inbox_count(request.user)
     ctx = {"subjects": subjects, "q": q, "cls": cls, "st": st, "dfrom": request.GET.get("from", ""), "dto": request.GET.get("to", ""),
-           "saved": request.GET.get("saved", ""), "referred": request.GET.get("ref", ""), "inbox_count": inbox_count, **_lookups(user=request.user)}
+           "saved": request.GET.get("saved", ""), "referred": request.GET.get("ref", ""), "inbox_count": inbox_count,
+           "tx_types": TransactionType.objects.filter(is_active=True).exclude(code=ADMIN_LOG_TX_CODE),
+           **_lookups(user=request.user)}
     return render(request, "adminlog/browse.html", ctx)
 
 
 @login_required
 def new(request):
+    """تسجيل موضوع في السجل الإداري بنفس خانات التسجيل في الاتصالات الإدارية والمتابعة.
+
+    «التصنيف» بقى هو نوع المعاملة نفسه، وتاريخ البدء بقى تاريخ تسجيل الموضوع. اللي بيفضل خاصاً
+    بالسجل هو طريقة العمل بس: المسؤول عن الإجراء الأول، وملاحظة الإجراء الأول، والإحالة.
+    """
     errors = []
     first_state = State.objects.filter(is_active=True).first()
-    pf = {"title": "", "cls": "", "start": date.today().isoformat(), "note": "",
+    unit0 = getattr(request.user, "current_unit", None)
+    pf = {"title": "", "tx": "", "direction": "IN", "sector": str(getattr(unit0, "sector_id", "") or ""),
+          "org_unit": str(getattr(unit0, "id", "") or ""), "confidentiality": "", "priority": "",
+          "owner": str(request.user.id), "applicant": "", "external_source": "", "description": "",
+          "incoming_number": "", "received_date": timezone.localdate().isoformat(), "due_date": "",
+          "start": date.today().isoformat(), "note": "",
           "refer_users": [], "refer_units": [], "refer_required": "", "refer_state": "", "refer_due": "", "refer_note": ""}
-    # المحال إليهم المتاحون: نفس شجرة التوجيه ونفس نطاق الاتصالات الإدارية والمتابعة الإدارية
     targets = referrals.referral_targets(request.user)
     units = referrals.referral_units(request.user)
     if request.method == "POST":
-        pf.update(title=request.POST.get("title", "").strip(), cls=request.POST.get("classification", ""),
-                  start=request.POST.get("start_date", ""), note=request.POST.get("note", "").strip(),
-                  refer_users=[x for x in request.POST.getlist("refer_user_ids") if x.isdigit()],
-                  refer_units=[x for x in request.POST.getlist("refer_unit_ids") if x.isdigit()],
-                  refer_required=(request.POST.get("refer_required") or "").strip(),
-                  refer_state=(request.POST.get("refer_state") or "").strip(),
-                  refer_due=(request.POST.get("refer_due") or "").strip(),
-                  refer_note=(request.POST.get("refer_note") or "").strip())
-        sc = SubjectClass.objects.filter(pk=pf["cls"] or 0, is_active=True).first()
+        for key in ("title", "tx", "direction", "sector", "org_unit", "confidentiality", "priority", "owner",
+                    "applicant", "external_source", "description", "incoming_number", "received_date",
+                    "due_date", "note", "start", "refer_required", "refer_state", "refer_due", "refer_note"):
+            if key in request.POST:
+                pf[key] = (request.POST.get(key) or "").strip()
+        pf["refer_users"] = [x for x in request.POST.getlist("refer_user_ids") if x.isdigit()]
+        pf["refer_units"] = [x for x in request.POST.getlist("refer_unit_ids") if x.isdigit()]
+
+        tx = (TransactionType.objects.filter(pk=pf["tx"] or 0, is_active=True)
+              .exclude(code=ADMIN_LOG_TX_CODE).first())
+        conf = ConfidentialityLevel.objects.filter(pk=pf["confidentiality"] or 0, is_active=True).first()
+        prio = PriorityLevel.objects.filter(pk=pf["priority"] or 0, is_active=True).first()
+        owner = active_users().filter(pk=pf["owner"] or 0).first()
+        sector = Sector.objects.filter(pk=pf["sector"] or 0).first()
+        unit = OrgUnit.objects.filter(pk=pf["org_unit"] or 0).first()
         if not pf["title"]:
             errors.append("اكتب عنوان الموضوع.")
-        if sc is None:
-            errors.append("اختر التصنيف.")
+        if tx is None:
+            errors.append("اختر نوع المعاملة.")
+        if pf["direction"] not in ("IN", "OUT"):
+            errors.append("اختر اتجاه المعاملة: وارد أو صادر.")
+        if conf is None or prio is None:
+            errors.append("اختر درجة السرية والأولوية.")
+        if owner is None:
+            errors.append("اختر المسؤول عن الموضوع.")
+        received = _parse_date(pf["received_date"], errors, "تاريخ الاستلام / الإرسال")
+        due = _parse_date(pf["due_date"], errors, "تاريخ الاستحقاق") if pf["due_date"] else None
         try:
             d = date.fromisoformat(pf["start"])
         except ValueError:
-            d = None
-            errors.append("اكتب التاريخ.")
+            d = received or timezone.localdate()
         upl = request.FILES.getlist("docfile")
         for f in upl:
             try:
                 DocumentService.validate_uploaded_file(f)
             except ValidationError as e:
                 errors.append("%s: %s" % (f.name, "; ".join(e.messages)))
-        # إجراء التسجيل الأول لا يكون «إحالة»: الإحالة تحتاج مستلماً ومطلوباً محددين
         first_types = ActionType.objects.filter(is_active=True)
         rtype = referrals.referral_type()
         if rtype is not None:
@@ -131,7 +167,6 @@ def new(request):
         first_type = first_types.first()
         if not errors and (first_state is None or first_type is None):
             errors.append("لا توجد حالات أو تصنيفات إجراء مفعّلة. أضفها من لوحة الإدارة.")
-        # قسم الإحالة اختياري: بلا مستلم يُحفظ الموضوع وحده كما كان
         ref_values = None
         if not errors:
             try:
@@ -141,28 +176,44 @@ def new(request):
         if not errors:
             try:
                 with transaction.atomic():
-                    unit = getattr(request.user, "current_unit", None)
-                    # الموضوع المشترك يُكتب من طبقة الكتابة الواحدة، وبعدها سجل المعالجة الخاص بالسجل الإداري
                     subject = SubjectWriteService.create_subject(
                         app=ADMIN_LOG, actor=request.user, title=pf["title"],
-                        sector=unit.sector if unit else None, org_unit=unit,
+                        transaction_type=tx, direction=pf["direction"],
+                        sector=sector, org_unit=unit, confidentiality=conf, priority=prio,
+                        current_owner=owner, applicant_name=pf["applicant"],
+                        external_source=pf["external_source"], description=pf["description"],
+                        incoming_number=pf["incoming_number"], received_date=received,
+                        due_date=due, status=Subject.Status.INCOMING if pf["direction"] == "IN" else Subject.Status.NEW,
+                        apply_sla_default=False,
                     )
-                    s = LogRecord.objects.create(subject=subject, classification=sc, start_date=d)
+                    s = LogRecord.objects.create(subject=subject, classification=class_for_transaction(tx), start_date=d)
                     a = LogAction.objects.create(record=s, action_type=first_type, state=first_state, note=pf["note"] or "تسجيل الموضوع.",
                                                  action_date=d, created_by=request.user)
                     save_files(a, upl)
                     if ref_values is not None:
-                        # التسجيل والإحالة في خطوة واحدة: إجراء «إحالة» + وارد المحال إليه
                         referrals.create_referral(subject=s, referred_by=request.user, **ref_values)
             except ValidationError as exc:
                 errors.extend(exc.messages)
             else:
                 return redirect("%s?saved=%d%s" % (reverse("adminlog:browse"), s.pk,
                                                   "&ref=1" if ref_values is not None else ""))
+    if not pf["confidentiality"]:
+        c0 = ConfidentialityLevel.objects.filter(is_active=True).order_by("rank").first()
+        pf["confidentiality"] = str(c0.pk) if c0 is not None else ""
+    if not pf["priority"]:
+        p0 = PriorityLevel.objects.filter(is_active=True).order_by("rank").first()
+        pf["priority"] = str(p0.pk) if p0 is not None else ""
     if not pf["refer_state"]:
         default_state = State.objects.filter(name="تحت الإجراء", is_active=True).first() or first_state
         pf["refer_state"] = str(default_state.pk) if default_state is not None else ""
-    return render(request, "adminlog/new.html", {"pf": pf, "errors": errors, **_lookups(user=request.user)})
+    return render(request, "adminlog/new.html", {
+        "pf": pf, "errors": errors,
+        "tx_types": TransactionType.objects.filter(is_active=True).exclude(code=ADMIN_LOG_TX_CODE),
+        "sectors": Sector.objects.filter(is_active=True),
+        "org_units": OrgUnit.objects.filter(is_active=True).order_by("name"),
+        "confidentialities": ConfidentialityLevel.objects.filter(is_active=True).order_by("rank"),
+        "priorities": PriorityLevel.objects.filter(is_active=True).order_by("rank"),
+        **_lookups(user=request.user)})
 
 
 @login_required
@@ -215,7 +266,7 @@ def detail(request, pk):
     _vals = rv.subject_values(s.subject, _holder)
     # الاستحقاق في السجل مشتق من آخر إجراء، مش من حقل الموضوع المشترك
     _vals["الاستحقاق"] = s.due_date.strftime("%Y-%m-%d") if s.due_date else ""
-    _vals["تصنيف السجل"] = s.classification.name if s.classification_id else ""
+    _vals["تصنيف السجل"] = s.subject.transaction_type.name if getattr(s.subject, "transaction_type_id", None) else ""
     _vals["حالة السجل"] = s.current_state.name if s.current_state else ""
     record = {
         "title": s.subject.title,

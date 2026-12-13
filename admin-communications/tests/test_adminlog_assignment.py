@@ -10,6 +10,12 @@ from adminlog.models import ActionType, LogAction, LogRecord, State, SubjectClas
 from notifications.models import Notification
 from tests.docarchive_fixture import build
 
+
+def _first_tx_id():
+    from core.models import TransactionType
+
+    return TransactionType.objects.filter(is_active=True).exclude(code="ADMIN_LOG").first().id
+
 _VAULT = tempfile.mkdtemp()
 
 
@@ -28,7 +34,7 @@ class LogAssignment(TestCase):
 
     def mk(self, title="موضوع التكليف"):
         c = self.cl("employee")
-        c.post(reverse("adminlog:new"), {"title": title, "classification": SubjectClass.objects.first().id,
+        c.post(reverse("adminlog:new"), {"title": title, "tx": _first_tx_id(),
                                          "start_date": "2026-12-01", "note": "تسجيل"})
         return LogRecord.objects.get(subject__title=title)
 

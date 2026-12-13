@@ -13,6 +13,12 @@ from core.models import ConfidentialityLevel
 from notifications.models import Notification
 from tests.docarchive_fixture import build
 
+
+def _first_tx_id():
+    from core.models import TransactionType
+
+    return TransactionType.objects.filter(is_active=True).exclude(code="ADMIN_LOG").first().id
+
 _VAULT = tempfile.mkdtemp()
 
 
@@ -26,7 +32,7 @@ class NewSubjectReferralTests(TestCase):
         cls.due = (timezone.localdate() + timedelta(days=5)).isoformat()
         cls.past = (timezone.localdate() - timedelta(days=1)).isoformat()
         cls.state_id = State.objects.get(name="تحت الإجراء").id
-        cls.cls_id = SubjectClass.objects.first().id
+        cls.cls_id = _first_tx_id()
 
     def cl(self, who):
         c = Client()
@@ -34,7 +40,7 @@ class NewSubjectReferralTests(TestCase):
         return c
 
     def payload(self, **over):
-        data = {"title": "طلب إحالة مع التسجيل", "classification": self.cls_id,
+        data = {"title": "طلب إحالة مع التسجيل", "tx": self.cls_id,
                 "start_date": self.today, "note": "تسجيل الموضوع",
                 "refer_user_ids": [str(self.u["colleague"].id)], "refer_required": "مراجعة المستندات وإبداء الرأي",
                 "refer_state": str(self.state_id), "refer_due": self.due, "refer_note": "توجيه للمختص"}
@@ -80,7 +86,7 @@ class NewSubjectReferralTests(TestCase):
     # ---- اختياري: بدون محال إليه يبقى السلوك القديم ----
     def test_03_without_recipient_saves_a_plain_subject(self):
         r = self.cl("employee").post(reverse("adminlog:new"), {
-            "title": "موضوع بلا إحالة", "classification": self.cls_id, "start_date": self.today, "note": ""})
+            "title": "موضوع بلا إحالة", "tx": self.cls_id, "start_date": self.today, "note": ""})
         self.assertEqual(r.status_code, 302)
         s = LogRecord.objects.get(subject__title="موضوع بلا إحالة")
         self.assertFalse(LogReferral.objects.filter(record=s).exists())

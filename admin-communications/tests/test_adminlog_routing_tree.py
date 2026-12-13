@@ -19,6 +19,12 @@ from notifications.models import Notification
 from organization.models import OrgUnit
 from tests.docarchive_fixture import build
 
+
+def _first_tx_id():
+    from core.models import TransactionType
+
+    return TransactionType.objects.filter(is_active=True).exclude(code="ADMIN_LOG").first().id
+
 _VAULT = tempfile.mkdtemp()
 
 
@@ -39,7 +45,7 @@ class RoutingTreeReferralTests(TestCase):
         cls.today = timezone.localdate().isoformat()
         cls.due = (timezone.localdate() + timedelta(days=3)).isoformat()
         cls.state_id = State.objects.get(name="تحت الإجراء").id
-        cls.cls_id = SubjectClass.objects.first().id
+        cls.cls_id = _first_tx_id()
 
     def cl(self, who):
         c = Client()
@@ -48,7 +54,7 @@ class RoutingTreeReferralTests(TestCase):
 
     def mk(self, who="general_manager", title="موضوع شجرة التوجيه"):
         self.cl(who).post(reverse("adminlog:new"), {
-            "title": title, "classification": self.cls_id, "start_date": self.today, "note": "تسجيل"})
+            "title": title, "tx": self.cls_id, "start_date": self.today, "note": "تسجيل"})
         return LogRecord.objects.get(subject__title=title)
 
     def refer(self, s, *, who="general_manager", users=(), units=(), required="مراجعة وإبداء الرأي", follow=False):
@@ -232,7 +238,7 @@ class RoutingTreeReferralTests(TestCase):
     # ---- الإحالة مع التسجيل إلى وحدة ----
     def test_11_create_form_accepts_a_unit_target(self):
         r = self.cl("general_manager").post(reverse("adminlog:new"), {
-            "title": "طلب إلى القسم كوحدة", "classification": self.cls_id, "start_date": self.today, "note": "",
+            "title": "طلب إلى القسم كوحدة", "tx": self.cls_id, "start_date": self.today, "note": "",
             "refer_unit_ids": [str(self.units["employee"].id)], "refer_required": "حصر المرفقات",
             "refer_state": str(self.state_id), "refer_due": self.due})
         self.assertEqual(r.status_code, 302)
@@ -243,7 +249,7 @@ class RoutingTreeReferralTests(TestCase):
 
     def test_12_create_form_rejects_a_unit_outside_the_scope(self):
         r = self.cl("general_manager").post(reverse("adminlog:new"), {
-            "title": "محاولة خارج النطاق", "classification": self.cls_id, "start_date": self.today, "note": "",
+            "title": "محاولة خارج النطاق", "tx": self.cls_id, "start_date": self.today, "note": "",
             "refer_unit_ids": [str(self.units["other_sector"].id)], "refer_required": "حصر",
             "refer_state": str(self.state_id)})
         self.assertEqual(r.status_code, 200)

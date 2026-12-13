@@ -12,6 +12,12 @@ from audit.models import AuditLog
 from notifications.models import Notification
 from tests.docarchive_fixture import build
 
+
+def _first_tx_id():
+    from core.models import TransactionType
+
+    return TransactionType.objects.filter(is_active=True).exclude(code="ADMIN_LOG").first().id
+
 _VAULT = tempfile.mkdtemp()
 
 
@@ -37,7 +43,7 @@ class LogReferralTests(TestCase):
 
     def mk(self, title="موضوع الإحالة"):
         self.cl("employee").post(reverse("adminlog:new"), {
-            "title": title, "classification": SubjectClass.objects.first().id,
+            "title": title, "tx": _first_tx_id(),
             "start_date": "2026-12-01", "note": "تسجيل الموضوع"})
         return LogRecord.objects.get(subject__title=title)
 

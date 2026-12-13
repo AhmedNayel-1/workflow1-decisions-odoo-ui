@@ -52,7 +52,7 @@ class AutoRegisterTests(TestCase):
         subject = self.comms_subject()
         record = LogRecord.objects.get(pk=subject.pk)
         self.assertEqual(record.subject_id, subject.pk)
-        self.assertEqual(record.classification.name, UNCLASSIFIED_NAME)
+        self.assertEqual(record.classification.name, self.tx.name)
         self.assertEqual(record.start_date, timezone.localdate(subject.created_at))
         action = record.actions.get()
         self.assertEqual(action.state.name, "جديد")
@@ -63,13 +63,13 @@ class AutoRegisterTests(TestCase):
 
     def test_02_log_screen_creation_is_not_registered_twice(self):
         r = self.cl("employee").post(reverse("adminlog:new"), {
-            "title": "موضوع سجل مباشر", "classification": SubjectClass.objects.exclude(name=UNCLASSIFIED_NAME).first().id,
+            "title": "موضوع سجل مباشر", "tx": TransactionType.objects.filter(is_active=True).exclude(code="ADMIN_LOG").first().id,
             "start_date": timezone.localdate().isoformat(), "note": "تسجيل",
         })
         self.assertEqual(r.status_code, 302)
         record = LogRecord.objects.get(subject__title="موضوع سجل مباشر")
         self.assertEqual(record.actions.count(), 1)
-        self.assertNotEqual(record.classification.name, UNCLASSIFIED_NAME)
+        self.assertEqual(record.classification.name, record.subject.transaction_type.name)
         self.assertFalse(record.subject.comms_handled)
 
     def test_03_auto_register_is_idempotent(self):
@@ -133,7 +133,7 @@ class AutoRegisterTests(TestCase):
             "start_date": timezone.localdate().isoformat(), "assignee": self.outsider.id,
         })
         self.assertEqual(r.status_code, 403)
-        self.assertEqual(LogRecord.objects.get(pk=subject.pk).classification.name, UNCLASSIFIED_NAME)
+        self.assertEqual(LogRecord.objects.get(pk=subject.pk).classification.name, subject.transaction_type.name)
 
     def test_08_subject_created_directly_on_the_model_is_not_auto_registered(self):
         # الحد الفاصل: التسجيل التلقائي على مسار الكتابة الواحد (SubjectService)، لا على أي صف يُنشأ يدوياً

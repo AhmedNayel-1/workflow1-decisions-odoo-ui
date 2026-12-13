@@ -43,7 +43,7 @@ class LogMatrix(TestCase):
         return c
 
     def mk(self, title="موضوع تجريبي", note="ملاحظة", files=True):
-        data = {"title": title, "classification": SubjectClass.objects.first().id, "start_date": "2026-12-01", "note": note}
+        data = {"title": title, "tx": _first_tx_id(), "start_date": "2026-12-01", "note": note}
         if files:
             data["docfile"] = SimpleUploadedFile("a.pdf", PDF, "application/pdf")
         r = self.cl("employee").post(reverse("adminlog:new"), data)
@@ -129,8 +129,8 @@ class LogMatrix(TestCase):
         rec("files", "إجراء صحيح بملف: يُحفظ ومعه الملف", (n0 + 1, 1), (LogAction.objects.filter(record=s).count(), a.files.count()))
         c.post(reverse("adminlog:action_edit", args=[a.id]), {**base, "docfile": SimpleUploadedFile("two.png", b"\x89PNG\r\n\x1a\n0000", "image/png")})
         rec("files", "تعديل إجراء وإضافة ملف ثان", 2, a.files.count())
-        for name, d in (("عنوان فارغ", {"title": ""}), ("تصنيف وهمي", {"classification": 99999}), ("تاريخ خاطئ", {"start_date": "zz"})):
-            data = {"title": "ب", "classification": SubjectClass.objects.first().id, "start_date": "2026-12-01", **d}
+        for name, d in (("عنوان فارغ", {"title": ""}), ("تصنيف وهمي", {"tx": 99999}), ("تاريخ خاطئ", {"start_date": "zz"})):
+            data = {"title": "ب", "tx": _first_tx_id(), "start_date": "2026-12-01", **d}
             before = LogRecord.objects.count()
             c.post(reverse("adminlog:new"), data)
             rec("invalid", "موضوع جديد " + name + ": يُرفض", before, LogRecord.objects.count())
