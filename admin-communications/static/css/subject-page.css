@@ -62,10 +62,10 @@
    نفس الترتيب في التطبيقات الثلاثة. */
 /* لوحتان منفصلتان: كارت الموضوع (الرأس + التفاصيل) على اليمين، وسجل النشاط كارت مستقل على
    الشمال بحدوده الخاصة. مفيش غلاف واحد بيضم الاتنين. */
-/* تلات كروت على مستوى أفقي واحد: كارت الموضوع (يمين)، كارت سجل النشاط (وسط)، وكارت
-   التبويبات والمستندات (شمال). النسب مش متساوية عن قصد: الموضوع محتاج عرض يقرأ فيه
-   التسمية والقيمة من غير ما القيمة تتقطع، والسجل أضيق لأن مدخلاته سطر أو سطرين،
-   والباقي للتبويبات اللي جواها جداول المستندات. */
+/* تلات كروت على مستوى أفقي واحد: كارت الموضوع (يمين)، كارت التبويبات والمستندات (وسط)،
+   وكارت سجل النشاط (شمال). النسب مش متساوية عن قصد: الموضوع محتاج عرض يقرأ فيه التسمية
+   والقيمة من غير ما القيمة تتقطع، والتبويبات محتاجة أوسع كارت بعد الموضوع لأن جواها
+   جداول المستندات، والسجل أضيق لأن مدخلاته سطر أو سطرين. */
 /* استغلال المساحات من الجانبين على شاشة الموضوع بس: العرض الأقصى 1120px اللي كان محفوظ
    لصفحات القراءة اتشال، فالتلات كروت بتاخد عرض الصفحة كله (1248px على شاشة 1280) بدل
    1120. هامش الصفحة نفسه محدد بـ !important في odoo-shell.css فمش بيتغير من هنا، وباقي
@@ -76,15 +76,15 @@
 .o_form_view .o_two > .o_right > .o_sheet{order:1;flex:0 0 36%;min-width:330px;margin-top:8px}
 .o_form_view .o_two > .o_right > .o_sheet .o_split{flex-direction:column;gap:12px}
 .o_form_view .o_two > .o_right > .o_sheet .o_split .o_group{flex:0 0 auto;width:100%;min-width:0}
-.o_form_view .o_activity_card{order:2;flex:0 0 23%;min-width:215px;background:var(--panel);border:1px solid var(--line);
+.o_form_view .o_activity_card{order:3;flex:0 0 23%;min-width:215px;background:var(--panel);border:1px solid var(--line);
   border-radius:var(--r);padding:12px 14px 10px;margin-top:8px}
 .o_form_view .o_activity_card:empty{display:none}
 .o_form_view .o_activity_card .fd-side{width:auto;flex:1 1 auto;min-width:0;position:static;max-height:none;
   border:0;background:transparent;box-shadow:none;border-radius:0;padding:0}
 /* في الاتصالات الإدارية كارت النشاط هو نفسه الخط الزمني (od-chatter) اللي بيطلع من
-   تبويبات الصفحة، فبياخد نفس مكان وترتيب كارت سجل النشاط: يمين الموضوع، شمال التبويبات. */
-.o_form_view .o_two > .od-chatter{order:2;flex:0 0 23%;min-width:215px}
-.o_form_view .o_side_card{order:3;flex:1 1 0;min-width:0;background:var(--panel);border:1px solid var(--line);
+   تبويبات الصفحة، فبياخد نفس مكان وترتيب كارت سجل النشاط: على الشمال بعد التبويبات. */
+.o_form_view .o_two > .od-chatter{order:3;flex:0 0 23%;min-width:215px}
+.o_form_view .o_side_card{order:2;flex:1 1 0;min-width:0;background:var(--panel);border:1px solid var(--line);
   border-radius:var(--r);padding:14px 16px 12px;margin-top:8px}
 .o_form_view .o_side_card .o_panels{overflow-x:auto}
 /* تبويب «التفاصيل» جوه كارت التبويبات: كان شبكة عمودين فكل زوج ياخد 183px والتسمية لوحدها
