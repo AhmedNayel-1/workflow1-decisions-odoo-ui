@@ -1348,6 +1348,11 @@ def subject_detail(request, subject_id: int):
 
     from . import record_view as rv
 
+    # عدّاد تبويب «الإجراءات»: التأشيرات والإخطارات والمراسلات المسجّلة على الموضوع، بدل ما كان
+    # ثابت على صفر والتبويب يبان فاضي وهو جواه تأشيرة أو مراسلة.
+    _closure_count = (annotations.count()
+                      + NoticeRecord.objects.filter(subject=subject).count()
+                      + OutgoingCorrespondence.objects.filter(subject=subject).count())
     _holder_label = sp_ctx["sp_facts"][0]["value"] if sp_ctx.get("sp_facts") else ""
     record = {
         "title": subject.title,
@@ -1357,7 +1362,7 @@ def subject_detail(request, subject_id: int):
         "description": subject.description,
         "rows": rv.rows(**rv.subject_values(subject, _holder_label)),
         "tabs": rv.tabs({"documents": len(doc_links), "memos": len(memos), "referrals": len(referrals),
-                         "tasks": len(decisions), "closure": 0, "stages": len(workflow_stages)}),
+                         "tasks": len(decisions), "closure": _closure_count, "stages": len(workflow_stages)}),
         "guidance": mark_safe("<b>%s</b> — %s. %s" % (guide_ctx["eyebrow"], guide_ctx["title"], guide_ctx["text"]))
         if guide_ctx else None,
         "bridge": sp_ctx["bridge"].get("to_other"),
