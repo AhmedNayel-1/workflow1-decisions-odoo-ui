@@ -209,7 +209,27 @@ def detail(request, pk):
         # الجسر: هل الموضوع معالَج في الاتصالات أيضاً، وهل يحق لهذا المستخدم تحويله
         "bridge": __import__("subjects.handover", fromlist=["x"]).bridge_log(request.user, s),
     }
-    return render(request, "adminlog/detail.html", {**sp_ctx, "s": s, "actions": actions, "latest": latest, "today": date.today().isoformat(),
+    from subjects import record_view as rv
+
+    _holder = (s.current_holder.get_full_name() or s.current_holder.username) if s.current_holder else "بدون إسناد"
+    _vals = rv.subject_values(s.subject, _holder)
+    _vals["تصنيف السجل"] = s.classification.name if s.classification_id else ""
+    _vals["حالة السجل"] = s.current_state.name if s.current_state else ""
+    record = {
+        "title": s.subject.title,
+        "number": s.subject.internal_number,
+        "tags": rv.tags(s.subject),
+        "meta": rv.meta(s.subject),
+        "description": s.subject.description,
+        "rows": rv.rows(**_vals),
+        "status": [{"label": st.name, "current": st.id == s.current_state_id, "visited": True}
+                   for st in State.objects.filter(is_active=True).order_by("sort", "id")],
+        "tabs": rv.tabs({"documents": sum(a.files.count() for a in actions), "memos": 0,
+                         "referrals": s.referrals.count(), "tasks": 0, "closure": len(actions), "stages": 0}),
+        "guidance": "الخطوة التالية — أضف إجراءً أو أجل الموضوع، أو أحله إلى الموظف أو الوحدة المختصة.",
+        "bridge": sp_ctx["bridge"].get("to_other"),
+    }
+    return render(request, "adminlog/detail.html", {**sp_ctx, "record": record, "s": s, "actions": actions, "latest": latest, "today": date.today().isoformat(),
                                                     "errors": request.GET.getlist("e"), "saved": request.GET.get("saved", ""),
                                                     "my_referrals": mine, **_lookups(user=request.user, subject=s)})
 

@@ -383,6 +383,29 @@ def subject_detail(request, subject_id):
         "doc_types": _doc_types(),
         "overdue": bool(subject.due_date and subject.due_date < timezone.localdate() and not finished),
     }
+    # الشكل الموحّد: نفس الرأس وجدول التفاصيل وشريط التبويبات المستخدم في التطبيقات الثلاثة
+    from subjects import record_view as rv
+
+    _holder = holder_label(subject)
+    if my_steps:
+        _guidance = "خطوتك الآن — الموضوع لديك، استلمه أو أنهِ خطوتك أو أعده من شريط الأدوات."
+    elif finished:
+        _guidance = "لا إجراءات مطلوبة — الموضوع %s." % subject.get_status_display()
+    else:
+        _guidance = "الخطوة التالية — الموضوع ليس لديك الآن؛ تابع مساره من التفاصيل."
+    ctx["record"] = {
+        "title": subject.title,
+        "number": subject.internal_number,
+        "tags": rv.tags(subject),
+        "meta": rv.meta(subject),
+        "description": subject.description,
+        "rows": rv.rows(**rv.subject_values(subject, _holder)),
+        "tabs": rv.tabs({"documents": len(ctx["docs"]), "memos": 0,
+                         "referrals": subject.referrals.count() if hasattr(subject, "referrals") else 0,
+                         "tasks": 0, "closure": 0, "stages": len(ctx["events"])}),
+        "guidance": _guidance,
+        "bridge": __import__("subjects.handover", fromlist=["x"]).bridge_comms(user, subject).get("to_other"),
+    }
     return render(request, "followup/detail.html", ctx)
 
 
