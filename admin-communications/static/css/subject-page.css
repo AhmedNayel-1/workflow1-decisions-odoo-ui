@@ -154,3 +154,21 @@
   .o_form_view .o_split{flex-direction:column}
   .o_form_view .o_split .o_group,.o_form_view .o_split_desc{flex:1 1 auto;width:100%;min-width:0}
 }
+
+/* شاشة المذكرة جوه الموضوع بنفس هيكل الشاشة المرجعية: عنوان المذكرة، وبعده أقسام بعنوان صغير
+   عريض وخط رفيع تحته، وكل حقل صف واحد — التسمية على اليمين بعرض ثابت والقيمة أو الحقل جانبها.
+   الحقول والمحتوى كلهم من المذكرة نفسها. */
+#sec-memos .memo-sheet{border:1px solid var(--line);border-radius:10px;background:#fff;padding:14px 16px 12px;margin:0 0 12px}
+#sec-memos .memo-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted)}
+#sec-memos .memo-sheet-type{font-weight:700;color:#5d4a57;letter-spacing:.2px}
+#sec-memos .memo-sheet-title{margin:6px 0 0;font-size:15px;font-weight:700;color:var(--ink)}
+#sec-memos .memo-sec{font-size:11.5px;font-weight:700;color:#5d4a57;letter-spacing:.2px;margin:16px 0 2px;padding-bottom:4px;border-bottom:1px solid #eceef0}
+#sec-memos .memo-row{display:flex;gap:12px;align-items:flex-start;padding:6px 0;min-width:0}
+#sec-memos .memo-row>.l{flex:0 0 120px;width:120px;font-size:11px;color:var(--muted);line-height:1.55}
+#sec-memos .memo-row>.v{flex:1 1 auto;min-width:0;font-size:12px;font-weight:600;color:var(--ink);text-align:right;overflow-wrap:anywhere;line-height:1.55}
+#sec-memos .memo-row>.v .in{width:100%;font-weight:400}
+#sec-memos .memo-body{margin:8px 0 0;font-size:13px;line-height:1.9;color:#332a36;white-space:pre-wrap;overflow-wrap:anywhere}
+#sec-memos .memo-sheet-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+#sec-memos .memo-form .memo-draft-preview{margin-bottom:6px}
+#sec-memos .memo-form-acts{margin-top:14px}
+@media (max-width:1199px){#sec-memos .memo-row>.l{flex:0 0 104px;width:104px}}

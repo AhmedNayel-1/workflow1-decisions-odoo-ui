@@ -112,20 +112,34 @@
 
 {# ====================== المذكرات ====================== #}
 <section class="panel o_panel" role="tabpanel" hidden id="sec-memos"><div class="panel-h"><h3>{% icon 'note' %} مذكرات العرض والرأي</h3><span class="muted xs" data-memo-count>{{ memos|length }} مذكرة</span></div><div class="panel-b"><div class="memo-tools"><label class="search-in grow">{% icon 'search' 'sm' %}<input class="in sm" type="search" data-memo-search placeholder="ابحث في عنوان المذكرة أو رقمها أو نصها…" aria-label="بحث في المذكرات"></label><button class="btn sm ghost" type="button" data-memo-clear>مسح البحث</button></div>
-  {% for m in memos %}<div class="item" data-memo-item><div class="ficon">{% icon 'note' %}</div><div class="grow"><div class="row between wrap"><h5>{{ m.title }}</h5><span class="pill {{ m.status|tone }}">{{ m.get_status_display }}</span></div>
-    <div class="row wrap gap-s"><span class="tag code">{{ m.memo_number }}</span><span class="tag">{{ m.get_memo_type_display }}</span><span class="muted xs">إلى: {{ m.directed_to }} · {{ m.author.get_full_name|default:m.author.username }} · {{ m.created_at|date:"Y-m-d" }}</span></div>
-    <p class="muted sm mt-s" style="white-space:pre-wrap">{{ m.body|short:400 }}</p>
-    <div class="row wrap gap-s mt-s"><a class="btn sm" href="{% url 'subjects:memo_print' m.id %}">{% icon 'print' 'sm' %}طباعة</a><a class="btn sm" href="{% url 'subjects:memo_export_pdf' m.id %}">PDF</a>
-    {% if perms.can_approve and m.status != "APPROVED" %}<form method="post" class="inline" data-confirm="اعتماد المذكرة {{ m.memo_number }}؟">{% csrf_token %}<input type="hidden" name="action" value="approve_memo"><input type="hidden" name="memo_id" value="{{ m.id }}"><button class="btn sm ok" type="submit">{% icon 'check' 'sm' %}اعتماد</button></form>{% endif %}</div></div></div>
+  {% for m in memos %}<article class="memo-sheet" data-memo-item>
+    <div class="memo-sheet-head"><span class="memo-sheet-type">{{ m.get_memo_type_display }}</span><span class="pill {{ m.status|tone }}">{{ m.get_status_display }}</span></div>
+    <h5 class="memo-sheet-title">{{ m.title }}</h5>
+    <div class="memo-sec">بيانات المذكرة</div>
+    <div class="memo-row"><span class="l">رقم المذكرة</span><span class="v num">{{ m.memo_number }}</span></div>
+    <div class="memo-row"><span class="l">نوع المذكرة</span><span class="v">{{ m.get_memo_type_display }}</span></div>
+    <div class="memo-row"><span class="l">موجهة إلى</span><span class="v">{{ m.directed_to }}</span></div>
+    <div class="memo-row"><span class="l">الموضوع</span><span class="v">{{ m.subject.internal_number }} — {{ m.subject.title }}</span></div>
+    <div class="memo-row"><span class="l">معد المذكرة</span><span class="v">{{ m.author.get_full_name|default:m.author.username }}</span></div>
+    <div class="memo-row"><span class="l">التاريخ</span><span class="v num">{{ m.created_at|date:"Y-m-d" }}</span></div>
+    <div class="memo-row"><span class="l">المعتمِد</span><span class="v">{% if m.approved_by %}{{ m.approved_by.get_full_name|default:m.approved_by.username }}{% else %}—{% endif %}</span></div>
+    <div class="memo-sec">نص المذكرة</div>
+    <p class="memo-body">{{ m.body }}</p>
+    <div class="memo-sheet-acts"><a class="btn sm" href="{% url 'subjects:memo_print' m.id %}">{% icon 'print' 'sm' %}طباعة</a><a class="btn sm" href="{% url 'subjects:memo_export_pdf' m.id %}">PDF</a>
+    {% if perms.can_approve and m.status != "APPROVED" %}<form method="post" class="inline" data-confirm="اعتماد المذكرة {{ m.memo_number }}؟">{% csrf_token %}<input type="hidden" name="action" value="approve_memo"><input type="hidden" name="memo_id" value="{{ m.id }}"><button class="btn sm ok" type="submit">{% icon 'check' 'sm' %}اعتماد</button></form>{% endif %}</div>
+  </article>
   {% empty %}{% include "partials/empty.html" with title="لا توجد مذكرات" icon_name="note" %}{% endfor %}
-  {% if perms.can_memo %}<details class="dd mt" id="action-memo"><summary>{% icon 'plus' 'sm' %} إعداد مذكرة جديدة {% icon 'chevd' 'sm' %}</summary><form class="dd-b form" method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="action" value="add_memo"><div class="memo-draft-preview" aria-live="polite"><span class="memo-draft-mark">م</span><div><small>معاينة المذكرة</small><b data-memo-title-preview>مذكرة جديدة</b><span>موجهة إلى: <strong data-memo-target-preview>لم تُحدد جهة بعد</strong></span></div></div>
-    <label class="fld"><span>نوع المذكرة</span><select class="in" name="memo_type">{% for mt in memo_types %}<option value="{{ mt.code }}">{{ mt.name }}</option>{% endfor %}</select></label>
-    <label class="fld"><span>موجهة إلى</span><select class="in" name="directed_to_select" id="dt-sel" data-memo-directed><option value="">— اختر —</option>{% for t in memo_directed_targets %}<option value="{{ t.name }}">{{ t.name }}</option>{% endfor %}</select></label>
-    <label class="fld full"><span>أو جهة أخرى</span><input class="in" name="directed_to_custom" placeholder="اكتب الجهة يدوياً" data-memo-directed-custom></label>
-    <label class="fld full"><span>عنوان المذكرة</span><input class="in" name="memo_title" required data-memo-title></label>
-    <label class="fld full"><span>نص المذكرة</span><textarea class="in" name="memo_body" rows="6" required data-memo-body></textarea><small class="memo-field-hint" data-memo-body-count>0 حرف</small></label>
-    <label class="fld full"><span>مرفق <small>(اختياري)</small></span><input data-pf-auto type="file" name="memo_attachment" data-memo-file><small class="memo-field-hint" data-memo-file-name>لم يتم اختيار مرفق</small></label>
-    <div class="full"><button class="btn primary" type="submit">حفظ المذكرة</button></div></form></details>{% endif %}
+  {% if perms.can_memo %}<details class="dd mt" id="action-memo"><summary>{% icon 'plus' 'sm' %} إعداد مذكرة جديدة {% icon 'chevd' 'sm' %}</summary><form class="dd-b memo-form" method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="action" value="add_memo">
+    <div class="memo-draft-preview" aria-live="polite"><span class="memo-draft-mark">م</span><div><small>معاينة المذكرة</small><b data-memo-title-preview>مذكرة جديدة</b><span>موجهة إلى: <strong data-memo-target-preview>لم تُحدد جهة بعد</strong></span></div></div>
+    <div class="memo-sec">بيانات المذكرة</div>
+    <label class="memo-row"><span class="l">نوع المذكرة</span><span class="v"><select class="in" name="memo_type">{% for mt in memo_types %}<option value="{{ mt.code }}">{{ mt.name }}</option>{% endfor %}</select></span></label>
+    <label class="memo-row"><span class="l">موجهة إلى</span><span class="v"><select class="in" name="directed_to_select" id="dt-sel" data-memo-directed><option value="">— اختر —</option>{% for t in memo_directed_targets %}<option value="{{ t.name }}">{{ t.name }}</option>{% endfor %}</select></span></label>
+    <label class="memo-row"><span class="l">أو جهة أخرى</span><span class="v"><input class="in" name="directed_to_custom" placeholder="اكتب الجهة يدوياً" data-memo-directed-custom></span></label>
+    <div class="memo-sec">المحتوى</div>
+    <label class="memo-row"><span class="l">عنوان المذكرة</span><span class="v"><input class="in" name="memo_title" required data-memo-title></span></label>
+    <label class="memo-row"><span class="l">نص المذكرة</span><span class="v"><textarea class="in" name="memo_body" rows="6" required data-memo-body></textarea><small class="memo-field-hint" data-memo-body-count>0 حرف</small></span></label>
+    <label class="memo-row"><span class="l">مرفق <small>(اختياري)</small></span><span class="v"><input data-pf-auto type="file" name="memo_attachment" data-memo-file><small class="memo-field-hint" data-memo-file-name>لم يتم اختيار مرفق</small></span></label>
+    <div class="memo-form-acts"><button class="btn primary" type="submit">حفظ المذكرة</button></div></form></details>{% endif %}
 </div></section>
 
 
