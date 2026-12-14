@@ -6,7 +6,7 @@
 ولو التطبيق مفيهوش القيمة بتظهر شرطة بدل ما الصف يختفي.
 {% endcomment %}
 {% block title %}{{ record.number }}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/odoo.css' %}?v=17"><link rel="stylesheet" href="{% static 'css/subject-page.css' %}?v=13">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/odoo.css' %}?v=17"><link rel="stylesheet" href="{% static 'css/subject-page.css' %}?v=14">{% endblock %}
 {% block extra_js %}<script src="{% static 'js/lite-thumbs.js' %}?v=2" defer></script><script src="{% static 'js/sp-more.js' %}?v=1" defer></script><script src="{% static 'js/odoo.js' %}?v=24" defer></script>
 <script>document.body.classList.add('fd-page','fd-full');(function(){var nav=document.querySelector('.o_nav');if(!nav)return;var links=[].slice.call(nav.querySelectorAll('a[data-jump]'));var panels=[].slice.call(document.querySelectorAll('.o_panel'));
 function show(id){var found=false;panels.forEach(function(p){var on=(p.id===id);p.hidden=!on;if(on)found=true;});
@@ -44,7 +44,7 @@ show(t&&t.classList.contains('o_panel')?h:(def&&def.getAttribute('data-jump')));
       <div class="o_split">
         <div class="o_split_desc">{% if record.description %}<p class="fd-desc">{{ record.description }}</p>{% endif %}</div>
         <div class="o_group">
-          {% for r in record.rows %}<div class="o_field"><span class="o_label">{{ r.label }}</span><span class="o_value{% if r.num %} num{% endif %}">{{ r.value|default:"—" }}</span></div>{% endfor %}
+          {% for r in record.rows %}{% if r.head %}<div class="o_group_head">{{ r.head }}</div>{% endif %}<div class="o_field"><span class="o_label">{{ r.label }}</span><span class="o_value{% if r.num %} num{% endif %}">{{ r.value|default:"—" }}</span></div>{% endfor %}
         </div>
       </div>
     </div>

@@ -28,6 +28,15 @@ ROW_LABELS = [
 
 NUMERIC = {"الاستحقاق", "تاريخ الاستلام / الإرسال", "تاريخ التسجيل", "وقت التسجيل"}
 
+# تجميع الصفوف في أقسام بعنوان صغير، زي شاشة البيانات المرجعية: عنوان قصير وبعده صفوفه.
+# الترتيب هنا هو ترتيب القراءة من فوق لتحت في التطبيقات الثلاثة.
+SECTIONS = [
+    ("بيانات المعاملة", ["نوع المعاملة", "الاتجاه", "الأولوية / السرية", "رقم الوارد الورقي"]),
+    ("الأطراف", ["الوارد من / الصادر إلى", "مقدم الطلب / المعني", "القطاع / الوحدة", "الموقّع"]),
+    ("التواريخ", ["الاستحقاق", "تاريخ الاستلام / الإرسال", "تاريخ التسجيل", "وقت التسجيل"]),
+    ("المسؤولية", ["المسؤول الحالي", "سجّله", "نتيجة الإغلاق"]),
+]
+
 # التبويبات: نفس الترتيب في التطبيقات الثلاثة، والعدد بيظهر حتى لو صفر
 TAB_LABELS = [
     ("documents", "المستندات"),
@@ -40,8 +49,24 @@ TAB_LABELS = [
 
 
 def rows(**values):
+    """صفوف التفاصيل مقسّمة أقسام: أول صف في كل قسم شايل عنوان القسم في head."""
     out = []
-    for label in ROW_LABELS:
+    seen = set()
+    for head, labels in SECTIONS:
+        first = True
+        for label in labels:
+            if label not in ROW_LABELS or label in seen:
+                continue
+            seen.add(label)
+            value = values.get(label) or ""
+            row = {"label": label, "value": value or "—", "num": label in NUMERIC}
+            if first:
+                row["head"] = head
+                first = False
+            out.append(row)
+    for label in ROW_LABELS:          # أي صف جديد ما اتحددش له قسم يظهر في الآخر بدل ما يختفي
+        if label in seen:
+            continue
         value = values.get(label) or ""
         out.append({"label": label, "value": value or "—", "num": label in NUMERIC})
     return out
