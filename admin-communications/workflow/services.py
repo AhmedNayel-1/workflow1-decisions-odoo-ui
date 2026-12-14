@@ -416,6 +416,21 @@ class WorkflowEngineService:
             description=f"إفادة على الإحالة بواسطة {user}: {response_notes or 'تم التنفيذ'}",
             metadata={"action": "إتمام الرد", "status": referral.subject.get_status_display(), "status_code": referral.subject.status},
         )
+        # إعادة العهدة إلى المحيل بعد إتمام الخطوة: المذكرة ترجع لمن أحال الموضوع ليرفعها
+        # بالتأشير أو يوجهها. لا تُنزع العهدة من مستلم آخر ما زال عليه دور في إحالة متتابعة/متوازية.
+        _subj = referral.subject
+        _referrer = referral.referred_by
+        if (
+            _referrer
+            and _referrer.is_active
+            and _referrer.id != user.id
+            and _subj.current_owner_id == user.id
+            and not ReferralRecipient.objects.filter(
+                referral=referral, is_active_step=True, status=ReferralRecipient.RecipientStatus.PENDING
+            ).exclude(id=recipient_item.id).exists()
+        ):
+            _subj.current_owner = _referrer
+            _subj.save(update_fields=["current_owner"])
         if referral.referred_by and referral.referred_by_id != user.id:
             ref_by = referral.referred_by
             subj = referral.subject

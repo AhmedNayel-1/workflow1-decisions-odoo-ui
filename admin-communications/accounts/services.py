@@ -430,6 +430,11 @@ class PermissionService:
     def get_allowed_referral_targets(cls, user: User, subject) -> QuerySet:
         if getattr(subject, "origin_type", "") and getattr(subject, "direction", "") != "OUT" and not (user.is_superuser or user.is_system_admin):
             ids, _u, _r = cls.get_incoming_routing_scope(user, subject)
+            # الوارد الداخلي: يبقى التوجيه للأسفل كما هو، ويُضاف إليه ردّ العهدة لأعلى
+            # (من أحال الموضوع في السلسلة أو منشئه) لرفع المذكرة للتأشير والعودة بها.
+            ids = set(ids) | set(
+                cls.get_allowed_referral_targets_raw(user, subject).values_list("id", flat=True)
+            )
             return User.objects.filter(id__in=ids).select_related("employee__current_unit")
         return cls.get_allowed_referral_targets_raw(user, subject)
 
@@ -507,10 +512,11 @@ class PermissionService:
             ).distinct()
             if sector_leaders.exists():
                 return sector_leaders
+            # لا يوجد رؤساء قطاعات في قطاع الموضوع (موضوع مسجل في قطاع الرئاسة مثلاً):
+            # يُتاح لرئيس المجلس توجيهه لرؤساء القطاعات والمديرين العامين بدل حصره في وحدات النواب.
             return base_qs.filter(
                 role_assignments__is_active=True,
-                role_assignments__role__code__in=["SECTOR_HEAD", "GENERAL_MANAGER", "SUPERVISOR"],
-                employee__current_unit__sector=subject.sector,
+                role_assignments__role__code__in=["SECTOR_HEAD", "GENERAL_MANAGER"],
             ).distinct()
 
         if "SECTOR_HEAD" in roles:
