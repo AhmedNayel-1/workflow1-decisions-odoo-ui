@@ -21,11 +21,12 @@ ROW_LABELS = [
     "مقدم الطلب / المعني",
     "القطاع / الوحدة",
     "تاريخ التسجيل",
+    "وقت التسجيل",
     "سجّله",
     "نتيجة الإغلاق",
 ]
 
-NUMERIC = {"الاستحقاق", "تاريخ الاستلام / الإرسال", "تاريخ التسجيل"}
+NUMERIC = {"الاستحقاق", "تاريخ الاستلام / الإرسال", "تاريخ التسجيل", "وقت التسجيل"}
 
 # التبويبات: نفس الترتيب في التطبيقات الثلاثة، والعدد بيظهر حتى لو صفر
 TAB_LABELS = [
@@ -75,7 +76,9 @@ def subject_values(subject, owner_label=""):
         "الموقّع": getattr(subject, "signer_name", "") or "",
         "مقدم الطلب / المعني": getattr(subject, "applicant_name", "") or "",
         "القطاع / الوحدة": " — ".join(x for x in (_name(getattr(subject, "sector", None)), _name(getattr(subject, "org_unit", None))) if x),
-        "تاريخ التسجيل": subject.created_at.strftime("%Y-%m-%d %H:%M") if getattr(subject, "created_at", None) else "",
+        # التواريخ كلها بصيغة واحدة (سنة-شهر-يوم) من غير وقت؛ الوقت بقى صف مستقل جانبه.
+        "تاريخ التسجيل": subject.created_at.strftime("%Y-%m-%d") if getattr(subject, "created_at", None) else "",
+        "وقت التسجيل": subject.created_at.strftime("%H:%M") if getattr(subject, "created_at", None) else "",
         "سجّله": creator,
         "نتيجة الإغلاق": getattr(subject, "closure_outcome", "") or "",
     }
@@ -98,7 +101,7 @@ def meta(subject):
         creator = subject.created_by.get_full_name() or subject.created_by.username
     parts = []
     if creator and getattr(subject, "created_at", None):
-        parts.append("%s سجّل الموضوع في %s" % (creator, subject.created_at.strftime("%Y-%m-%d %H:%M")))
+        parts.append("%s سجّل الموضوع في %s" % (creator, subject.created_at.strftime("%Y-%m-%d")))
     paper = getattr(subject, "paper_number", "")
     if paper:
         parts.append("%s: %s" % (getattr(subject, "paper_number_label", "رقم"), paper))

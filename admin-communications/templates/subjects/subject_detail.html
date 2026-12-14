@@ -202,7 +202,7 @@
     <div><small>الارتباطات</small><b class="sd-links">{{ doc_links|length }} مستند · {{ referrals|length }} إحالة · {{ memos|length }} مذكرة</b></div>
     <div class="sd-full"><details><summary>بيانات المعاملة الكاملة</summary><div class="sd-full-b">
     <div><small>{{ subject.paper_number_label }}</small><b>{{ subject.paper_number|default:"—" }}</b></div>
-    <div><small>تاريخ التسجيل</small><b class="num">{{ subject.created_at|date:"Y-m-d H:i" }}</b></div>
+    <div><small>تاريخ التسجيل</small><b class="num">{{ subject.created_at|date:"Y-m-d" }}</b></div><div><small>وقت التسجيل</small><b class="num">{{ subject.created_at|date:"H:i" }}</b></div>
     <div><small>نوع المعاملة</small><b>{{ subject.transaction_type.name }}</b></div>
     <div><small>القطاع / الوحدة</small><b>{{ subject.sector.name }} — {{ subject.org_unit.name }}</b></div>
     {% if subject.applicant_name %}<div><small>مقدم الطلب</small><b>{{ subject.applicant_name }}</b></div>{% endif %}
