@@ -72,13 +72,12 @@
    صفحات التطبيق زي ما هي. */
 .o_form_view{max-width:none}
 .o_form_view .o_two{display:flex;gap:16px;align-items:stretch}
-/* الكروت التلاتة بنفس ارتفاع الصف: الصف نفسه متمدد على أعلى كارت، وبسقف ارتفاع الشاشة
-   (211px رأس ثابت فوق الكروت)، فمفيش صفحة بتطول ولا كارت فاضي جنب كارت طويل. اللي جواه
-   أطول من الصف بيعمل سكرول جوه الكارت نفسه. */
+/* الكروت التلاتة بنفس ارتفاع الصف، وارتفاع الصف بيحدده أطول كارت فيهم. مفيش سقف ارتفاع
+   ومفيش سكرول جوه أي كارت: الكارت بيطول بمحتواه، والصفحة نفسها هي اللي بتسكرول مرة واحدة. */
 .o_form_view .o_two > .o_right > .o_sheet,
 .o_form_view .o_activity_card,
 .o_form_view .o_two > .od-chatter,
-.o_form_view .o_side_card{max-height:calc(100vh - 245px);min-height:300px;overflow-y:auto}
+.o_form_view .o_side_card{max-height:none;min-height:300px;overflow:visible}
 .o_form_view .o_two > .o_right{display:contents}
 .o_form_view .o_two > .o_right > .o_sheet{order:1;flex:0 0 36%;min-width:330px;margin-top:8px}
 .o_form_view .o_two > .o_right > .o_sheet .o_split{flex-direction:column;gap:12px}
@@ -90,14 +89,16 @@
   border:0;background:transparent;box-shadow:none;border-radius:0;padding:0}
 /* في الاتصالات الإدارية كارت النشاط هو نفسه الخط الزمني (od-chatter) اللي بيطلع من
    تبويبات الصفحة، فبياخد نفس مكان وترتيب كارت سجل النشاط: على الشمال بعد التبويبات. */
-.o_form_view .o_two > .od-chatter{order:3;flex:0 0 23%;min-width:215px}
+.o_form_view .o_two > .od-chatter{order:3;flex:0 0 23%;min-width:215px;
+  /* الخط الزمني في شكله الأصلي لازق بارتفاع الشاشة وبيسكرول جوه نفسه؛ هنا بقى كارت في صف
+     التلات كروت، فبيلغي السقف والسكرول الداخلي وبيطول بمحتواه زي باقي الكروت. */
+  position:static;top:auto;height:auto;max-height:none;overflow:visible}
 .o_form_view .o_side_card{order:2;flex:1 1 0;min-width:0;background:var(--panel);border:1px solid var(--line);
   border-radius:var(--r);padding:14px 16px 12px;margin-top:8px}
 .o_form_view .o_side_card .o_panels{overflow-x:auto}
-/* شريط التبويبات جوه كارت التبويبات: كان sticky على top:var(--top) (ارتفاع الرأس الثابت)،
-   ولما الكارت بقى بيسكرول جوه نفسه بقى الشريط ينزل 44px ويركب فوق أول تبويب. هنا بيلزق في
-   حد الكارت نفسه، فمافيش تراكب وهو واقف، ويفضل ظاهر فوق وهو بيتسكرول. */
-.o_form_view .o_side_card .o_nav{top:0}
+/* شريط التبويبات: الكارت مبقاش بيسكرول جوه نفسه، فالشريط بيلزق تحت الرأس الثابت على
+   ارتفاعه (--top) وهو بيتسكرول مع الصفحة، زي باقي شاشات المنظومة. */
+.o_form_view .o_side_card .o_nav{top:var(--top)}
 /* فتح الموضوع على تبويب معيّن (رابط فيه #sec-...) ما يخليش أول التبويب يستخبى تحت الشريط. */
 .o_form_view .o_side_card .o_panel{scroll-margin-top:84px}
 /* تبويب «التفاصيل» جوه كارت التبويبات: كان شبكة عمودين فكل زوج ياخد 183px والتسمية لوحدها
