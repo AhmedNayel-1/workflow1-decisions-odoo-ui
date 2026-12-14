@@ -91,7 +91,10 @@ def _my_steps(user):
 def home(request):
     user = request.user
     visible = _base_qs(user)
-    steps = _my_steps(user)
+    visible_ids = visible.values("id")
+    # العدّادات تتبع نفس فلتر الرؤية: خطوة على موضوع ممنوع على المستخدم ما تتحسبش عليه
+    # (كانت بتتحسب، فالرئيسية تقول «بانتظار استلامك 1» وصندوق الإحالات فاضي).
+    steps = _my_steps(user).filter(referral__subject_id__in=visible_ids)
     step_subject_ids = set(steps.values_list("referral__subject_id", flat=True))
     mine = visible.filter(Q(id__in=step_subject_ids) | Q(current_owner=user)).exclude(status__in=FINISHED).distinct()
     rows = [_row(s) for s in mine.order_by("-created_at")[:30]]
@@ -101,7 +104,8 @@ def home(request):
         "c_pending": steps.filter(status=RS.PENDING).count(),
         "c_mine": mine.count(),
         "c_overdue": mine.filter(due_date__lt=today).count(),
-        "c_sent": Referral.objects.filter(referred_by=user).values("subject").distinct().count(),
+        "c_sent": Referral.objects.filter(referred_by=user, subject_id__in=visible_ids)
+        .values("subject").distinct().count(),
     }
     return render(request, "followup/home.html", ctx)
 
