@@ -167,3 +167,60 @@ class RegistryScopeTests(TestCase):
                                           access_type=SubjectAccessGrant.AccessType.GRANT,
                                           granted_by=self.u["other_sector"])
         self.assert_sees_both("section_head", subject, attachment)
+
+
+class NewCommsSubjectInRegistryTests(TestCase):
+    """موضوع جديد في الاتصالات (سجّلته السكرتارية لرئيس القسم) لازم يظهر في السجل لصاحب الصلاحية.
+
+    نفس شكل الحالة الواقعية: موضوع وارد سجّلته السكرتارية لرئيس القسم، والتسجيل التلقائي فتح له صف
+    معالجة في السجل. الاختبار بيتأكد إن الصف ظاهر بعنوانه ورقمه في قائمة السجل لصاحب الصلاحية،
+    وإن صفحته بتفتح، وإنه مش ظاهر لمستخدم مش من حقه.
+    """
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.u, cls.units = build()
+        cls.tx, _ = TransactionType.objects.get_or_create(code="REG_NEW_TX", defaults={"name": "طلب", "is_active": True})
+        cls.conf, _ = ConfidentialityLevel.objects.get_or_create(
+            code="NORMAL", defaults={"name": "عادي", "rank": 1, "overrides_hierarchy": False})
+        cls.prio, _ = PriorityLevel.objects.get_or_create(
+            code="NORMAL", defaults={"name": "عادي", "rank": 1, "sla_days": 7})
+        cls.state, _ = State.objects.get_or_create(name="جديد", defaults={"sort": 1, "is_active": True})
+        cls.atype, _ = ActionType.objects.get_or_create(name="تسجيل", defaults={"sort": 1, "is_active": True})
+
+    def cl(self, key):
+        client = Client()
+        client.login(username=self.u[key].username, password="pw")
+        return client
+
+    def test_new_comms_subject_appears_in_registry_for_permitted_user(self):
+        secretary = self.u["secretary"]
+        owner = self.u["section_head"]
+        unit = self.units["secretary"]
+        subject = SubjectWriteService.create_subject(
+            app=ADMIN_COMMS, actor=secretary, title="طلب نقل سجّلته السكرتارية لرئيس القسم",
+            transaction_type=self.tx, sector=unit.sector, org_unit=unit,
+            confidentiality=self.conf, priority=self.prio, current_owner=owner,
+        )
+        self.assertTrue(hasattr(subject, "adminlog_record"), "التسجيل التلقائي ما فتحش صف في السجل")
+
+        # صاحب الصلاحية (المسؤول الحالي): القائمة والتفاصيل والاستعلام
+        client = self.cl("section_head")
+        browse = client.get(reverse("adminlog:browse")).content.decode()
+        self.assertIn(subject.title, browse, "الموضوع الجديد مش ظاهر في قائمة السجل لصاحب الصلاحية")
+        detail = client.get(reverse("adminlog:detail", args=[subject.pk]))
+        self.assertEqual(detail.status_code, 200, "صفحة تفاصيل الموضوع الجديد مش بتفتح في السجل لصاحب الصلاحية")
+        self.assertIn(str(subject.internal_number), detail.content.decode(),
+                      "رقم الموضوع الجديد مش ظاهر في صفحة تفاصيله بالسجل")
+        self.assertTrue(visible_records(owner).filter(pk=subject.pk).exists(),
+                        "صف الموضوع الجديد مش داخل في visible_records لصاحب الصلاحية")
+
+        # السكرتارية اللي سجّلته: تشوفه برضه
+        sec_browse = self.cl("secretary").get(reverse("adminlog:browse")).content.decode()
+        self.assertIn(subject.title, sec_browse, "الموضوع الجديد مش ظاهر في السجل لمن سجّله")
+
+        # موظف بدون دور في نفس القسم، ومستخدم من قطاع تاني: ما يشوفهوش
+        for key in ("employee", "other_sector"):
+            other = self.cl(key).get(reverse("adminlog:browse")).content.decode()
+            self.assertNotIn(subject.title, other,
+                             "الموضوع الجديد ظاهر في السجل لـ %s وهو مش من حقه" % key)
