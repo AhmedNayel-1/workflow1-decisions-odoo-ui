@@ -29,7 +29,23 @@ def can_open_admin(user) -> bool:
     return bool(getattr(user, "is_authenticated", False) and (user.is_superuser or getattr(user, "is_system_admin", False)))
 
 
-LAUNCHER_CHECKS = {"can_open_admin": can_open_admin}
+def can_open_committees(user) -> bool:
+    """بلاطة «اللجان» تظهر لمن يدير اللجان أو له عضوية/مشاهدة في لجنة واحدة على الأقل."""
+    if not getattr(user, "is_authenticated", False):
+        return False
+    if user.is_superuser or getattr(user, "is_system_admin", False):
+        return True
+    from committee_engine.models import Committee
+    from committee_engine.services import can_create_committee
+
+    if can_create_committee(user):
+        return True
+    if Committee.objects.filter(members__user=user).exists():
+        return True
+    return Committee.objects.filter(access_grants__user=user).exists()
+
+
+LAUNCHER_CHECKS = {"can_open_admin": can_open_admin, "can_open_committees": can_open_committees}
 
 
 def launcher_visible(user, app) -> bool:

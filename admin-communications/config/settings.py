@@ -66,6 +66,7 @@ INSTALLED_APPS = [
     "documents",
     "workflow",
     "committees",
+    "committee_engine",
     "decisions",
     "audit",
     "notifications",

@@ -995,6 +995,22 @@ def subject_detail(request, subject_id: int):
     memos = list(Memo.objects.filter(subject=subject).select_related("author", "approved_by"))
     annotations = Annotation.objects.filter(subject=subject).select_related("author", "assigned_unit", "document")
     committee_items = CommitteeAgendaItem.objects.filter(subject=subject).select_related("meeting__committee")
+    # بلوك قراءة فقط لموضوعات تطبيق اللجان المرتبطة بهذا الموضوع (لا يغيّر حالته)
+    from committee_engine.models import CommitteeSession, SessionTopic
+    from committee_engine.services import can_manage_committee as _engine_can_manage
+    from committee_engine.services import can_view_topic as _engine_can_view_topic
+    engine_topics = [
+        t for t in SessionTopic.objects.filter(subject=subject).select_related(
+            "session", "session__committee")
+        if _engine_can_view_topic(request.user, t)
+    ]
+    # الانعقادات المفتوحة التي يديرها المستخدم: لإحالة الموضوع إليها من هذه الصفحة
+    engine_open_sessions = [
+        s for s in CommitteeSession.objects.filter(
+            status=CommitteeSession.Status.OPEN).select_related("committee").order_by(
+                "committee__name", "year", "number")
+        if _engine_can_manage(request.user, s.committee)
+    ]
     decisions = list(
         Decision.objects.filter(subject=subject).prefetch_related(
             "distributions__target_unit", "execution_items__assigned_unit", "execution_items__assigned_user"
@@ -1398,6 +1414,8 @@ def subject_detail(request, subject_id: int):
             "outcome_choices": Annotation.Outcome.choices,
             "notice_method_choices": NoticeRecord.Method.choices,
             "committee_items": committee_items,
+            "engine_topics": engine_topics,
+            "engine_open_sessions": engine_open_sessions,
             "decisions": decisions,
             "suspensions": suspensions,
             "active_suspension": active_suspension,

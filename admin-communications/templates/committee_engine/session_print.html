@@ -1,0 +1,32 @@
+{% extends "base_print.html" %}{% load ui_extras %}
+{% block title %}{{ committee.name }} — {{ session.title_with_date }}{% endblock %}
+{% block content %}
+<p class="minutes-print-header" style="text-align:center;margin:0">شركة غرب الدلتا لإنتاج الكهرباء</p>
+<h1>{{ committee.name }} — {{ session.title_with_date }}</h1>
+<table class="minutes-print-summary">
+  <tr><th>اللجنة</th><td>{{ committee.name }}{% if committee.code %} ({{ committee.code }}){% endif %}</td></tr>
+  <tr><th>رقم الانعقاد</th><td>{{ session.number }}</td></tr>
+  <tr><th>السنة</th><td>{{ session.year }}</td></tr>
+  <tr><th>تاريخ الانعقاد</th><td>{{ session.date|date:"Y-m-d"|default:"لم يُحدَّد" }}</td></tr>
+  <tr><th>القطاع</th><td>{{ committee.sector.name|default:"كل القطاعات" }}</td></tr>
+  <tr><th>النصاب</th><td>{{ committee.quorum_display }}</td></tr>
+  <tr><th>الحالة</th><td>{{ session.get_status_display }}{% if session.held_at %} — انعقد {{ session.held_at|date:"Y-m-d" }}{% endif %}</td></tr>
+</table>
+
+{% if committee.mandate %}<h3>اختصاصات اللجنة</h3><p style="line-height:2;white-space:pre-line">{{ committee.mandate }}</p>{% endif %}
+
+{% if seats %}<h3>تشكيل اللجنة</h3>
+<table class="minutes-print-items"><thead><tr><th style="width:40px">#</th><th>العضو</th><th>الدور</th></tr></thead><tbody>
+{% for s in seats %}<tr><td>{{ forloop.counter }}</td><td>{{ s.user.get_full_name|default:s.user.username }}</td><td>{{ s.get_role_display }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p class="sm muted">لا يوجد تشكيل مسجَّل.</p>{% endif %}
+
+{% if topics %}<h3>الموضوعات وقراراتها</h3>
+<table class="minutes-print-items"><thead><tr><th style="width:40px">#</th><th>الموضوع</th><th>النوع</th><th>قرار اللجنة</th><th>النتيجة</th><th>القرار الإداري</th></tr></thead><tbody>
+{% for t in topics %}<tr><td>{{ forloop.counter }}</td><td>{{ t.number }}<br>{{ t.title }}{% if t.employee %}<br><span class="sm">{{ t.employee.get_full_name|default:t.employee.username }}</span>{% endif %}</td><td>{{ t.get_kind_display }}</td><td>{{ t.decision|default:"—" }}</td><td>{{ t.get_outcome_display }}</td><td>{% if t.admin_decision_number %}{{ t.admin_decision_number }}{% if t.admin_decision_date %} — {{ t.admin_decision_date|date:"Y-m-d" }}{% endif %}{% else %}—{% endif %}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p class="sm muted">لا توجد موضوعات مسجلة في هذا الانعقاد.</p>{% endif %}
+
+{% if session.notes %}<h3>ملاحظات</h3><p style="line-height:2;white-space:pre-line">{{ session.notes }}</p>{% endif %}
+
+<p class="sm" style="margin-top:24px">{% if session.is_closed %}انعقاد مقفل — أقفله {{ session.closed_by.get_full_name|default:session.closed_by.username }} بتاريخ {{ session.closed_at|date:"Y-m-d" }}.{% else %}لم يُقفل الانعقاد بعد (الحالة: {{ session.get_status_display }}) — ولا تُعد وثيقة نهائية.{% endif %}</p>
+<div class="sign minutes-print-sign"><div>رئيس اللجنة</div><div>أمين اللجنة</div></div>
+{% endblock %}

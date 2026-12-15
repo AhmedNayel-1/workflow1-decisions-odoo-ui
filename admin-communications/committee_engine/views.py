@@ -1,0 +1,402 @@
+"""شاشات تطبيق اللجان: الماستر (نوع اللجنة) وانعقاداته وموضوعاته وقراراتها وطباعة الانعقاد."""
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.db.models import Count, Q
+from django.http import FileResponse, Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.dateparse import parse_date
+
+from accounts.models import User
+from accounts.services import PermissionService
+from core.models import ConfidentialityLevel
+from organization.models import Sector
+from subjects.models import Memo, Subject
+
+from . import services
+from .models import Committee, CommitteeMember, CommitteeSession, SessionTopic
+
+MAX_IMAGE_BYTES = 8 * 1024 * 1024
+
+
+def _active_users():
+    return User.objects.filter(is_active=True).order_by("first_name", "username")[:500]
+
+
+def _sectors():
+    return Sector.objects.filter(is_active=True).order_by("name")
+
+
+def _confidentiality_levels():
+    return ConfidentialityLevel.objects.filter(is_active=True).order_by("rank")
+
+
+def _require_manager(user, committee):
+    if not services.can_manage_committee(user, committee):
+        raise PermissionDenied("ليس لديك صلاحية إدارة هذه اللجنة.")
+
+
+def _safe_next(value, fallback):
+    """رجوع آمن إلى مسار داخلي فقط."""
+    value = (value or "").strip()
+    if value.startswith("/") and not value.startswith("//"):
+        return value
+    return fallback
+
+
+def _int_or_none(value):
+    value = (value or "").strip()
+    return int(value) if value.isdigit() else None
+
+
+@login_required
+def committee_list(request):
+    """قائمة الماسترات: أنواع اللجان، وإنشاء نوع جديد."""
+    can_create = services.can_create_committee(request.user)
+
+    if request.method == "POST":
+        if not can_create:
+            raise PermissionDenied("ليس لديك صلاحية إنشاء لجنة.")
+        name = (request.POST.get("name") or "").strip()
+        if not name:
+            messages.error(request, "اسم اللجنة مطلوب.")
+            return redirect("committee_engine:committee_list")
+        code = (request.POST.get("code") or "").strip() or None
+        if code and Committee.objects.filter(code=code).exists():
+            messages.error(request, "هذا الكود مستخدم للجنة أخرى.")
+            return redirect("committee_engine:committee_list")
+        committee = services.create_committee(
+            actor=request.user,
+            name=name,
+            code=code,
+            sector_id=request.POST.get("sector_id") or None,
+            confidentiality_id=request.POST.get("confidentiality_id") or None,
+            mandate=(request.POST.get("mandate") or "").strip(),
+            quorum_kind=request.POST.get("quorum_kind") or Committee.QuorumKind.COUNT,
+            quorum_value=_int_or_none(request.POST.get("quorum_value")),
+            visibility=request.POST.get("visibility") or Committee.Visibility.MEMBERS,
+        )
+        messages.success(request, f"تم إنشاء اللجنة «{committee.name}». أضف تشكيلها ونصابها ثم سجّل انعقاداتها.")
+        return redirect("committee_engine:committee_detail", committee_id=committee.id)
+
+    committees = list(
+        services.visible_committees(request.user).annotate(
+            sessions_count=Count("sessions", distinct=True),
+            members_count=Count("members", distinct=True),
+        )
+    )
+    return render(request, "committee_engine/committee_list.html", {
+        "committees": committees,
+        "sectors": _sectors(),
+        "levels": _confidentiality_levels(),
+        "can_create": can_create,
+        "quorum_kinds": Committee.QuorumKind.choices,
+    })
+
+
+@login_required
+def committee_detail(request, committee_id: int):
+    """صفحة الماستر: البيانات والاختصاصات والتشكيل والنصاب وانعقادات اللجنة."""
+    committee = get_object_or_404(
+        Committee.objects.select_related("sector", "confidentiality"), id=committee_id
+    )
+    if not services.can_view_committee(request.user, committee):
+        raise PermissionDenied("غير مصرح لك بالاطلاع على هذه اللجنة.")
+    can_manage = services.can_manage_committee(request.user, committee)
+
+    if request.method == "POST":
+        _require_manager(request.user, committee)
+        action = request.POST.get("action")
+        try:
+            if action == "update_master":
+                services.update_committee(
+                    committee=committee, actor=request.user,
+                    name=(request.POST.get("name") or committee.name).strip(),
+                    code=(request.POST.get("code") or "").strip() or None,
+                    sector_id=request.POST.get("sector_id") or None,
+                    confidentiality_id=request.POST.get("confidentiality_id") or None,
+                    mandate=(request.POST.get("mandate") or "").strip(),
+                    quorum_kind=request.POST.get("quorum_kind") or Committee.QuorumKind.COUNT,
+                    quorum_value=_int_or_none(request.POST.get("quorum_value")),
+                    is_active=request.POST.get("is_active") == "on",
+                )
+                messages.success(request, "تم تحديث بيانات اللجنة. التعديل يسري على كل انعقاداتها.")
+            elif action == "add_member":
+                user = get_object_or_404(User, id=request.POST.get("user_id"), is_active=True)
+                services.add_member(
+                    committee=committee, user=user, actor=request.user,
+                    role=request.POST.get("role") or CommitteeMember.Role.MEMBER,
+                    note=request.POST.get("note") or "",
+                )
+                messages.success(request, f"تمت إضافة {user} إلى تشكيل اللجنة.")
+            elif action == "remove_member":
+                seat = get_object_or_404(CommitteeMember, id=request.POST.get("member_id"), committee=committee)
+                services.remove_member(seat=seat, actor=request.user)
+                messages.success(request, "تم حذف العضو من التشكيل.")
+            elif action == "create_session":
+                session = services.create_session(
+                    committee=committee, actor=request.user,
+                    number=_int_or_none(request.POST.get("number")),
+                    year=_int_or_none(request.POST.get("year")),
+                    date=parse_date(request.POST.get("date") or "") or None,
+                    notes=request.POST.get("notes") or "",
+                )
+                messages.success(request, f"تم تسجيل {session.title}. أضف موضوعاتها.")
+                return redirect("committee_engine:session_detail", session_id=session.id)
+        except ValueError as exc:
+            messages.error(request, str(exc))
+        return redirect("committee_engine:committee_detail", committee_id=committee.id)
+
+    sessions = committee.sessions.annotate(topics_count=Count("topics")).select_related("committee")
+    return render(request, "committee_engine/committee_detail.html", {
+        "committee": committee,
+        "seats": committee.members.select_related("user").order_by("role", "created_at"),
+        "sessions": sessions,
+        "users": _active_users(),
+        "roles": CommitteeMember.Role.choices,
+        "levels": _confidentiality_levels(),
+        "sectors": _sectors(),
+        "quorum_kinds": Committee.QuorumKind.choices,
+        "can_manage": can_manage,
+        "current_year": timezone.localdate().year,
+    })
+
+
+@login_required
+def session_detail(request, session_id: int):
+    """صفحة الانعقاد: بياناته، التشكيل والنصاب من الماستر، الموضوعات وقراراتها والقرار الإداري."""
+    session = get_object_or_404(
+        CommitteeSession.objects.select_related("committee__sector", "committee__confidentiality"),
+        id=session_id,
+    )
+    committee = session.committee
+    if not services.can_view_session(request.user, session):
+        raise PermissionDenied("غير مصرح لك بالاطلاع على هذا الانعقاد.")
+    can_manage = services.can_manage_committee(request.user, committee)
+
+    if request.method == "POST":
+        _require_manager(request.user, committee)
+        action = request.POST.get("action")
+        try:
+            if action == "assign_number":
+                services.assign_session_number(
+                    session=session, actor=request.user,
+                    number=request.POST.get("number"),
+                    year=request.POST.get("year"),
+                    date=parse_date(request.POST.get("date") or "") or None,
+                )
+                messages.success(
+                    request, f"تم إعطاء رقم الانعقاد: {session.title_with_date}.")
+            elif action == "update_session":
+                services.update_session(
+                    session=session, actor=request.user,
+                    date=parse_date(request.POST.get("date") or "") or None,
+                    notes=request.POST.get("notes") or "",
+                )
+                messages.success(request, "تم تحديث بيانات الانعقاد.")
+            elif action == "create_topic":
+                topic = services.create_topic(
+                    session=session, actor=request.user,
+                    title=request.POST.get("title") or "",
+                    kind=request.POST.get("kind") or SessionTopic.Kind.OTHER,
+                    employee_id=request.POST.get("employee_id") or None,
+                    summary=(request.POST.get("summary") or "").strip(),
+                )
+                messages.success(request, f"تم تسجيل موضوع الانعقاد رقم {topic.number}.")
+            elif action == "set_decision":
+                topic = get_object_or_404(SessionTopic, id=request.POST.get("topic_id"), session=session)
+                services.set_decision(
+                    topic=topic, actor=request.user,
+                    outcome=request.POST.get("outcome") or SessionTopic.Outcome.PENDING,
+                    decision=request.POST.get("decision") or "",
+                )
+                messages.success(request, f"تم تسجيل قرار الموضوع {topic.number}.")
+            elif action == "set_admin_decision":
+                topic = get_object_or_404(SessionTopic, id=request.POST.get("topic_id"), session=session)
+                services.set_admin_decision(
+                    topic=topic, actor=request.user,
+                    number=request.POST.get("admin_decision_number") or "",
+                    date=parse_date(request.POST.get("admin_decision_date") or "") or None,
+                )
+                messages.success(request, "تم تسجيل القرار الإداري الصادر.")
+            elif action == "upload_admin_image":
+                topic = get_object_or_404(SessionTopic, id=request.POST.get("topic_id"), session=session)
+                upload = request.FILES.get("admin_decision_image")
+                if upload is None:
+                    messages.error(request, "اختر صورة القرار أولاً.")
+                elif not (upload.content_type or "").startswith("image/"):
+                    messages.error(request, "الملف يجب أن يكون صورة.")
+                elif upload.size > MAX_IMAGE_BYTES:
+                    messages.error(request, "حجم الصورة يتجاوز 8 ميجابايت.")
+                else:
+                    services.save_admin_decision_image(topic=topic, actor=request.user, image=upload)
+                    messages.success(request, "تم رفع صورة القرار الإداري.")
+            elif action == "remove_admin_image":
+                topic = get_object_or_404(SessionTopic, id=request.POST.get("topic_id"), session=session)
+                services.clear_admin_decision_image(topic=topic, actor=request.user)
+                messages.success(request, "تم حذف صورة القرار.")
+            elif action == "hold":
+                services.hold_session(session=session, actor=request.user)
+                messages.success(request, "تم تسجيل انعقاد اللجنة. سجّل القرارات ثم أقفل الانعقاد.")
+            elif action == "close":
+                if session.is_open:
+                    services.hold_session(session=session, actor=request.user)
+                services.close_session(session=session, actor=request.user)
+                messages.success(request, "تم إقفال الانعقاد. لا يُعدَّل موضوع أو قرار بعده.")
+        except ValueError as exc:
+            messages.error(request, str(exc))
+        return redirect("committee_engine:session_detail", session_id=session.id)
+
+    topics = [t for t in session.topics.select_related("subject", "memo", "employee")
+              if services.can_view_topic(request.user, t)]
+    subject_query = (request.GET.get("q") or "").strip()
+    import_results = []
+    if subject_query and can_manage and session.is_open:
+        import_results = list(
+            PermissionService.filter_visible_subjects(
+                Subject.objects.filter(
+                    Q(title__icontains=subject_query) | Q(internal_number__icontains=subject_query)
+                ).select_related("confidentiality"), request.user
+            ).order_by("-id")[:20]
+        )
+    return render(request, "committee_engine/session_detail.html", {
+        "subject_query": subject_query,
+        "import_results": import_results,
+        "session": session,
+        "committee": committee,
+        "seats": committee.members.select_related("user").order_by("role", "created_at"),
+        "topics": topics,
+        "users": _active_users(),
+        "kinds": SessionTopic.Kind.choices,
+        "outcomes": SessionTopic.Outcome.choices,
+        "can_manage": can_manage,
+        "editable": can_manage and not session.is_closed,
+        "topics_editable": can_manage and session.is_open,
+        "decided_count": sum(1 for t in topics if t.outcome != SessionTopic.Outcome.PENDING),
+        "checklist": services.close_checklist(session),
+    })
+
+
+@login_required
+def topic_import(request):
+    """إحالة موضوع من الاتصالات إلى انعقاد، أو استيراده من داخل الانعقاد — نفس الربط ونفس البيانات."""
+    if request.method != "POST":
+        return redirect("committee_engine:committee_list")
+    session = get_object_or_404(
+        CommitteeSession.objects.select_related("committee"), id=request.POST.get("session_id"))
+    if not services.can_manage_committee(request.user, session.committee):
+        raise PermissionDenied("ليس لديك صلاحية إضافة موضوعات إلى هذه اللجنة.")
+    subject = get_object_or_404(Subject, id=request.POST.get("subject_id"))
+    if not PermissionService.can_view_subject(request.user, subject):
+        raise PermissionDenied("غير مصرح لك بإحالة هذا الموضوع.")
+    back = _safe_next(request.POST.get("next"),
+                      reverse("committee_engine:session_detail", args=[session.id]))
+    try:
+        topic = services.import_subject(session=session, actor=request.user, subject=subject)
+        messages.success(
+            request,
+            f"تمت إحالة الموضوع إلى {session.committee.name} — {session.title} "
+            f"برقم {topic.number}.")
+    except ValueError as exc:
+        messages.error(request, str(exc))
+    return redirect(back)
+
+
+@login_required
+def session_print(request, session_id: int):
+    """طباعة الانعقاد: بياناته وتشكيل اللجنة ونصابها وموضوعاته وقراراتها والقرارات الإدارية."""
+    session = get_object_or_404(
+        CommitteeSession.objects.select_related("committee__sector", "committee__confidentiality"),
+        id=session_id,
+    )
+    if not services.can_view_session(request.user, session):
+        raise PermissionDenied("غير مصرح لك بطباعة هذا الانعقاد.")
+    topics = [t for t in session.topics.select_related("subject", "employee")
+              if services.can_view_topic(request.user, t)]
+    return render(request, "committee_engine/session_print.html", {
+        "session": session,
+        "committee": session.committee,
+        "topics": topics,
+        "seats": session.committee.members.select_related("user").order_by("role", "created_at"),
+    })
+
+
+@login_required
+def topic_detail(request, topic_id: int):
+    """موضوع الانعقاد: قرار اللجنة، والقرار الإداري وصورته، وربطه الاختياري بموضوع الاتصالات."""
+    topic = get_object_or_404(
+        SessionTopic.objects.select_related("session__committee", "subject", "memo", "employee"),
+        id=topic_id,
+    )
+    if not services.can_view_topic(request.user, topic):
+        raise PermissionDenied("غير مصرح لك بالاطلاع على هذا الموضوع.")
+    committee = topic.session.committee
+    can_manage = services.can_manage_committee(request.user, committee)
+    editable = can_manage and not topic.session.is_closed
+
+    if request.method == "POST":
+        if not can_manage:
+            raise PermissionDenied("ليس لديك صلاحية تعديل موضوعات هذه اللجنة.")
+        action = request.POST.get("action")
+        try:
+            if action == "link_subject":
+                subject_id = request.POST.get("subject_id") or None
+                memo_id = request.POST.get("memo_id") or None
+                subject = Subject.objects.filter(id=subject_id).first() if subject_id else None
+                memo = Memo.objects.filter(id=memo_id).first() if memo_id else None
+                if subject is not None and not PermissionService.can_view_subject(request.user, subject):
+                    raise PermissionDenied("غير مصرح لك بربط هذا الموضوع.")
+                if memo is not None and not PermissionService.can_view_subject(request.user, memo.subject):
+                    raise PermissionDenied("غير مصرح لك بربط هذه المذكرة.")
+                if subject is None and memo is None:
+                    messages.error(request, "اختر موضوعاً أو مذكرة للربط.")
+                else:
+                    services.link_topic_subject(topic=topic, actor=request.user, subject=subject, memo=memo)
+                    messages.success(request, "تم ربط موضوع اللجنة، وسُجّل سطر في سجل الموضوع.")
+            elif action == "unlink":
+                services.link_topic_subject(topic=topic, actor=request.user, subject=None, memo=None)
+                messages.success(request, "تم فصل الربط.")
+            elif action == "set_decision":
+                services.set_decision(
+                    topic=topic, actor=request.user,
+                    outcome=request.POST.get("outcome") or SessionTopic.Outcome.PENDING,
+                    decision=request.POST.get("decision") or "",
+                )
+                messages.success(request, "تم تسجيل قرار اللجنة.")
+            elif action == "set_admin_decision":
+                services.set_admin_decision(
+                    topic=topic, actor=request.user,
+                    number=request.POST.get("admin_decision_number") or "",
+                    date=parse_date(request.POST.get("admin_decision_date") or "") or None,
+                )
+                messages.success(request, "تم تسجيل القرار الإداري الصادر.")
+        except ValueError as exc:
+            messages.error(request, str(exc))
+        return redirect("committee_engine:topic_detail", topic_id=topic.id)
+
+    visible_subjects = PermissionService.filter_visible_subjects(
+        Subject.objects.select_related("confidentiality"), request.user
+    ).order_by("-id")[:200]
+    visible_memos = Memo.objects.filter(subject__in=visible_subjects).select_related("subject").order_by("-id")[:200]
+    return render(request, "committee_engine/topic_detail.html", {
+        "topic": topic,
+        "session": topic.session,
+        "committee": committee,
+        "subjects": visible_subjects,
+        "memos": visible_memos,
+        "outcomes": SessionTopic.Outcome.choices,
+        "can_manage": editable,
+    })
+
+
+@login_required
+def admin_decision_image(request, topic_id: int):
+    """صورة القرار الإداري: تُقدَّم بعد التحقق من مشاهدة اللجنة، لا عبر مسار عام."""
+    topic = get_object_or_404(SessionTopic.objects.select_related("session__committee"), id=topic_id)
+    if not services.can_view_topic(request.user, topic):
+        raise PermissionDenied("غير مصرح لك بالاطلاع على صورة قرار هذا الموضوع.")
+    if not topic.admin_decision_image:
+        raise Http404("لا توجد صورة قرار لهذا الموضوع.")
+    return FileResponse(topic.admin_decision_image.open("rb"), as_attachment=False)

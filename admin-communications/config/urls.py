@@ -16,7 +16,10 @@ urlpatterns = [
     path("subjects/", include("subjects.urls")),
     path("documents/", include("documents.urls")),
     path("workflow/", include("workflow.urls")),
-    path("committees/", include("committees.urls")),
+    # تطبيق اللجان المستقل (committee_engine) — الوحيد الذي يملك مسار /committees/
+    path("committees/", include("committee_engine.urls")),
+    # الموديول القديم للجان (committees) معزول على مسار مستقل بلا أي رابط في الترويسة
+    path("committees-legacy/", include("committees.urls")),
     path("decisions/", include("decisions.urls")),
     path("notifications/", include("notifications.urls")),
     path("audit/", include("audit.urls")),

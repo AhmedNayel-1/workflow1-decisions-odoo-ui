@@ -52,6 +52,15 @@ APPS = (
         "default": True,
     },
     {
+        "key": "committee_engine",
+        "name": "اللجان",
+        "url_name": "committee_engine:committee_list",
+        "icon": "app_committees",
+        "prefixes": ("/committees/",),
+        "default": True,
+        "launcher_check": "can_open_committees",
+    },
+    {
         "key": "administration",
         "name": "الإدارة",
         "url_name": "core:admin_home",
