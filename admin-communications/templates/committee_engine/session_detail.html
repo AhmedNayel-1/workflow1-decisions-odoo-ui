@@ -59,6 +59,11 @@
             <span class="pill {{ t.outcome_pill }}">{{ t.get_outcome_display }}</span>
           </div>
           {% if t.decision %}<p class="sm" style="width:100%;white-space:pre-line">{{ t.decision }}</p>{% endif %}
+          {% if t.attachments.all %}
+          <div class="row gap-s wrap" style="width:100%">
+            {% for a in t.attachments.all %}<a class="tag code" href="{% url 'committee_engine:topic_attachment_download' a.id %}" target="_blank" rel="noopener">{% icon 'file' 'sm' %} <bdi>{{ a.filename }}</bdi> · {{ a.get_role_display }}</a>{% endfor %}
+          </div>
+          {% endif %}
           {% if t.is_approved %}
             <div class="row gap-s wrap" style="width:100%">
               <span class="tag code">قرار إداري: {{ t.admin_decision_number|default:"لم يُسجَّل" }}</span>

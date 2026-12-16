@@ -1,7 +1,7 @@
 """شاشات تطبيق اللجان: الماستر (نوع اللجنة) وانعقاداته وموضوعاته وقراراتها وطباعة الانعقاد."""
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Count, Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -15,8 +15,10 @@ from core.models import ConfidentialityLevel
 from organization.models import Employee, Sector
 from subjects.models import Memo, Subject
 
+from documents.services import DocumentService
+
 from . import services
-from .models import Committee, CommitteeMember, CommitteeSession, SessionTopic
+from .models import Committee, CommitteeMember, CommitteeSession, SessionTopic, TopicAttachment
 
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
 
@@ -378,8 +380,9 @@ def session_detail(request, session_id: int):
             messages.error(request, str(exc))
         return redirect("committee_engine:session_detail", session_id=session.id)
 
-    topics = [t for t in session.topics.select_related("subject", "memo")
-              if services.can_view_topic(request.user, t)]
+    topics = [t for t in session.topics.select_related("subject", "memo").prefetch_related(
+        "attachments__document__versions__attachments")
+        if services.can_view_topic(request.user, t)]
     subject_query = (request.GET.get("q") or "").strip()
     import_results = []
     if subject_query and can_manage and session.is_open:
@@ -443,8 +446,9 @@ def session_print(request, session_id: int):
     )
     if not services.can_view_session(request.user, session):
         raise PermissionDenied("غير مصرح لك بطباعة هذا الانعقاد.")
-    topics = [t for t in session.topics.select_related("subject")
-              if services.can_view_topic(request.user, t)]
+    topics = [t for t in session.topics.select_related("subject").prefetch_related(
+        "attachments__document__versions__attachments")
+        if services.can_view_topic(request.user, t)]
     return render(request, "committee_engine/session_print.html", {
         "session": session,
         "committee": session.committee,
@@ -510,8 +514,18 @@ def topic_detail(request, topic_id: int):
         Subject.objects.select_related("confidentiality"), request.user
     ).order_by("-id")[:200]
     visible_memos = Memo.objects.filter(subject__in=visible_subjects).select_related("subject").order_by("-id")[:200]
+    attachments = list(
+        topic.attachments.select_related("document").prefetch_related("document__versions__attachments")
+    )
+    attachment_groups = [
+        {"role": TopicAttachment.Role.TOPIC, "label": "مستندات الموضوع",
+         "links": [a for a in attachments if a.role == TopicAttachment.Role.TOPIC]},
+        {"role": TopicAttachment.Role.DECISION, "label": "مستندات قرار اللجنة",
+         "links": [a for a in attachments if a.role == TopicAttachment.Role.DECISION]},
+    ]
     return render(request, "committee_engine/topic_detail.html", {
         "topic": topic,
+        "attachment_groups": attachment_groups,
         "session": topic.session,
         "committee": committee,
         "subjects": visible_subjects,
@@ -530,3 +544,64 @@ def admin_decision_image(request, topic_id: int):
     if not topic.admin_decision_image:
         raise Http404("لا توجد صورة قرار لهذا الموضوع.")
     return FileResponse(topic.admin_decision_image.open("rb"), as_attachment=False)
+
+
+@login_required
+def topic_attachment_upload(request, topic_id: int):
+    """إرفاق مستند بالموضوع أو بقرار اللجنة — ملف من الجهاز أو صورة من السكانر."""
+    if request.method != "POST":
+        return redirect("committee_engine:topic_list")
+    topic = get_object_or_404(
+        SessionTopic.objects.select_related("session__committee"), id=topic_id)
+    if not services.can_manage_committee(request.user, topic.session.committee):
+        raise PermissionDenied("ليس لديك صلاحية إرفاق مستندات بهذا الموضوع.")
+    role = request.POST.get("role") or TopicAttachment.Role.TOPIC
+    try:
+        link = services.attach_topic_document(
+            topic=topic, actor=request.user,
+            uploaded_file=request.FILES.get("file") or request.FILES.get("scan"), role=role,
+            note=request.POST.get("note") or "",
+        )
+        messages.success(request, f"تم إرفاق المستند «{link.filename}».")
+    except ValidationError as exc:
+        messages.error(request, " ".join(exc.messages))
+    except ValueError as exc:
+        messages.error(request, str(exc))
+    return redirect("committee_engine:topic_detail", topic_id=topic.id)
+
+
+@login_required
+def topic_attachment_remove(request, link_id: int):
+    """فصل مرفق عن الموضوع — للمدير، والانعقاد غير مقفل."""
+    if request.method != "POST":
+        return redirect("committee_engine:topic_list")
+    link = get_object_or_404(
+        TopicAttachment.objects.select_related("topic__session__committee", "document"), id=link_id)
+    if not services.can_manage_committee(request.user, link.topic.session.committee):
+        raise PermissionDenied("ليس لديك صلاحية حذف مرفقات هذا الموضوع.")
+    try:
+        topic = services.detach_topic_document(link=link, actor=request.user)
+        messages.success(request, "تم حذف المرفق من الموضوع.")
+    except ValueError as exc:
+        topic = link.topic
+        messages.error(request, str(exc))
+    return redirect("committee_engine:topic_detail", topic_id=topic.id)
+
+
+@login_required
+def topic_attachment_download(request, link_id: int):
+    """تنزيل أو عرض مرفق الموضوع بعد التحقق من مشاهدة اللجنة ومن سلامة الملف في الخزينة."""
+    link = get_object_or_404(
+        TopicAttachment.objects.select_related("topic__session__committee", "document"), id=link_id)
+    if not services.can_view_topic(request.user, link.topic):
+        raise PermissionDenied("غير مصرح لك بالاطلاع على مرفقات هذا الموضوع.")
+    attachment = link.attachment
+    if attachment is None:
+        raise Http404("لا يوجد ملف مرفق بهذا المستند.")
+    integrity = DocumentService.verify_attachment_integrity(attachment)
+    if not integrity.get("ok") or not integrity.get("vault_path"):
+        raise Http404(integrity.get("label") or "ملف المرفق غير متاح.")
+    return FileResponse(
+        open(integrity["vault_path"], "rb"), as_attachment=False,
+        filename=attachment.original_filename,
+    )

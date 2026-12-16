@@ -21,8 +21,8 @@
 </tbody></table>{% else %}<p class="sm muted">لا يوجد تشكيل مسجَّل.</p>{% endif %}
 
 {% if topics %}<h3>الموضوعات وقراراتها</h3>
-<table class="minutes-print-items"><thead><tr><th style="width:40px">#</th><th>الموضوع</th><th>النوع</th><th>قرار اللجنة</th><th>النتيجة</th><th>القرار الإداري</th></tr></thead><tbody>
-{% for t in topics %}<tr><td>{{ forloop.counter }}</td><td>{{ t.number }}<br>{{ t.title }}{% if t.requester_display %}<br><span class="sm">{{ t.requester_display }}</span>{% endif %}</td><td>{{ t.get_kind_display }}</td><td>{{ t.decision|default:"—" }}</td><td>{{ t.get_outcome_display }}</td><td>{% if t.admin_decision_number %}{{ t.admin_decision_number }}{% if t.admin_decision_date %} — {{ t.admin_decision_date|date:"Y-m-d" }}{% endif %}{% else %}—{% endif %}</td></tr>{% endfor %}
+<table class="minutes-print-items"><thead><tr><th style="width:40px">#</th><th>الموضوع</th><th>النوع</th><th>قرار اللجنة</th><th>النتيجة</th><th>القرار الإداري</th><th>المستندات</th></tr></thead><tbody>
+{% for t in topics %}<tr><td>{{ forloop.counter }}</td><td>{{ t.number }}<br>{{ t.title }}{% if t.requester_display %}<br><span class="sm">{{ t.requester_display }}</span>{% endif %}</td><td>{{ t.get_kind_display }}</td><td>{{ t.decision|default:"—" }}</td><td>{{ t.get_outcome_display }}</td><td>{% if t.admin_decision_number %}{{ t.admin_decision_number }}{% if t.admin_decision_date %} — {{ t.admin_decision_date|date:"Y-m-d" }}{% endif %}{% else %}—{% endif %}</td><td>{% for a in t.attachments.all %}{{ a.filename }} ({{ a.get_role_display }}){% if not forloop.last %}<br>{% endif %}{% empty %}—{% endfor %}</td></tr>{% endfor %}
 </tbody></table>{% else %}<p class="sm muted">لا توجد موضوعات مسجلة في هذا الانعقاد.</p>{% endif %}
 
 {% if session.notes %}<h3>ملاحظات</h3><p style="line-height:2;white-space:pre-line">{{ session.notes }}</p>{% endif %}

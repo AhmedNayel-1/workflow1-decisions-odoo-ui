@@ -14,5 +14,11 @@ urlpatterns = [
     path("topics/<int:topic_id>/", views.topic_detail, name="topic_detail"),
     path("topics/<int:topic_id>/decision-image/", views.admin_decision_image,
          name="admin_decision_image"),
+    path("topics/<int:topic_id>/attachments/upload/", views.topic_attachment_upload,
+         name="topic_attachment_upload"),
+    path("attachments/<int:link_id>/download/", views.topic_attachment_download,
+         name="topic_attachment_download"),
+    path("attachments/<int:link_id>/remove/", views.topic_attachment_remove,
+         name="topic_attachment_remove"),
     path("<int:committee_id>/", views.committee_detail, name="committee_detail"),
 ]

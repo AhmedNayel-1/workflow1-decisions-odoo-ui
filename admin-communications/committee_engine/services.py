@@ -24,6 +24,7 @@ from .models import (
     CommitteeMember,
     CommitteeSession,
     SessionTopic,
+    TopicAttachment,
 )
 
 MANAGER_ROLES = (CommitteeMember.Role.CHAIR, CommitteeMember.Role.VICE, CommitteeMember.Role.SECRETARY)
@@ -511,4 +512,102 @@ def link_topic_subject(*, topic: SessionTopic, actor, subject=None, memo=None) -
             metadata={"committee": topic.session.committee.name, "session": topic.session.title,
                       "topic": topic.number},
         )
+    return topic
+
+
+# ------------------------------------------------------------- مرفقات الموضوعات
+COMMITTEE_DOC_TYPE_CODE = "COMMITTEE_DOC"
+
+
+def _committee_document_type():
+    """نوع مستند مرجعي لتطبيق اللجان، يُنشأ عند أول استخدام إن لم يكن معرَّفاً."""
+    from core.models import DocumentType
+
+    doc_type, _ = DocumentType.objects.get_or_create(
+        code=COMMITTEE_DOC_TYPE_CODE, defaults={"name": "مستند لجنة"},
+    )
+    return doc_type
+
+
+def _attachment_confidentiality(topic):
+    """سرية المرفق تتبع سرية اللجنة، وإلا أدنى درجة سرية مفعَّلة."""
+    from core.models import ConfidentialityLevel
+
+    if topic.session.committee.confidentiality_id:
+        return topic.session.committee.confidentiality
+    level = ConfidentialityLevel.objects.filter(is_active=True).order_by("rank").first()
+    if level is None:
+        raise ValueError("لا توجد درجة سرية معرَّفة في النظام لربط المستند بها.")
+    return level
+
+
+@transaction.atomic
+def attach_topic_document(*, topic: SessionTopic, actor, uploaded_file,
+                          role: str = TopicAttachment.Role.TOPIC, note: str = "") -> TopicAttachment:
+    """إرفاق مستند بالموضوع أو بقرار اللجنة: يُسجَّل في تطبيق المستندات ثم يُربط بالموضوع."""
+    from documents.models import Document, SubjectDocumentLink
+    from documents.services import DocumentService
+
+    assert_session_content_editable(topic.session)
+    if uploaded_file is None or not getattr(uploaded_file, "name", ""):
+        raise ValueError("اختر ملفاً لرفعه.")
+    if role not in dict(TopicAttachment.Role.choices):
+        role = TopicAttachment.Role.TOPIC
+    label = "مستند الموضوع" if role == TopicAttachment.Role.TOPIC else "مستند قرار اللجنة"
+    document = DocumentService.register_document(
+        title=f"{label}: {topic.title}"[:255],
+        doc_type=_committee_document_type(),
+        confidentiality=_attachment_confidentiality(topic),
+        created_by=actor,
+        source_type=Document.SourceType.INTERNAL,
+        summary=(f"{label} لموضوع اللجنة {topic.number} — {topic.session.committee.name} / "
+                 f"{topic.session.title_with_date}")[:400],
+        subject=topic.subject,
+        is_primary_subject=False,
+        relation_type=SubjectDocumentLink.RelationType.SUPPORTING,
+        uploaded_file=uploaded_file,
+        attachment_description=(note or "")[:255],
+    )
+    link = TopicAttachment.objects.create(
+        topic=topic, document=document, role=role, note=(note or "").strip()[:255], linked_by=actor,
+    )
+    AuditService.log_audit(
+        actor=actor, action="COMMITTEE_ATTACHMENT_ADDED",
+        model_name="committee_engine.TopicAttachment", object_id=link.id,
+        after_state={"topic": topic.number, "document": document.internal_number, "role": role,
+                     "file": link.filename},
+    )
+    if topic.subject_id:
+        AuditService.record_activity(
+            subject=topic.subject, action_type="COMMITTEE_ATTACHMENT_ADDED", actor_user=actor,
+            description=(f"أُرفق مستند بموضوع اللجنة رقم {topic.number} ({label}): {link.filename}"),
+            metadata={"committee": topic.session.committee.name, "session": topic.session.title,
+                      "topic": topic.number, "role": role},
+        )
+    return link
+
+
+@transaction.atomic
+def detach_topic_document(*, link: TopicAttachment, actor) -> SessionTopic:
+    """فصل المرفق عن الموضوع؛ ويُحذف المستند نفسه إن لم يبق له أي ارتباط آخر."""
+    from django.conf import settings as dj_settings
+
+    topic = link.topic
+    assert_session_content_editable(topic.session)
+    document = link.document
+    AuditService.log_audit(
+        actor=actor, action="COMMITTEE_ATTACHMENT_REMOVED",
+        model_name="committee_engine.TopicAttachment", object_id=link.id,
+        before_state={"topic": topic.number, "document": document.internal_number, "file": link.filename},
+    )
+    link.delete()
+    if not document.committee_attachments.exists() and not document.subjectdocumentlink_set.exists():
+        for version in document.versions.all():
+            for attachment in version.attachments.all():
+                path = dj_settings.SECURE_STORAGE_ROOT / attachment.stored_relative_path
+                try:
+                    path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+        document.delete()
     return topic

@@ -354,3 +354,83 @@ class SessionTopic(models.Model):
         import os
 
         return os.path.basename(self.admin_decision_image.name) if self.admin_decision_image else ""
+
+    @property
+    def topic_documents(self):
+        """مستندات الموضوع المرفقة (لا مستندات قرار اللجنة)."""
+        return self.attachments.filter(role=TopicAttachment.Role.TOPIC).select_related("document")
+
+    @property
+    def decision_documents(self):
+        """مستندات قرار اللجنة المرفقة بالموضوع."""
+        return self.attachments.filter(role=TopicAttachment.Role.DECISION).select_related("document")
+
+
+class TopicAttachment(models.Model):
+    """مستند مرفق بموضوع لجنة أو بقرار اللجنة.
+
+    لا مستودع ثانٍ للملفات: كل مرفق مستند في تطبيق المستندات القائم
+    (documents.Document ← DocumentVersion ← Attachment) بخزينته المعزولة وبصمته،
+    وهذا الجدول يربطه بالموضوع وبموضعه (مستند الموضوع / مستند قرار اللجنة).
+    """
+
+    class Role(models.TextChoices):
+        TOPIC = "TOPIC", "مستند الموضوع"
+        DECISION = "DECISION", "مستند قرار اللجنة"
+
+    topic = models.ForeignKey(
+        SessionTopic, on_delete=models.CASCADE, related_name="attachments", verbose_name="الموضوع",
+    )
+    document = models.ForeignKey(
+        "documents.Document", on_delete=models.CASCADE, related_name="committee_attachments",
+        verbose_name="المستند",
+    )
+    role = models.CharField("الموضع", max_length=10, choices=Role.choices, default=Role.TOPIC)
+    note = models.CharField("وصف المرفق", max_length=255, blank=True)
+    linked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="committee_attachments_added",
+        verbose_name="أضافه",
+    )
+    linked_at = models.DateTimeField("تاريخ الإضافة", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "مرفق موضوع لجنة"
+        verbose_name_plural = "مرفقات موضوعات اللجان"
+        ordering = ["linked_at", "id"]
+        constraints = [
+            models.UniqueConstraint(fields=["topic", "document"], name="uniq_topic_document_attachment"),
+        ]
+
+    def __str__(self):
+        return f"{self.get_role_display()} — {self.document.title}"
+
+    @property
+    def attachment(self):
+        """ملف النسخة الحالية للمستند (النسخة الأحدث)."""
+        version = self.document.versions.order_by("-version_number").first()
+        if version is None:
+            return None
+        return version.attachments.order_by("uploaded_at", "id").first()
+
+    @property
+    def filename(self) -> str:
+        attachment = self.attachment
+        return attachment.original_filename if attachment else self.document.title
+
+    @property
+    def size_display(self) -> str:
+        attachment = self.attachment
+        if attachment is None:
+            return ""
+        size = attachment.file_size or 0
+        if size < 1024:
+            return f"{size} بايت"
+        kilobytes = size / 1024
+        if kilobytes < 1024:
+            return f"{kilobytes:.0f} ك.ب"
+        return f"{kilobytes / 1024:.1f} م.ب"
+
+    @property
+    def is_image(self) -> bool:
+        attachment = self.attachment
+        return bool(attachment and attachment.preview_kind == "image")

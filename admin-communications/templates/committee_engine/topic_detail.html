@@ -39,6 +39,33 @@
       {% else %}<p class="muted sm">لم يُسجَّل قرار في هذا الموضوع بعد.</p>{% endif %}
       </div></div>
 
+    <div class="panel mt"><div class="panel-h"><h3>{% icon 'file' %} المستندات المرفقة</h3><span class="muted xs">رفع من الجهاز أو صورة من السكانر</span></div>
+      <div class="panel-b col">
+      {% for group in attachment_groups %}
+        <div class="col">
+          <b class="sm">{{ group.label }}</b>
+          {% for a in group.links %}
+          <div class="item"><div class="grow"><h5><a href="{% url 'committee_engine:topic_attachment_download' a.id %}" target="_blank" rel="noopener"><bdi>{{ a.filename }}</bdi></a></h5>
+            <span class="muted xs num">{{ a.size_display }}{% if a.note %} · {{ a.note }}{% endif %}</span></div>
+            <a class="btn sm ghost" href="{% url 'committee_engine:topic_attachment_download' a.id %}" target="_blank" rel="noopener">{% icon 'download' 'sm' %}تنزيل</a>
+            {% if can_manage %}<form method="post" action="{% url 'committee_engine:topic_attachment_remove' a.id %}">{% csrf_token %}<button class="btn sm ghost" type="submit" aria-label="حذف المرفق">{% icon 'x' 'sm' %}</button></form>{% endif %}
+          </div>
+          {% empty %}<p class="muted xs">لا يوجد مرفق في هذا الموضع بعد.</p>{% endfor %}
+          {% if can_manage %}
+          <form method="post" action="{% url 'committee_engine:topic_attachment_upload' topic.id %}" enctype="multipart/form-data" class="col">{% csrf_token %}
+            <input type="hidden" name="role" value="{{ group.role }}">
+            <div class="row gap-s wrap">
+              <label class="fld grow"><span>ملف (PDF أو صورة)</span><input class="in sm" type="file" name="file" accept=".pdf,image/*"></label>
+              <label class="fld grow"><span>أو صورة من السكانر / الكاميرا</span><input class="in sm" type="file" name="scan" accept="image/*" capture="environment"></label>
+              <label class="fld grow"><span>وصف مختصر (اختياري)</span><input class="in sm" name="note"></label>
+            </div>
+            <div class="row gap-s"><button class="btn sm primary" type="submit">{% icon 'plus' 'sm' %}إرفاق مستند</button></div>
+          </form>
+          {% endif %}
+        </div>
+      {% endfor %}
+      </div></div>
+
     <div class="panel mt"><div class="panel-h"><h3>{% icon 'gavel' %} القرار الإداري الصادر</h3>
       {% if topic.is_approved %}<span class="pill ok">موافقة اللجنة</span>{% else %}<span class="pill info">يُسجَّل بعد الموافقة</span>{% endif %}</div>
       <div class="panel-b col">
