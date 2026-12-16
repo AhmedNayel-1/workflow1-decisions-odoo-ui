@@ -3,6 +3,16 @@
 {% block heading %}<span class="crumb">اللجان /</span> {{ committee.name }}{% endblock %}
 {% block extra_js %}<script>document.body.classList.add('odoo-ui','odoo-pg');</script>{% endblock %}
 {% block content %}
+<style>
+.ce-master .panel-b{padding:14px 16px 12px}
+.ce-master .form{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px}
+.ce-master .fld{gap:4px}
+.ce-master .in{padding-block:7px}
+.ce-master textarea.in{min-height:64px;max-height:150px;resize:vertical}
+.ce-master .ce-active{flex-direction:row;align-items:center;gap:8px}
+.ce-master .ce-active input{width:16px;height:16px;margin:0}
+@media(max-width:980px){.ce-master .form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 <section class="panel case-h">
   <div class="row between wrap">
     <div class="row gap-s">
@@ -16,18 +26,11 @@
     </div>
   </div>
   <h2>{{ committee.name }}</h2>
-  <div class="case-meta">
-    <div><small>القطاع</small><b>{{ committee.sector.name|default:"كل القطاعات" }}</b></div>
-    <div><small>السرية</small><b>{{ committee.confidentiality.name|default:"—" }}</b></div>
-    <div><small>النصاب</small><b class="num">{{ committee.quorum_display }}</b></div>
-    <div><small>الرئيس</small><b>{% if committee.chair %}{{ committee.chair.user.get_full_name|default:committee.chair.user.username }}{% else %}—{% endif %}</b></div>
-    <div><small>المقرر</small><b>{% if committee.secretary %}{{ committee.secretary.user.get_full_name|default:committee.secretary.user.username }}{% else %}—{% endif %}</b></div>
-  </div>
 </section>
 
 <div class="layout-3 mt">
   <section style="min-width:0">
-    <div class="panel"><div class="panel-h"><h3>{% icon 'cog' %} بيانات اللجنة واختصاصاتها</h3>
+    <div class="panel ce-master"><div class="panel-h"><h3>{% icon 'cog' %} بيانات اللجنة واختصاصاتها</h3>
       <span class="muted xs">قابلة للتعديل دائماً — بلا تاريخ نسخ</span></div>
       <div class="panel-b">
       {% if can_manage %}
@@ -40,8 +43,8 @@
           <label class="fld"><span>نوع النصاب</span><select class="in" name="quorum_kind">{% for v,l in quorum_kinds %}<option value="{{ v }}" {% if committee.quorum_kind == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
           <label class="fld"><span>قيمة النصاب</span><input class="in" name="quorum_value" inputmode="numeric" value="{{ committee.quorum_value|default_if_none:'' }}"></label>
         </div>
-        <label class="fld"><span>الاختصاصات</span><textarea class="in" name="mandate" rows="5">{{ committee.mandate }}</textarea></label>
-        <label class="fld full row gap-s"><input type="checkbox" name="is_active" {% if committee.is_active %}checked{% endif %}><span>اللجنة نشطة</span></label>
+        <label class="fld"><span>الاختصاصات</span><textarea class="in" name="mandate" rows="3">{{ committee.mandate }}</textarea></label>
+        <label class="fld ce-active"><input type="checkbox" name="is_active" {% if committee.is_active %}checked{% endif %}><span>اللجنة نشطة</span></label>
         <div class="row gap-s"><button class="btn primary" type="submit">{% icon 'check' 'sm' %}حفظ التعديلات</button></div>
       </form>
       {% else %}

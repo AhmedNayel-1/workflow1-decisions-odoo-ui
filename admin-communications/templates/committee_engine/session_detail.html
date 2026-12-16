@@ -22,7 +22,6 @@
   <h2>{{ committee.name }} — {{ session.title_with_date }}</h2>
   <p class="muted xs" style="margin:6px 0 0">التسلسل: انعقاد جديد مفتوح ← تجهيز الموضوعات حتى تاريخ الانعقاد ← إعطاء الرقم والسنة والتاريخ ← إقفال، ثم انعقاد جديد.</p>
   <div class="case-meta">
-    <div><small>التاريخ</small><b class="num">{{ session.date|date:"Y-m-d"|default:"لم يُحدَّد" }}</b></div>
     <div><small>النصاب (من الماستر)</small><b class="num">{{ committee.quorum_display }}</b></div>
     <div><small>الرئيس</small><b>{% if committee.chair %}{{ committee.chair.user.get_full_name|default:committee.chair.user.username }}{% else %}—{% endif %}</b></div>
   </div>

@@ -19,7 +19,6 @@
   <p class="muted sm" style="margin:6px 0 0">{{ committee.name }} — {{ session.title_with_date }} ({{ session.get_status_display }})</p>
   <div class="case-meta">
     <div><small>الموظف / مقدم الطلب</small><b>{{ topic.requester_display|default:"—" }}</b></div>
-    <div><small>نوع الموضوع</small><b>{{ topic.get_kind_display }}</b></div>
     <div><small>وقت القرار</small><b class="num">{{ topic.decided_at|date:"Y-m-d H:i"|default:"—" }}</b></div>
     <div><small>القرار الإداري</small><b class="num">{{ topic.admin_decision_number|default:"—" }}{% if topic.admin_decision_date %} · {{ topic.admin_decision_date|date:"Y-m-d" }}{% endif %}</b></div>
   </div>

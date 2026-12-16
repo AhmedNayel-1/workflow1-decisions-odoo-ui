@@ -376,7 +376,10 @@ class ScreenTests(CommitteeEngineBase):
         html = client("admin").get(
             reverse("committee_engine:committee_detail", args=[self.committee.id])).content.decode()
         self.assertIn("نظر طلبات العلاوات والترقيات والنقل.", html)
-        self.assertIn("5 أعضاء", html)
+        # النصاب يُعرض في النموذج نفسه، ولا شريط ملخص مكرر فوقه
+        self.assertIn('name="quorum_value"', html)
+        self.assertIn("عدد أعضاء", html)
+        self.assertNotIn("case-meta", html)
         self.assertIn(self.session.title, html)
 
     def test_session_page_shows_master_formation_and_topics(self):
