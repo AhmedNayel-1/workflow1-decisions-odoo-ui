@@ -58,6 +58,8 @@
   --ox-shadow-pop:0 4px 14px rgba(0,0,0,.15);
   --ox-shadow-modal:0 10px 30px rgba(0,0,0,.25);
   --ox-z-navbar:40; --ox-z-dropdown:60; --ox-z-modal:80; --ox-z-toast:90; --ox-z-tooltip:100;
+  /* منتقي التاريخ يفتح من داخل النوافذ (.overlay z-index:900) فلا بد أن يعلوها */
+  --ox-z-picker:1000;
   --ox-ease:.15s ease;
   --ox-green:#28a745;
   --ox-app-tile:70px; --ox-app-col:136px; --ox-app-row:131px; --ox-app-radius:8px; --ox-app-icon:36px;

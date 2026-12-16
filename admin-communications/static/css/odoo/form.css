@@ -34,7 +34,7 @@
 
 /* datepicker */
 .odoo-ui input.dp-in{direction:ltr;text-align:right}
-.dp-pop{position:absolute;z-index:var(--ox-z-dropdown);width:var(--ox-px-260);background:var(--ox-bg);border:var(--ox-px-1) solid var(--ox-line);border-radius:var(--ox-radius);box-shadow:var(--ox-shadow-pop);padding:var(--ox-s2) var(--ox-s3) var(--ox-s3);font-size:var(--ox-fs-base)}
+.dp-pop{position:absolute;z-index:var(--ox-z-picker);width:var(--ox-px-260);background:var(--ox-bg);border:var(--ox-px-1) solid var(--ox-line);border-radius:var(--ox-radius);box-shadow:var(--ox-shadow-pop);padding:var(--ox-s2) var(--ox-s3) var(--ox-s3);font-size:var(--ox-fs-base)}
 .dp-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--ox-px-6)}
 .dp-t{font-weight:var(--ox-fw-bold);color:var(--ox-ink)}
 .dp-nav{border:0;background:none;width:var(--ox-btn-h);height:var(--ox-btn-h);border-radius:var(--ox-radius);font-size:var(--ox-px-20);line-height:1;cursor:pointer;color:var(--ox-ink-2)}
