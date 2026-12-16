@@ -254,17 +254,35 @@ class TopicTests(CommitteeEngineBase):
         self.committee = self.make_master()
         self.session = self.make_session(self.committee)
 
-    def test_topic_created_with_kind_and_employee(self):
+    def test_topic_created_with_kind_and_free_text_requester(self):
         client("admin").post(reverse("committee_engine:session_detail", args=[self.session.id]), {
             "action": "create_topic", "title": "نقل موظف إلى فرع دمنهور",
-            "kind": SessionTopic.Kind.TRANSFER, "employee_id": self.member.id,
+            "kind": SessionTopic.Kind.TRANSFER, "requester_name": "أ. محمد علي — إدارة المشتريات",
             "summary": "طلب الموظف لظروف اجتماعية.",
         })
         topic = SessionTopic.objects.get(session=self.session)
         self.assertTrue(topic.number.startswith("CTP-"))
         self.assertEqual(topic.kind, SessionTopic.Kind.TRANSFER)
-        self.assertEqual(topic.employee, self.member)
+        self.assertEqual(topic.requester_name, "أ. محمد علي — إدارة المشتريات")
+        self.assertEqual(topic.requester_display, "أ. محمد علي — إدارة المشتريات")
         self.assertEqual(topic.outcome, SessionTopic.Outcome.PENDING)
+
+    def test_requester_is_free_text_not_a_system_user(self):
+        services.create_topic(session=self.session, actor=self.admin,
+                              title="طلب علاوة", requester_name="سيدة من خارج الشركة — وكيلة عن الموظف")
+        topic = SessionTopic.objects.get(title="طلب علاوة")
+        self.assertEqual(topic.requester_display, "سيدة من خارج الشركة — وكيلة عن الموظف")
+
+    def test_requester_field_is_text_with_employee_suggestions(self):
+        from organization.models import Employee, OrgUnit
+        Employee.objects.create(employee_number="EMP-9001", full_name="أ. هدى سعيد",
+                                job_title="أخصائي شئون عاملين", current_unit=OrgUnit.objects.first())
+        html = client("admin").get(
+            reverse("committee_engine:session_detail", args=[self.session.id])).content.decode()
+        self.assertIn('name="requester_name"', html)
+        self.assertNotIn('name="employee_id"', html)
+        self.assertIn('list="employees-list"', html)
+        self.assertIn("أ. هدى سعيد", html)
 
     def test_duplicate_topic_rejected_in_same_session(self):
         self.make_topic(self.session, title="ترقية إلى الدرجة الأولى")

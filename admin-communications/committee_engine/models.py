@@ -282,9 +282,10 @@ class SessionTopic(models.Model):
     )
     title = models.CharField("عنوان الموضوع", max_length=255)
     kind = models.CharField("نوع الموضوع", max_length=15, choices=Kind.choices, default=Kind.OTHER)
-    employee = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
-        related_name="committee_topics", verbose_name="الموظف / مقدم الطلب",
+    requester_name = models.CharField(
+        "الموظف / مقدم الطلب", max_length=180, blank=True,
+        help_text="نص حر: أي اسم يُقبل كما يُكتب. الاختيار من العاملين بالشركة اقتراح لا قيد، "
+                  "ولا علاقة له بحسابات الدخول للنظام.",
     )
     summary = models.TextField("الملخص", blank=True)
     subject = models.ForeignKey(
@@ -334,6 +335,11 @@ class SessionTopic(models.Model):
             self.Outcome.DEFERRED: "warn",
             self.Outcome.RETURNED: "warn",
         }[self.outcome]
+
+    @property
+    def requester_display(self) -> str:
+        """مقدم الطلب كما كُتب. لا يُربط بحساب مستخدم."""
+        return self.requester_name.strip()
 
     @property
     def is_approved(self) -> bool:

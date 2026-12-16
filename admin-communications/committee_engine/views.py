@@ -12,7 +12,7 @@ from django.utils.dateparse import parse_date
 from accounts.models import User
 from accounts.services import PermissionService
 from core.models import ConfidentialityLevel
-from organization.models import Sector
+from organization.models import Employee, Sector
 from subjects.models import Memo, Subject
 
 from . import services
@@ -118,7 +118,7 @@ def topic_list(request):
     """كل موضوعات اللجان التي يملك المستخدم مشاهدتها، بمحدد انعقادها وحالته."""
     committees = services.visible_committees(request.user)
     rows = SessionTopic.objects.filter(session__committee__in=committees).select_related(
-        "session__committee", "subject", "employee").order_by(
+        "session__committee", "subject").order_by(
             "session__committee__name", "-session__year", "-session__number", "created_at")
     topics = [t for t in rows if services.can_view_topic(request.user, t)]
     return render(request, "committee_engine/topic_list.html", {"topics": topics})
@@ -229,7 +229,7 @@ def session_detail(request, session_id: int):
                     session=session, actor=request.user,
                     title=request.POST.get("title") or "",
                     kind=request.POST.get("kind") or SessionTopic.Kind.OTHER,
-                    employee_id=request.POST.get("employee_id") or None,
+                    requester_name=(request.POST.get("requester_name") or "").strip()[:180],
                     summary=(request.POST.get("summary") or "").strip(),
                 )
                 messages.success(request, f"تم تسجيل موضوع الانعقاد رقم {topic.number}.")
@@ -277,7 +277,7 @@ def session_detail(request, session_id: int):
             messages.error(request, str(exc))
         return redirect("committee_engine:session_detail", session_id=session.id)
 
-    topics = [t for t in session.topics.select_related("subject", "memo", "employee")
+    topics = [t for t in session.topics.select_related("subject", "memo")
               if services.can_view_topic(request.user, t)]
     subject_query = (request.GET.get("q") or "").strip()
     import_results = []
@@ -297,6 +297,7 @@ def session_detail(request, session_id: int):
         "seats": committee.members.select_related("user").order_by("role", "created_at"),
         "topics": topics,
         "users": _active_users(),
+        "employees": Employee.objects.filter(is_active=True).order_by("full_name")[:800],
         "kinds": SessionTopic.Kind.choices,
         "outcomes": SessionTopic.Outcome.choices,
         "can_manage": can_manage,
@@ -341,7 +342,7 @@ def session_print(request, session_id: int):
     )
     if not services.can_view_session(request.user, session):
         raise PermissionDenied("غير مصرح لك بطباعة هذا الانعقاد.")
-    topics = [t for t in session.topics.select_related("subject", "employee")
+    topics = [t for t in session.topics.select_related("subject")
               if services.can_view_topic(request.user, t)]
     return render(request, "committee_engine/session_print.html", {
         "session": session,
@@ -355,7 +356,7 @@ def session_print(request, session_id: int):
 def topic_detail(request, topic_id: int):
     """موضوع الانعقاد: قرار اللجنة، والقرار الإداري وصورته، وربطه الاختياري بموضوع الاتصالات."""
     topic = get_object_or_404(
-        SessionTopic.objects.select_related("session__committee", "subject", "memo", "employee"),
+        SessionTopic.objects.select_related("session__committee", "subject", "memo"),
         id=topic_id,
     )
     if not services.can_view_topic(request.user, topic):

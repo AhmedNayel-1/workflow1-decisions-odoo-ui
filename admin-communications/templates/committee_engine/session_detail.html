@@ -56,7 +56,7 @@
         <div class="item" style="flex-direction:column">
           <div class="row between wrap" style="width:100%">
             <div class="grow"><h5><a href="{% url 'committee_engine:topic_detail' t.id %}">{{ t.title }}</a></h5>
-              <span class="muted xs num">{{ t.number }} · {{ t.get_kind_display }}{% if t.employee %} · {{ t.employee.get_full_name|default:t.employee.username }}{% endif %}{% if t.subject %} · مرتبط بموضوع {{ t.subject.internal_number }}{% endif %}</span></div>
+              <span class="muted xs num">{{ t.number }} · {{ t.get_kind_display }}{% if t.requester_display %} · {{ t.requester_display }}{% endif %}{% if t.subject %} · مرتبط بموضوع {{ t.subject.internal_number }}{% endif %}</span></div>
             <span class="pill {{ t.outcome_pill }}">{{ t.get_outcome_display }}</span>
           </div>
           {% if t.decision %}<p class="sm" style="width:100%;white-space:pre-line">{{ t.decision }}</p>{% endif %}
@@ -153,11 +153,13 @@
   {% else %}<p class="muted sm">اكتب جزءاً من عنوان الموضوع أو رقمه ثم اضغط بحث. الاستيراد يسجّل الموضوع في هذا الانعقاد مربوطاً بموضوع الاتصالات.</p>{% endif %}
 </div></div></div>
 
+<datalist id="employees-list">{% for e in employees %}<option value="{{ e.full_name }}">{% endfor %}</datalist>
+
 <div class="overlay" id="new-topic"><div class="modal"><div class="modal-h"><h3>موضوع جديد في الانعقاد</h3><button class="iconbtn" data-close aria-label="إغلاق">{% icon 'x' %}</button></div>
 <form method="post">{% csrf_token %}<input type="hidden" name="action" value="create_topic"><div class="modal-b form">
 <label class="fld full"><span>عنوان الموضوع</span><input class="in" name="title" required></label>
 <label class="fld"><span>نوع الموضوع</span><select class="in" name="kind">{% for v,l in kinds %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></label>
-<label class="fld"><span>الموظف / مقدم الطلب</span><select class="in" name="employee_id"><option value="">—</option>{% for u in users %}<option value="{{ u.id }}">{{ u.get_full_name|default:u.username }}</option>{% endfor %}</select></label>
+<label class="fld"><span>الموظف / مقدم الطلب (نص حر)</span><input class="in" name="requester_name" list="employees-list" maxlength="180" placeholder="اكتب الاسم كما هو، أو اختر من العاملين بالشركة" autocomplete="off"></label>
 <label class="fld full"><span>الملخص</span><textarea class="in" name="summary" rows="3"></textarea></label>
 </div>
 <div class="modal-f"><span class="grow"></span><button class="btn" type="button" data-close>إلغاء</button><button class="btn primary" type="submit">تسجيل الموضوع</button></div></form></div></div>

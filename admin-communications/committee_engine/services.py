@@ -357,6 +357,7 @@ def import_subject(*, session: CommitteeSession, actor, subject, memo=None) -> S
     topic = create_topic(
         session=session, actor=actor, title=subject.title, subject=subject, memo=memo,
         kind=SessionTopic.Kind.OTHER,
+        requester_name=(getattr(subject, "applicant_name", "") or "").strip()[:180],
     )
     AuditService.record_activity(
         subject=subject, action_type="COMMITTEE_TOPIC_LINKED", actor_user=actor,

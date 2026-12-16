@@ -15,7 +15,7 @@
       <tbody>
       {% for t in topics %}
         <tr>
-          <td><b>{{ t.title }}</b><div class="muted xs num">{{ t.number }}{% if t.employee %} · {{ t.employee.get_full_name|default:t.employee.username }}{% endif %}</div></td>
+          <td><b>{{ t.title }}</b><div class="muted xs num">{{ t.number }}{% if t.requester_display %} · {{ t.requester_display }}{% endif %}</div></td>
           <td>{{ t.session.committee.name }}<div class="muted xs num">{{ t.session.title_with_date }} · {{ t.session.get_status_display }}</div></td>
           <td>{{ t.get_kind_display }}</td>
           <td><span class="pill {{ t.outcome_pill }}">{{ t.get_outcome_display }}</span></td>
