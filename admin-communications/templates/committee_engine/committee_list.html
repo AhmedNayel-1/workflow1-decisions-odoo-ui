@@ -13,6 +13,13 @@
 
 <section class="panel">
   <div class="panel-h"><h3>{% icon 'gavel' %} اللجان (الماستر)</h3><span class="cnt">{{ committees|length }}</span></div>
+  <form class="od-list-toolbar" method="get" data-auto>
+    <label class="search-in" style="max-width:340px">{% icon 'search' 'sm' %}<input class="in sm" type="search" name="q" value="{{ query }}" placeholder="بحث باسم اللجنة أو الكود…" aria-label="بحث في اللجان"></label>
+    <select class="in sm" name="sector" style="width:auto" aria-label="القطاع المختص"><option value="">كل القطاعات</option>{% for s in sectors %}<option value="{{ s.id }}" {% if sector_filter == s.id|stringformat:'s' %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select>
+    <select class="in sm" name="status" style="width:auto" aria-label="حالة اللجنة"><option value="">كل الحالات</option><option value="active" {% if status_filter == 'active' %}selected{% endif %}>نشطة</option><option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>موقوفة</option></select>
+    <button class="btn sm" type="submit">{% icon 'search' 'sm' %}بحث</button>
+    {% if has_filters %}<a class="btn sm ghost" href="{% url 'committee_engine:committee_list' %}">مسح</a>{% endif %}
+  </form>
   <div class="tbl-wrap">
     <table class="tbl">
       <thead><tr><th>اللجنة</th><th>القطاع</th><th>النصاب</th><th>التشكيل</th><th>الانعقادات</th><th>الحالة</th><th></th></tr></thead>
@@ -28,7 +35,7 @@
           <td><a class="btn sm" href="{% url 'committee_engine:committee_detail' c.id %}">فتح</a></td>
         </tr>
       {% empty %}
-        <tr><td colspan="7" class="muted sm">لا توجد لجان ضمن صلاحيتك. ابدأ بلجنة جديدة.</td></tr>
+        <tr><td colspan="7" class="muted sm">{% if has_filters %}لا توجد لجان مطابقة للبحث أو الفلاتر.{% else %}لا توجد لجان ضمن صلاحيتك. ابدأ بلجنة جديدة.{% endif %}</td></tr>
       {% endfor %}
       </tbody>
     </table>

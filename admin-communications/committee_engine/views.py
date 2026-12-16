@@ -51,6 +51,52 @@ def _int_or_none(value):
     return int(value) if value.isdigit() else None
 
 
+def _partial_date(text):
+    """يفكّك تاريخاً كاملاً أو جزئياً كما يكتبه المستخدم (2026-12-01، 2026/12، 2026) إلى (سنة، شهر، يوم)."""
+    raw = (text or "").strip()
+    for separator in ("/", ".", " "):
+        raw = raw.replace(separator, "-")
+    parts = [part for part in raw.split("-") if part]
+    if not parts or len(parts) > 3 or not all(part.isdigit() for part in parts):
+        return None
+    if len(parts) == 1:
+        return (int(parts[0]), None, None) if len(parts[0]) == 4 else None
+    if len(parts[0]) != 4:
+        return None
+    year, month = int(parts[0]), int(parts[1])
+    day = int(parts[2]) if len(parts) == 3 else None
+    if not 1 <= month <= 12 or (day is not None and not 1 <= day <= 31):
+        return None
+    return (year, month, day)
+
+
+def _date_q(prefix, parts):
+    """شرط تاريخ على حقل (أو مسار) معين، يقبل السنة وحدها أو السنة والشهر أو التاريخ الكامل."""
+    year, month, day = parts
+    condition = Q(**{f"{prefix}__year": year})
+    if month:
+        condition &= Q(**{f"{prefix}__month": month})
+    if day:
+        condition &= Q(**{f"{prefix}__day": day})
+    return condition
+
+
+def _lookup_q(query, *, text_fields=(), number_fields=(), date_prefix=None):
+    """بحث واحد يقبل اسماً أو كوداً أو رقماً أو سنة أو تاريخاً، على أي مستوى (انعقاد أو موضوع)."""
+    match = Q()
+    for field in text_fields:
+        match |= Q(**{f"{field}__icontains": query})
+    if query.isdigit() and len(query) <= 4:
+        number = int(query)
+        for field in number_fields:
+            match |= Q(**{field: number})
+    if date_prefix:
+        parts = _partial_date(query)
+        if parts:
+            match |= _date_q(date_prefix, parts)
+    return match
+
+
 @login_required
 def committee_list(request):
     """قائمة الماسترات: أنواع اللجان، وإنشاء نوع جديد."""
@@ -81,18 +127,35 @@ def committee_list(request):
         messages.success(request, f"تم إنشاء اللجنة «{committee.name}». أضف تشكيلها ونصابها ثم سجّل انعقاداتها.")
         return redirect("committee_engine:committee_detail", committee_id=committee.id)
 
-    committees = list(
-        services.visible_committees(request.user).annotate(
-            sessions_count=Count("sessions", distinct=True),
-            members_count=Count("members", distinct=True),
-        )
+    query = (request.GET.get("q") or "").strip()
+    sector_filter = (request.GET.get("sector") or "").strip()
+    status_filter = (request.GET.get("status") or "").strip()
+
+    committees = services.visible_committees(request.user).annotate(
+        sessions_count=Count("sessions", distinct=True),
+        members_count=Count("members", distinct=True),
     )
+    if query:
+        committees = committees.filter(
+            _lookup_q(query, text_fields=("name", "code"))
+        )
+    if sector_filter.isdigit():
+        committees = committees.filter(sector_id=int(sector_filter))
+    if status_filter == "active":
+        committees = committees.filter(is_active=True)
+    elif status_filter == "inactive":
+        committees = committees.filter(is_active=False)
+
     return render(request, "committee_engine/committee_list.html", {
-        "committees": committees,
+        "committees": list(committees),
         "sectors": _sectors(),
         "levels": _confidentiality_levels(),
         "can_create": can_create,
         "quorum_kinds": Committee.QuorumKind.choices,
+        "query": query,
+        "sector_filter": sector_filter,
+        "status_filter": status_filter,
+        "has_filters": bool(query or sector_filter or status_filter),
     })
 
 
@@ -106,10 +169,20 @@ def session_list(request):
     status = (request.GET.get("status") or "").strip()
     if status in dict(CommitteeSession.Status.choices):
         sessions = sessions.filter(status=status)
+    query = (request.GET.get("q") or "").strip()
+    if query:
+        sessions = sessions.filter(_lookup_q(
+            query,
+            text_fields=("committee__name", "committee__code"),
+            number_fields=("number", "year"),
+            date_prefix="date",
+        ))
     return render(request, "committee_engine/session_list.html", {
         "sessions": sessions,
         "status": status,
         "statuses": CommitteeSession.Status.choices,
+        "query": query,
+        "has_filters": bool(query or status),
     })
 
 
@@ -120,8 +193,36 @@ def topic_list(request):
     rows = SessionTopic.objects.filter(session__committee__in=committees).select_related(
         "session__committee", "subject").order_by(
             "session__committee__name", "-session__year", "-session__number", "created_at")
+    query = (request.GET.get("q") or "").strip()
+    committee_filter = (request.GET.get("committee") or "").strip()
+    session_status = (request.GET.get("session_status") or "").strip()
+    outcome_filter = (request.GET.get("outcome") or "").strip()
+    if query:
+        rows = rows.filter(_lookup_q(
+            query,
+            text_fields=("title", "requester_name", "number", "session__committee__name",
+                          "session__committee__code"),
+            number_fields=("session__number", "session__year"),
+            date_prefix="session__date",
+        ))
+    if committee_filter.isdigit():
+        rows = rows.filter(session__committee_id=int(committee_filter))
+    if session_status in dict(CommitteeSession.Status.choices):
+        rows = rows.filter(session__status=session_status)
+    if outcome_filter in dict(SessionTopic.Outcome.choices):
+        rows = rows.filter(outcome=outcome_filter)
     topics = [t for t in rows if services.can_view_topic(request.user, t)]
-    return render(request, "committee_engine/topic_list.html", {"topics": topics})
+    return render(request, "committee_engine/topic_list.html", {
+        "topics": topics,
+        "committees": committees,
+        "statuses": CommitteeSession.Status.choices,
+        "outcomes": SessionTopic.Outcome.choices,
+        "query": query,
+        "committee_filter": committee_filter,
+        "session_status": session_status,
+        "outcome_filter": outcome_filter,
+        "has_filters": bool(query or committee_filter or session_status or outcome_filter),
+    })
 
 
 @login_required

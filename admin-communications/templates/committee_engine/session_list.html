@@ -10,10 +10,16 @@
 <section class="panel">
   <div class="panel-h"><h3>{% icon 'calendar' %} الانعقادات</h3>
     <div class="row gap-s">
-      <a class="btn sm {% if not status %}primary{% endif %}" href="{% url 'committee_engine:session_list' %}">الكل</a>
-      {% for v, l in statuses %}<a class="btn sm {% if status == v %}primary{% endif %}" href="{% url 'committee_engine:session_list' %}?status={{ v }}">{{ l }}</a>{% endfor %}
+      <a class="btn sm {% if not status %}primary{% endif %}" href="{% url 'committee_engine:session_list' %}{% if query %}?q={{ query|urlencode }}{% endif %}">الكل</a>
+      {% for v, l in statuses %}<a class="btn sm {% if status == v %}primary{% endif %}" href="{% url 'committee_engine:session_list' %}?status={{ v }}{% if query %}&q={{ query|urlencode }}{% endif %}">{{ l }}</a>{% endfor %}
     </div>
   </div>
+  <form class="od-list-toolbar" method="get">
+    <label class="search-in" style="max-width:340px">{% icon 'search' 'sm' %}<input class="in sm" type="search" name="q" value="{{ query }}" placeholder="بحث برقم الانعقاد أو السنة أو التاريخ أو اسم اللجنة…" aria-label="بحث في الانعقادات"></label>
+    {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+    <button class="btn sm" type="submit">{% icon 'search' 'sm' %}بحث</button>
+    {% if has_filters %}<a class="btn sm ghost" href="{% url 'committee_engine:session_list' %}">مسح</a>{% endif %}
+  </form>
   <div class="tbl-wrap">
     <table class="tbl">
       <thead><tr><th>الانعقاد</th><th>اللجنة</th><th>التاريخ</th><th>الحالة</th><th></th></tr></thead>
@@ -27,7 +33,7 @@
           <td><a class="btn sm" href="{% url 'committee_engine:session_detail' s.id %}">فتح</a></td>
         </tr>
       {% empty %}
-        <tr><td colspan="5" class="muted sm">لا توجد انعقادات ضمن صلاحيتك.</td></tr>
+        <tr><td colspan="5" class="muted sm">{% if has_filters %}لا توجد انعقادات مطابقة للبحث أو الفلتر.{% else %}لا توجد انعقادات ضمن صلاحيتك.{% endif %}</td></tr>
       {% endfor %}
       </tbody>
     </table>
