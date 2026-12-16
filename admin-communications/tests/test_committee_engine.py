@@ -38,12 +38,13 @@ def image_file(name="decision.png"):
     return SimpleUploadedFile(name, b"\x89PNG\r\n\x1a\n" + b"0" * 64, content_type="image/png")
 
 
-@override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix="committee-media-"))
-
 def _d(iso: str) -> str:
     """التاريخ كما يظهر في محدد الانعقاد: يوم-شهر-سنة، معزولاً باتجاه LTR داخل سطر عربي."""
     year, month, day = iso.split("-")
     return f"\u2066{day}-{month}-{year}\u2069"
+
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix="committee-media-"))
 
 class CommitteeEngineBase(TestCase):
     @classmethod
