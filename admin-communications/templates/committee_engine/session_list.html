@@ -22,7 +22,7 @@
       <tbody>
       {% for s in sessions %}
         <tr>
-          <td><b class="num">{{ s.title_with_date }}</b></td>
+          <td><b>{{ s.title_with_date }}</b></td>
           <td>{{ s.committee.name }}</td>
           <td><span class="pill {{ s.status_pill }}">{{ s.get_status_display }}</span></td>
           <td><a class="btn sm" href="{% url 'committee_engine:session_detail' s.id %}">فتح</a></td>

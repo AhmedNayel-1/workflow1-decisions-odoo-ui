@@ -23,7 +23,7 @@
   </div>
   <h2>{{ topic.title }}</h2>
   <p class="muted sm">{{ committee.name }} — {{ session.title_with_date }} ({{ session.get_status_display }})</p>
-  <p class="sm"><span class="muted">مقدم الطلب:</span> <b>{{ topic.requester_display|default:"—" }}</b>{% if topic.decided_at %} <span class="muted">· وقت القرار:</span> <span class="num">{{ topic.decided_at|date:"d-m-Y H:i" }}</span>{% endif %}</p>
+  <p class="sm"><span class="muted">مقدم الطلب:</span> <b>{{ topic.requester_display|default:"—" }}</b>{% if topic.decided_at %} <span class="muted">· تاريخ القرار:</span> {{ topic.decided_at|date:"Y-m-d" }}{% endif %}</p>
   {% if topic.summary %}<p class="muted mt">{{ topic.summary }}</p>{% endif %}
 </section>
 
@@ -80,7 +80,7 @@
       {% if topic.is_approved %}
         {% if topic.has_admin_decision %}
         <div class="item"><div class="grow"><h5 class="num">{{ topic.admin_decision_number|default:"بلا رقم" }}</h5>
-          <span class="muted xs num">{{ topic.admin_decision_date|date:"d-m-Y"|default:"بلا تاريخ" }}</span></div></div>
+          <span class="muted xs">{{ topic.admin_decision_date|date:"Y-m-d"|default:"بلا تاريخ" }}</span></div></div>
         {% else %}<p class="muted sm">لم يُسجَّل رقم القرار الإداري بعد.</p>{% endif %}
         {% if can_manage %}
         <form method="post" class="col">{% csrf_token %}<input type="hidden" name="action" value="set_admin_decision">

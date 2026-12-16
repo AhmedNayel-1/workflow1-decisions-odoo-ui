@@ -25,7 +25,7 @@
       {% for t in topics %}
         <tr>
           <td><b>{{ t.title }}</b><div class="muted xs num">{{ t.number }}{% if t.requester_display %} · {{ t.requester_display }}{% endif %}</div></td>
-          <td>{{ t.session.committee.name }}<div class="muted xs num">{{ t.session.title_with_date }} · {{ t.session.get_status_display }}</div></td>
+          <td>{{ t.session.committee.name }}<div class="muted xs">{{ t.session.title_with_date }} · {{ t.session.get_status_display }}</div></td>
           <td>{{ t.get_kind_display }}</td>
           <td><span class="pill {{ t.outcome_pill }}">{{ t.get_outcome_display }}</span></td>
           <td><a class="btn sm" href="{% url 'committee_engine:topic_detail' t.id %}">فتح</a></td>

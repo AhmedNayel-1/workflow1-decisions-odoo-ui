@@ -225,7 +225,7 @@ class CommitteeSession(models.Model):
     def title_with_date(self) -> str:
         """المحدد الكامل للانعقاد: رقم وسنة وتاريخ — يُستخدم في كل عنوان يعرض موضوعاته."""
         if self.date:
-            return f"{self.title} بتاريخ {self.date:%d-%m-%Y}"
+            return f"{self.title} بتاريخ {self.date:%Y-%m-%d}"
         return f"{self.title} — التاريخ لم يُحدَّد"
 
     @property

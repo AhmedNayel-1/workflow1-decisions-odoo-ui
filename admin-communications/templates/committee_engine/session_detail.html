@@ -19,7 +19,7 @@
     </div>
   </div>
   {% if session.notes %}<p class="sm">{{ session.notes }}</p>{% endif %}
-  {% if session.is_closed %}<p class="muted xs">هذا الانعقاد انتهى وأُقفل — أقفله {{ session.closed_by.get_full_name|default:session.closed_by.username }} · <span class="num">{{ session.closed_at|date:"d-m-Y H:i" }}</span>. لا يُعدَّل موضوع أو قرار بعده.</p>{% endif %}
+  {% if session.is_closed %}<p class="muted xs">هذا الانعقاد انتهى وأُقفل — أقفله {{ session.closed_by.get_full_name|default:session.closed_by.username }} · {{ session.closed_at|date:"Y-m-d" }}. لا يُعدَّل موضوع أو قرار بعده.</p>{% endif %}
 </section>
 
 {% if editable %}
@@ -74,7 +74,7 @@
       {% if t.is_approved %}
         <div class="row gap-s wrap" style="width:100%">
           <span class="tag code">قرار إداري: {{ t.admin_decision_number|default:"لم يُسجَّل" }}</span>
-          {% if t.admin_decision_date %}<span class="tag code">{{ t.admin_decision_date|date:"d-m-Y" }}</span>{% endif %}
+          {% if t.admin_decision_date %}<span class="tag code">{{ t.admin_decision_date|date:"Y-m-d" }}</span>{% endif %}
           {% if t.admin_decision_image %}<a class="tag code" href="{% url 'committee_engine:admin_decision_image' t.id %}" target="_blank" rel="noopener">صورة القرار مرفقة</a>{% endif %}
         </div>
       {% endif %}

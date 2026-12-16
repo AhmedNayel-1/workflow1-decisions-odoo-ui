@@ -3,7 +3,7 @@
 {% block extra_head %}<style>
 .sheet .print-sub{text-align:center;font-size:15px;font-weight:700;margin:0 0 6px}
 .sheet .print-meta{text-align:center;font-size:12.5px;margin:0 0 4px}
-.sheet .nowrap{white-space:nowrap;direction:ltr;unicode-bidi:isolate;display:inline-block}
+.sheet .nowrap{white-space:nowrap}
 .sheet h3{margin:18px 0 6px;font-size:15px}
 .sheet .doc-list{margin:0;padding:0;list-style:none}
 </style>{% endblock %}
@@ -11,7 +11,7 @@
 <p class="minutes-print-header" style="text-align:center;margin:0">شركة غرب الدلتا لإنتاج الكهرباء</p>
 <h1>{{ committee.name }}</h1>
 <p class="print-sub">{{ session.title_with_date }}</p>
-<p class="print-meta">القطاع: {{ committee.sector.name|default:"كل القطاعات" }} · النصاب: {{ committee.quorum_display }} · الحالة: {{ session.get_status_display }}{% if session.held_at %} · انعقد {{ session.held_at|date:"d-m-Y" }}{% endif %}{% if committee.code %} · الكود: <span class="nowrap">{{ committee.code }}</span>{% endif %}</p>
+<p class="print-meta">القطاع: {{ committee.sector.name|default:"كل القطاعات" }} · النصاب: {{ committee.quorum_display }} · الحالة: {{ session.get_status_display }}{% if session.held_at %} · انعقد {{ session.held_at|date:"Y-m-d" }}{% endif %}{% if committee.code %} · الكود: <span class="nowrap">{{ committee.code }}</span>{% endif %}</p>
 
 {% if committee.mandate %}<h3>اختصاصات اللجنة</h3><p style="line-height:2;white-space:pre-line">{{ committee.mandate }}</p>{% endif %}
 
@@ -22,11 +22,11 @@
 
 {% if topics %}<h3>الموضوعات وقراراتها</h3>
 <table class="minutes-print-items"><thead><tr><th style="width:34px">#</th><th>الموضوع</th><th>النوع</th><th>قرار اللجنة</th><th>النتيجة</th><th style="width:130px">القرار الإداري</th><th style="width:150px">المستندات</th></tr></thead><tbody>
-{% for t in topics %}<tr><td>{{ forloop.counter }}</td><td><span class="nowrap">{{ t.number }}</span><br>{{ t.title }}{% if t.requester_display %}<br><span class="sm">{{ t.requester_display }}</span>{% endif %}</td><td>{{ t.get_kind_display }}</td><td>{{ t.decision|default:"—" }}</td><td>{{ t.get_outcome_display }}</td><td>{% if t.admin_decision_number %}<span class="nowrap">{{ t.admin_decision_number }}{% if t.admin_decision_date %} — {{ t.admin_decision_date|date:"d-m-Y" }}{% endif %}</span>{% else %}—{% endif %}</td><td>{% for a in t.attachments.all %}{{ a.filename }} ({{ a.get_role_display }}){% if not forloop.last %}<br>{% endif %}{% empty %}—{% endfor %}</td></tr>{% endfor %}
+{% for t in topics %}<tr><td>{{ forloop.counter }}</td><td><span class="nowrap">{{ t.number }}</span><br>{{ t.title }}{% if t.requester_display %}<br><span class="sm">{{ t.requester_display }}</span>{% endif %}</td><td>{{ t.get_kind_display }}</td><td>{{ t.decision|default:"—" }}</td><td>{{ t.get_outcome_display }}</td><td>{% if t.admin_decision_number %}<span class="nowrap">{{ t.admin_decision_number }}{% if t.admin_decision_date %} — {{ t.admin_decision_date|date:"Y-m-d" }}{% endif %}</span>{% else %}—{% endif %}</td><td>{% for a in t.attachments.all %}{{ a.filename }} ({{ a.get_role_display }}){% if not forloop.last %}<br>{% endif %}{% empty %}—{% endfor %}</td></tr>{% endfor %}
 </tbody></table>{% else %}<p class="sm muted">لا توجد موضوعات مسجلة في هذا الانعقاد.</p>{% endif %}
 
 {% if session.notes %}<h3>ملاحظات</h3><p style="line-height:2;white-space:pre-line">{{ session.notes }}</p>{% endif %}
 
-<p class="sm" style="margin-top:24px">{% if session.is_closed %}انعقاد مقفل — أقفله {{ session.closed_by.get_full_name|default:session.closed_by.username }} بتاريخ <span class="nowrap">{{ session.closed_at|date:"d-m-Y" }}</span>.{% else %}لم يُقفل الانعقاد بعد (الحالة: {{ session.get_status_display }})، وهذه ليست وثيقة نهائية.{% endif %}</p>
+<p class="sm" style="margin-top:24px">{% if session.is_closed %}انعقاد مقفل — أقفله {{ session.closed_by.get_full_name|default:session.closed_by.username }} بتاريخ <span class="nowrap">{{ session.closed_at|date:"Y-m-d" }}</span>.{% else %}لم يُقفل الانعقاد بعد (الحالة: {{ session.get_status_display }})، وهذه ليست وثيقة نهائية.{% endif %}</p>
 <div class="sign minutes-print-sign"><div>رئيس اللجنة</div><div>أمين اللجنة</div></div>
 {% endblock %}
