@@ -40,7 +40,7 @@
       bar.querySelector("[data-tp-info]").textContent = vis.length ? (from + 1) + "–" + Math.min(to, vis.length) + " من " + vis.length : "0";
       bar.querySelector("[data-tp-cur]").textContent = page + " / " + pages;
       bar.querySelector("[data-tp-prev]").disabled = page <= 1; bar.querySelector("[data-tp-next]").disabled = page >= pages;
-      bar.hidden = vis.length === 0;
+      bar.hidden = vis.length === 0 || pages === 1;
       busy = false;
     }
     bar.addEventListener("click", function (e) {

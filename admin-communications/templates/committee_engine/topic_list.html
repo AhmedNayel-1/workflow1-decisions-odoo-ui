@@ -3,12 +3,12 @@
 {% block heading %}موضوعات اللجان{% endblock %}
 {% block extra_js %}<script>document.body.classList.add('odoo-ui');</script>{% endblock %}
 {% block content %}
+{% include "committee_engine/_styles.html" %}
 <div class="page-h od-list-heading">
   <div><h2>موضوعات اللجان</h2><p>كل موضوع يعرض لجنته وانعقاده بمحدده الكامل (رقم وسنة وتاريخ) وحالته، وقراره.</p></div>
 </div>
 
 <section class="panel">
-  <div class="panel-h"><h3>{% icon 'list' %} الموضوعات</h3></div>
   <form class="od-list-toolbar" method="get" data-auto>
     <label class="search-in" style="max-width:340px">{% icon 'search' 'sm' %}<input class="in sm" type="search" name="q" value="{{ query }}" placeholder="بحث بعنوان الموضوع أو مقدم الطلب أو رقم/تاريخ الانعقاد…" aria-label="بحث في موضوعات اللجان"></label>
     <select class="in sm" name="committee" style="width:auto" aria-label="اللجنة"><option value="">كل اللجان</option>{% for c in committees %}<option value="{{ c.id }}" {% if committee_filter == c.id|stringformat:'s' %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
@@ -17,6 +17,7 @@
     <button class="btn sm" type="submit">{% icon 'search' 'sm' %}بحث</button>
     {% if has_filters %}<a class="btn sm ghost" href="{% url 'committee_engine:topic_list' %}">مسح</a>{% endif %}
   </form>
+  {% if topics %}
   <div class="tbl-wrap">
     <table class="tbl">
       <thead><tr><th>الموضوع</th><th>اللجنة والانعقاد</th><th>النوع</th><th>النتيجة</th><th></th></tr></thead>
@@ -29,11 +30,20 @@
           <td><span class="pill {{ t.outcome_pill }}">{{ t.get_outcome_display }}</span></td>
           <td><a class="btn sm" href="{% url 'committee_engine:topic_detail' t.id %}">فتح</a></td>
         </tr>
-      {% empty %}
-        <tr><td colspan="5" class="muted sm">{% if has_filters %}لا توجد موضوعات مطابقة للبحث أو الفلاتر.{% else %}لا توجد موضوعات ضمن صلاحيتك.{% endif %}</td></tr>
       {% endfor %}
       </tbody>
     </table>
   </div>
+  {% else %}
+  <div class="empty">
+    <div class="ico" aria-hidden="true">{% icon 'list' 'lg' %}</div>
+    <h4>{% if has_filters %}لا توجد موضوعات مطابقة{% else %}لا توجد موضوعات بعد{% endif %}</h4>
+    <p>{% if has_filters %}جرّب عنواناً أو مقدّم طلب آخر، أو امسح الفلاتر.{% else %}الموضوعات تُضاف من داخل الانعقاد، ثم تُسجَّل قراراتها.{% endif %}</p>
+    <div class="row gap-s mt-s">
+      {% if has_filters %}<a class="btn" href="{% url 'committee_engine:topic_list' %}">مسح الفلاتر</a>{% endif %}
+      <a class="btn primary" href="{% url 'committee_engine:session_list' %}">{% icon 'calendar' 'sm' %}الانعقادات</a>
+    </div>
+  </div>
+  {% endif %}
 </section>
 {% endblock %}

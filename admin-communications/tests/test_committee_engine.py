@@ -153,7 +153,7 @@ class SessionTests(CommitteeEngineBase):
         self.assertFalse(session.has_number)
         self.assertEqual(session.status, CommitteeSession.Status.OPEN)
         self.assertEqual(session.title, "لجنة جديدة بلا رقم")
-        self.assertEqual(session.title_with_date, "لجنة جديدة بلا رقم بتاريخ 2026-12-01")
+        self.assertEqual(session.title_with_date, "لجنة جديدة بلا رقم بتاريخ 01-12-2026")
         undated = services.create_session(committee=self.committee, actor=self.admin)
         self.assertIn("التاريخ لم يُحدَّد", undated.title_with_date)
 
@@ -169,7 +169,7 @@ class SessionTests(CommitteeEngineBase):
         services.assign_session_number(session=session, actor=self.admin, number=5, year=2026,
                                        date=date(2026, 12, 1))
         session.refresh_from_db()
-        self.assertEqual(session.title_with_date, "لجنة رقم 5 لسنة 2026 بتاريخ 2026-12-01")
+        self.assertEqual(session.title_with_date, "لجنة رقم 5 لسنة 2026 بتاريخ 01-12-2026")
 
         services.close_session(session=session, actor=self.admin)
         services.assign_session_number(session=session, actor=self.admin, number=6, year=2026)
@@ -192,7 +192,7 @@ class SessionTests(CommitteeEngineBase):
         })
         self.assertEqual(resp.status_code, 302)
         session.refresh_from_db()
-        self.assertEqual(session.title_with_date, "لجنة رقم 7 لسنة 2026 بتاريخ 2026-11-20")
+        self.assertEqual(session.title_with_date, "لجنة رقم 7 لسنة 2026 بتاريخ 20-11-2026")
 
     def test_close_checklist_marks_missing_number(self):
         session = self.make_open_session(self.committee)
@@ -207,7 +207,7 @@ class SessionTests(CommitteeEngineBase):
         html = client("admin").get(
             reverse("committee_engine:session_detail", args=[session.id])).content.decode()
         self.assertIn("إعطاء الرقم", html)
-        self.assertIn("التسلسل:", html)
+        self.assertNotIn("التسلسل:", html)
         self.assertIn("بلا رقم", html)
 
     def test_session_created_from_master_screen(self):
@@ -643,7 +643,7 @@ class PresentationTests(CommitteeEngineBase):
         self.committee = self.make_master()
         self.session = self.make_session(self.committee, number=5, year=2026, day=date(2026, 12, 1))
         self.topic = self.make_topic(self.session, title="نقل موظف إلى فرع دمنهور")
-        self.full = "لجنة رقم 5 لسنة 2026 بتاريخ 2026-12-01"
+        self.full = "لجنة رقم 5 لسنة 2026 بتاريخ 01-12-2026"
 
     def test_no_stat_cards_on_list(self):
         html = client("admin").get(reverse("committee_engine:committee_list")).content.decode()

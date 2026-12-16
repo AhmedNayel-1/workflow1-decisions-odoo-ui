@@ -1,0 +1,63 @@
+{% comment %}
+تنسيقات مشتركة لشاشات تطبيق اللجان: كثافة أعلى، حقول بعرض محتواها، وملف/تاريخ عربيان.
+تُضمَّن داخل بلوك المحتوى في كل شاشة، فلا تمس شاشات التطبيقات الأخرى.
+{% endcomment %}
+<style>
+.page{padding-bottom:104px!important}
+/* عرض الحقل حسب نوع القيمة بدل تمديده على عرض الصف */
+.fld.w-num .in{max-width:120px}
+.fld.w-code .in{max-width:180px}
+.fld.w-date .in{max-width:180px}
+.fld.w-name .in{max-width:320px}
+.fld.w-sel .in{max-width:240px}
+.fld.w-text textarea.in{max-width:720px;min-height:78px}
+/* رأس الشاشة: سطر محدد واحد + حالة + صف إجراءات واحد */
+.ce-sess-h{padding:16px 22px}
+.ce-sess-h h2,.ce-ident{font-size:20px;margin:0;line-height:1.5}
+.ce-sess-h .ce-acts .btn{height:34px}
+.ce-sess-h p{margin:8px 0 0}
+/* شريط نموذج رفيع بلا رأس */
+.ce-slim .panel-b{padding:12px 16px}
+.ce-slim .row{align-items:flex-end}
+/* طيّ التشكيل والنصاب */
+.ce-fold{border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.ce-fold>summary{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;list-style:none}
+.ce-fold>summary::-webkit-details-marker{display:none}
+.ce-fold>summary .ce-fold-t{font-weight:700}
+.ce-fold>summary .ce-fold-i{margin-inline-start:auto;color:var(--soft);transition:transform .15s}
+.ce-fold[open]>summary .ce-fold-i{transform:rotate(180deg)}
+.ce-seats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 26px;margin:0;padding:0 16px 12px;list-style:none}
+.ce-seats li{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.ce-seats li span{white-space:nowrap}
+/* ما ينقص قبل الإقفال */
+.ce-missing{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;border:1px solid var(--line);border-radius:14px;background:var(--warn-soft);color:var(--warn)}
+.ce-missing b{color:inherit}
+.ce-missing .tag{background:transparent;border-color:currentColor;color:inherit}
+/* كرت الموضوع: قرار مقروء + إجراء واحد */
+.ce-decision{margin:6px 0 0;color:var(--ink-2);white-space:pre-line}
+.ce-topic-files{margin-top:4px}
+/* الملف: واجهة عربية بدل عنصر المتصفح الإنجليزي */
+.ce-file{position:relative}
+.ce-file-input{position:absolute;inset-inline-start:8px;bottom:6px;width:1px;height:1px;opacity:0;pointer-events:none}
+.ce-file-ui{display:flex;align-items:center;gap:10px;min-height:42px;padding:4px 6px;border:1px dashed var(--line-2);border-radius:10px;background:var(--panel-2)}
+.ce-file-ui .btn{pointer-events:none;flex:none}
+.ce-file-name{color:var(--muted);font-size:13.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ce-file:focus-within .ce-file-ui{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+/* فوتر النافذة: الأساسي في بداية السطر (يمين) */
+.modal-f{justify-content:flex-start}
+@media(max-width:820px){.ce-seats{grid-template-columns:minmax(0,1fr)}}
+</style>
+<script>
+(function () {
+  document.addEventListener("change", function (e) {
+    var i = e.target;
+    if (!i || !i.classList || !i.classList.contains("ce-file-input")) return;
+    var box = i.closest(".ce-file"), name = box && box.querySelector(".ce-file-name");
+    if (!name) return;
+    var files = i.files;
+    name.textContent = files && files.length
+      ? Array.prototype.map.call(files, function (f) { return f.name; }).join("، ")
+      : "لم يُختر ملف";
+  });
+})();
+</script>

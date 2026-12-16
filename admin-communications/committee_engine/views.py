@@ -23,6 +23,20 @@ from .models import Committee, CommitteeMember, CommitteeSession, SessionTopic, 
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
 
 
+def _store_admin_image(request, topic):
+    """رفع صورة القرار الإداري من أي نموذج: يتحقق من النوع والحجم ثم يحفظ، ويعيد رسالة النتيجة."""
+    upload = request.FILES.get("admin_decision_image")
+    if upload is None:
+        return None
+    if not (upload.content_type or "").startswith("image/"):
+        return "الملف يجب أن يكون صورة."
+    if upload.size > MAX_IMAGE_BYTES:
+        return "حجم الصورة يتجاوز 8 ميجابايت."
+    services.save_admin_decision_image(topic=topic, actor=request.user, image=upload)
+    return ""
+
+
+
 def _active_users():
     return User.objects.filter(is_active=True).order_by("first_name", "username")[:500]
 
@@ -354,16 +368,33 @@ def session_detail(request, session_id: int):
                 messages.success(request, "تم تسجيل القرار الإداري الصادر.")
             elif action == "upload_admin_image":
                 topic = get_object_or_404(SessionTopic, id=request.POST.get("topic_id"), session=session)
-                upload = request.FILES.get("admin_decision_image")
-                if upload is None:
+                if request.FILES.get("admin_decision_image") is None:
                     messages.error(request, "اختر صورة القرار أولاً.")
-                elif not (upload.content_type or "").startswith("image/"):
-                    messages.error(request, "الملف يجب أن يكون صورة.")
-                elif upload.size > MAX_IMAGE_BYTES:
-                    messages.error(request, "حجم الصورة يتجاوز 8 ميجابايت.")
                 else:
-                    services.save_admin_decision_image(topic=topic, actor=request.user, image=upload)
-                    messages.success(request, "تم رفع صورة القرار الإداري.")
+                    error = _store_admin_image(request, topic)
+                    if error:
+                        messages.error(request, error)
+                    else:
+                        messages.success(request, "تم رفع صورة القرار الإداري.")
+            elif action == "save_topic":
+                # نموذج تعديل واحد للموضوع: القرار + القرار الإداري + صورته، بدل ثلاثة نماذج ظاهرة في الكرت
+                topic = get_object_or_404(SessionTopic, id=request.POST.get("topic_id"), session=session)
+                services.set_decision(
+                    topic=topic, actor=request.user,
+                    outcome=request.POST.get("outcome") or SessionTopic.Outcome.PENDING,
+                    decision=request.POST.get("decision") or "",
+                )
+                topic.refresh_from_db()
+                if topic.is_approved:
+                    services.set_admin_decision(
+                        topic=topic, actor=request.user,
+                        number=request.POST.get("admin_decision_number") or "",
+                        date=parse_date(request.POST.get("admin_decision_date") or "") or None,
+                    )
+                    error = _store_admin_image(request, topic)
+                    if error:
+                        messages.error(request, error)
+                messages.success(request, f"تم حفظ موضوع {topic.number}.")
             elif action == "remove_admin_image":
                 topic = get_object_or_404(SessionTopic, id=request.POST.get("topic_id"), session=session)
                 services.clear_admin_decision_image(topic=topic, actor=request.user)
@@ -409,6 +440,7 @@ def session_detail(request, session_id: int):
         "topics_editable": can_manage and session.is_open,
         "decided_count": sum(1 for t in topics if t.outcome != SessionTopic.Outcome.PENDING),
         "checklist": services.close_checklist(session),
+        "missing_checklist": [item for item in services.close_checklist(session) if not item["ok"]],
     })
 
 

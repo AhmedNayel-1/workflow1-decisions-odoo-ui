@@ -57,7 +57,7 @@
     if(i.dataset.dp||i.dataset.native!==undefined)return;
     i.dataset.dp="1";i.dataset.min=i.getAttribute("min")||"";i.dataset.max=i.getAttribute("max")||"";
     var v=i.value;i.removeAttribute("min");i.removeAttribute("max");
-    i.type="text";i.value=v;i.setAttribute("inputmode","numeric");i.setAttribute("placeholder","yyyy-mm-dd");i.setAttribute("dir","ltr");i.setAttribute("autocomplete","off");
+    i.type="text";i.value=v;i.setAttribute("inputmode","numeric");i.setAttribute("placeholder","٢٠٢٦-١٢-٣١");i.setAttribute("title","سنة-شهر-يوم");i.setAttribute("dir","ltr");i.setAttribute("autocomplete","off");
     i.setAttribute("aria-haspopup","dialog");i.setAttribute("aria-expanded","false");i.classList.add("dp-in");
     i.addEventListener("focus",function(){if(i.dataset.dpSkip){delete i.dataset.dpSkip;return}open(i)});
     i.addEventListener("click",function(){open(i)});

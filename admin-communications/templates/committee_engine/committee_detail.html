@@ -3,13 +3,14 @@
 {% block heading %}<span class="crumb">اللجان /</span> {{ committee.name }}{% endblock %}
 {% block extra_js %}<script>document.body.classList.add('odoo-ui','odoo-pg');</script>{% endblock %}
 {% block content %}
+{% include "committee_engine/_styles.html" %}
 <style>
 .ce-master .panel-b{padding:14px 16px 12px}
 .ce-master .form{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px}
 .ce-master .fld{gap:4px}
 .ce-master .in{padding-block:7px}
-.ce-master textarea.in{min-height:64px;max-height:150px;resize:vertical}
-.ce-master .ce-active{flex-direction:row;align-items:center;gap:8px}
+.ce-master textarea.in{min-height:64px;max-height:150px;resize:vertical;max-width:720px}
+.ce-master .ce-active{flex-direction:row;align-items:center;justify-content:flex-start;gap:8px}
 .ce-master .ce-active input{width:16px;height:16px;margin:0}
 @media(max-width:980px){.ce-master .form{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
@@ -30,18 +31,17 @@
 
 <div class="layout-3 mt">
   <section style="min-width:0">
-    <div class="panel ce-master"><div class="panel-h"><h3>{% icon 'cog' %} بيانات اللجنة واختصاصاتها</h3>
-      <span class="muted xs">قابلة للتعديل دائماً — بلا تاريخ نسخ</span></div>
+    <div class="panel ce-master"><div class="panel-h"><h3>{% icon 'cog' %} بيانات اللجنة واختصاصاتها</h3></div>
       <div class="panel-b">
       {% if can_manage %}
       <form method="post" class="col">{% csrf_token %}<input type="hidden" name="action" value="update_master">
         <div class="form">
           <label class="fld"><span>اسم اللجنة</span><input class="in" name="name" value="{{ committee.name }}" required></label>
-          <label class="fld"><span>الكود</span><input class="in" name="code" value="{{ committee.code|default:'' }}"></label>
+          <label class="fld w-code"><span>الكود</span><input class="in" name="code" value="{{ committee.code|default:'' }}"></label>
           <label class="fld"><span>القطاع المختص</span><select class="in" name="sector_id"><option value="">كل القطاعات</option>{% for s in sectors %}<option value="{{ s.id }}" {% if committee.sector_id == s.id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></label>
           <label class="fld"><span>السرية</span><select class="in" name="confidentiality_id"><option value="">بلا</option>{% for l in levels %}<option value="{{ l.id }}" {% if committee.confidentiality_id == l.id %}selected{% endif %}>{{ l.name }}</option>{% endfor %}</select></label>
           <label class="fld"><span>نوع النصاب</span><select class="in" name="quorum_kind">{% for v,l in quorum_kinds %}<option value="{{ v }}" {% if committee.quorum_kind == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
-          <label class="fld"><span>قيمة النصاب</span><input class="in" name="quorum_value" inputmode="numeric" value="{{ committee.quorum_value|default_if_none:'' }}"></label>
+          <label class="fld w-num"><span>قيمة النصاب</span><input class="in" name="quorum_value" inputmode="numeric" value="{{ committee.quorum_value|default_if_none:'' }}"></label>
         </div>
         <label class="fld"><span>الاختصاصات</span><textarea class="in" name="mandate" rows="3">{{ committee.mandate }}</textarea></label>
         <label class="fld ce-active"><input type="checkbox" name="is_active" {% if committee.is_active %}checked{% endif %}><span>اللجنة نشطة</span></label>
@@ -52,27 +52,32 @@
       {% endif %}
       </div></div>
 
-    <div class="panel mt"><div class="panel-h"><h3>{% icon 'calendar' %} انعقادات اللجنة</h3>
-      {% if can_manage %}<button class="btn sm" data-open="new-session">{% icon 'plus' 'sm' %}انعقاد جديد</button>{% endif %}</div>
-      <p class="muted xs" style="padding:0 18px 8px">كل انعقاد يُفتح مفتوحاً برقمه وسنته وتاريخه، وتُجهَّز موضوعاته حتى تاريخ الانعقاد، ثم يُقفل. بعد الإقفال افتح «انعقاد جديد».</p>
+    <div class="panel mt"><div class="panel-h"><h3>{% icon 'calendar' %} انعقادات اللجنة</h3></div>
+      {% if sessions %}
       <div class="tbl-wrap">
         <table class="tbl">
-          <thead><tr><th>الانعقاد</th><th>التاريخ</th><th>الموضوعات</th><th>الحالة</th><th></th></tr></thead>
+          <thead><tr><th>الانعقاد</th><th>الموضوعات</th><th>الحالة</th><th></th></tr></thead>
           <tbody>
           {% for s in sessions %}
             <tr>
               <td><b class="num">{{ s.title_with_date }}</b>{% if s.notes %}<div class="muted xs">{{ s.notes }}</div>{% endif %}</td>
-              <td class="num">{{ s.date|date:"Y-m-d"|default:"لم يُحدَّد" }}</td>
               <td class="num">{{ s.topics_count }}</td>
               <td><span class="pill {{ s.status_pill }}">{{ s.get_status_display }}</span></td>
               <td><a class="btn sm" href="{% url 'committee_engine:session_detail' s.id %}">فتح</a></td>
             </tr>
-          {% empty %}
-            <tr><td colspan="5" class="muted sm">لا توجد انعقادات بعد. سجّل انعقاداً ثم أضف موضوعاته.</td></tr>
           {% endfor %}
           </tbody>
         </table>
-      </div></div>
+      </div>
+      {% else %}
+      <div class="empty">
+        <div class="ico" aria-hidden="true">{% icon 'calendar' 'lg' %}</div>
+        <h4>لا توجد انعقادات بعد</h4>
+        <p>افتح انعقاداً جديداً، ثم أضف موضوعاته حتى تاريخ الانعقاد.</p>
+        {% if can_manage %}<div class="row gap-s mt-s"><button class="btn primary" data-open="new-session">{% icon 'plus' 'sm' %}انعقاد جديد</button></div>{% endif %}
+      </div>
+      {% endif %}
+    </div>
   </section>
 
   <section>
@@ -85,7 +90,6 @@
           {% if can_manage %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="remove_member"><input type="hidden" name="member_id" value="{{ s.id }}"><button class="btn sm ghost" type="submit" aria-label="حذف العضو">{% icon 'x' 'sm' %}</button></form>{% endif %}
         </div>
       {% empty %}<p class="muted sm">لا يوجد أعضاء. الإضافة اختيارية، والتشكيل يُقرأ من هنا في كل انعقاد.</p>{% endfor %}
-      <p class="muted xs mt">التشكيل والنصاب يُقرآن من هذه الصفحة وقت العرض؛ لا تُخزَّن نسخة على الانعقاد، وأي تعديل يسري على كل الانعقادات فوراً.</p>
       </div></div>
   </section>
 </div>
@@ -93,19 +97,19 @@
 {% if can_manage %}
 <div class="overlay" id="new-session"><div class="modal"><div class="modal-h"><h3>انعقاد جديد (مفتوح)</h3><button class="iconbtn" data-close aria-label="إغلاق">{% icon 'x' %}</button></div>
 <form method="post">{% csrf_token %}<input type="hidden" name="action" value="create_session"><div class="modal-b form">
-<label class="fld"><span>رقم الانعقاد (اختياري)</span><input class="in" name="number" inputmode="numeric" placeholder="يمكن إعطاؤه بعد الانعقاد"></label>
-<label class="fld"><span>السنة (اختياري)</span><input class="in" name="year" inputmode="numeric" placeholder="{{ current_year }}"></label>
-<label class="fld"><span>تاريخ الانعقاد (اختياري)</span><input class="in" type="date" name="date"></label>
+<label class="fld w-num"><span>رقم الانعقاد (اختياري)</span><input class="in" name="number" inputmode="numeric" placeholder="يمكن إعطاؤه بعد الانعقاد"></label>
+<label class="fld w-num"><span>السنة (اختياري)</span><input class="in" name="year" inputmode="numeric" placeholder="{{ current_year }}"></label>
+<label class="fld w-date"><span>تاريخ الانعقاد (اختياري)</span><input class="in" type="date" name="date"></label>
 <label class="fld full"><span>ملاحظات</span><input class="in" name="notes"></label>
 </div>
-<div class="modal-f"><span class="grow"></span><button class="btn" type="button" data-close>إلغاء</button><button class="btn primary" type="submit">فتح الانعقاد</button></div></form></div></div>
+<div class="modal-f"><button class="btn primary" type="submit">فتح الانعقاد</button><button class="btn" type="button" data-close>إلغاء</button></div></form></div></div>
 
 <div class="overlay" id="add-member"><div class="modal"><div class="modal-h"><h3>إضافة عضو إلى التشكيل</h3><button class="iconbtn" data-close aria-label="إغلاق">{% icon 'x' %}</button></div>
 <form method="post">{% csrf_token %}<input type="hidden" name="action" value="add_member"><div class="modal-b form">
 <label class="fld"><span>العضو</span><select class="in" name="user_id" required>{% for u in users %}<option value="{{ u.id }}">{{ u.get_full_name|default:u.username }}</option>{% endfor %}</select></label>
-<label class="fld"><span>الدور</span><select class="in" name="role">{% for v,l in roles %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></label>
+<label class="fld w-sel"><span>الدور</span><select class="in" name="role">{% for v,l in roles %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></label>
 <label class="fld full"><span>ملاحظة</span><input class="in" name="note"></label>
 </div>
-<div class="modal-f"><span class="grow"></span><button class="btn" type="button" data-close>إلغاء</button><button class="btn primary" type="submit">إضافة</button></div></form></div></div>
+<div class="modal-f"><button class="btn primary" type="submit">إضافة</button><button class="btn" type="button" data-close>إلغاء</button></div></form></div></div>
 {% endif %}
 {% endblock %}
