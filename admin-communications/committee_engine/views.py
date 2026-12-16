@@ -177,8 +177,30 @@ def committee_list(request):
 
 @login_required
 def session_list(request):
-    """كل انعقادات اللجان التي يملك المستخدم مشاهدتها، بحالتها ومحددها الكامل."""
+    """انعقادات اللجان، و«لجنة جديدة»: اختيار نوع اللجنة ثم رقم الانعقاد وسنته وتاريخه."""
     committees = services.visible_committees(request.user)
+    manageable = [c for c in committees if services.can_manage_committee(request.user, c)]
+
+    if request.method == "POST":
+        committee = get_object_or_404(
+            Committee, id=_int_or_none(request.POST.get("committee_id")) or 0)
+        if not services.can_manage_committee(request.user, committee):
+            raise PermissionDenied("ليس لديك صلاحية فتح انعقاد لهذه اللجنة.")
+        try:
+            session = services.create_session(
+                committee=committee, actor=request.user,
+                number=_int_or_none(request.POST.get("number")),
+                year=_int_or_none(request.POST.get("year")),
+                date=parse_date(request.POST.get("date") or "") or None,
+                notes=request.POST.get("notes") or "",
+            )
+        except ValueError as exc:
+            messages.error(request, str(exc))
+            return redirect("committee_engine:session_list")
+        messages.success(
+            request, f"تم فتح {committee.name} — {session.title_with_date}. أضف موضوعات الانعقاد.")
+        return redirect("committee_engine:session_detail", session_id=session.id)
+
     sessions = CommitteeSession.objects.filter(committee__in=committees).select_related(
         "committee").annotate(topics_count=Count("topics")).order_by(
             "committee__name", "-year", "-number", "-id")
@@ -199,6 +221,9 @@ def session_list(request):
         "statuses": CommitteeSession.Status.choices,
         "query": query,
         "has_filters": bool(query or status),
+        "committees": manageable,
+        "can_create": bool(manageable),
+        "current_year": timezone.localdate().year,
     })
 
 
@@ -281,8 +306,14 @@ def committee_detail(request, committee_id: int):
                 services.remove_member(seat=seat, actor=request.user)
                 messages.success(request, "تم حذف العضو من التشكيل.")
             elif action == "create_session":
+                target = committee
+                chosen_id = _int_or_none(request.POST.get("committee_id"))
+                if chosen_id and chosen_id != committee.id:
+                    target = get_object_or_404(Committee, id=chosen_id)
+                    if not services.can_manage_committee(request.user, target):
+                        raise PermissionDenied("ليس لديك صلاحية فتح انعقاد لهذه اللجنة.")
                 session = services.create_session(
-                    committee=committee, actor=request.user,
+                    committee=target, actor=request.user,
                     number=_int_or_none(request.POST.get("number")),
                     year=_int_or_none(request.POST.get("year")),
                     date=parse_date(request.POST.get("date") or "") or None,
@@ -306,6 +337,8 @@ def committee_detail(request, committee_id: int):
         "quorum_kinds": Committee.QuorumKind.choices,
         "can_manage": can_manage,
         "current_year": timezone.localdate().year,
+        "type_choices": [c for c in services.visible_committees(request.user)
+                         if services.can_manage_committee(request.user, c)],
     })
 
 

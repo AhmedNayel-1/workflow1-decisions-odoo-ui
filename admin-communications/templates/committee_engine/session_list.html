@@ -5,7 +5,8 @@
 {% block content %}
 {% include "committee_engine/_styles.html" %}
 <div class="page-h od-list-heading">
-  <div><h2>الانعقادات</h2><p>انعقادات اللجان التي تملك مشاهدتها. الانعقاد يُفتح مفتوحاً بلا رقم، وتُجهَّز موضوعاته حتى تاريخ الانعقاد، ثم يُعطى رقمه وسنته وتاريخه، ثم يُقفل.</p></div>
+  <div><h2>الانعقادات</h2><p>«لجنة جديدة» تفتح انعقاداً: تختار نوع اللجنة ثم رقم الانعقاد وسنته وتاريخه، ثم تُضاف موضوعات الانعقاد. النوع نفسه تُسجَّل بياناته مرة واحدة في «أنواع اللجان».</p></div>
+  <div class="row gap-s">{% if can_create %}<button class="btn primary" data-open="new-session">{% icon 'plus' %}لجنة جديدة</button>{% endif %}</div>
 </div>
 
 <section class="panel">
@@ -18,12 +19,11 @@
   {% if sessions %}
   <div class="tbl-wrap">
     <table class="tbl">
-      <thead><tr><th>الانعقاد</th><th>اللجنة</th><th>الحالة</th><th></th></tr></thead>
+      <thead><tr><th>اللجنة والانعقاد</th><th>الحالة</th><th></th></tr></thead>
       <tbody>
       {% for s in sessions %}
         <tr>
-          <td><b>{{ s.title_with_date }}</b></td>
-          <td>{{ s.committee.name }}</td>
+          <td><b>{{ s.committee.name }} — {{ s.title_with_date }}</b></td>
           <td><span class="pill {{ s.status_pill }}">{{ s.get_status_display }}</span></td>
           <td><a class="btn sm" href="{% url 'committee_engine:session_detail' s.id %}">فتح</a></td>
         </tr>
@@ -35,12 +35,24 @@
   <div class="empty">
     <div class="ico" aria-hidden="true">{% icon 'calendar' 'lg' %}</div>
     <h4>{% if has_filters %}لا توجد انعقادات مطابقة{% else %}لا توجد انعقادات بعد{% endif %}</h4>
-    <p>{% if has_filters %}جرّب رقماً أو تاريخاً آخر، أو امسح الفلاتر.{% else %}افتح الانعقاد من صفحة اللجنة: تُضاف موضوعاته، ثم يُعطى رقمه وسنته وتاريخه، ثم يُقفل.{% endif %}</p>
+    <p>{% if has_filters %}جرّب رقماً أو تاريخاً آخر، أو امسح الفلاتر.{% else %}ابدأ بـ«لجنة جديدة»: اختر نوع اللجنة ثم رقم الانعقاد وتاريخه، ثم أضف موضوعاته.{% endif %}</p>
     <div class="row gap-s mt-s">
       {% if has_filters %}<a class="btn" href="{% url 'committee_engine:session_list' %}">مسح الفلاتر</a>{% endif %}
-      <a class="btn primary" href="{% url 'committee_engine:committee_list' %}">{% icon 'gavel' 'sm' %}اللجان</a>
+      {% if can_create %}<button class="btn primary" data-open="new-session">{% icon 'plus' 'sm' %}لجنة جديدة</button>{% endif %}
     </div>
   </div>
   {% endif %}
 </section>
+
+{% if can_create %}
+<div class="overlay" id="new-session"><div class="modal"><div class="modal-h"><h3>لجنة جديدة</h3><button class="iconbtn" data-close aria-label="إغلاق">{% icon 'x' %}</button></div>
+<form method="post">{% csrf_token %}<div class="modal-b form">
+<label class="fld full"><span>نوع اللجنة</span><select class="in" name="committee_id" required>{% for c in committees %}<option value="{{ c.id }}">{{ c.name }}{% if c.code %} — {{ c.code }}{% endif %}</option>{% endfor %}</select></label>
+<label class="fld w-num"><span>رقم الانعقاد</span><input class="in" name="number" inputmode="numeric" placeholder="مثال: 1"></label>
+<label class="fld w-num"><span>السنة</span><input class="in" name="year" inputmode="numeric" value="{{ current_year }}"></label>
+<label class="fld w-date"><span>التاريخ</span><input class="in" type="date" name="date"></label>
+<label class="fld full"><span>ملاحظات</span><input class="in" name="notes"></label>
+</div>
+<div class="modal-f"><button class="btn primary" type="submit">فتح الانعقاد</button><button class="btn" type="button" data-close>إلغاء</button></div></form></div></div>
+{% endif %}
 {% endblock %}

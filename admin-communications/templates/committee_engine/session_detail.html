@@ -34,10 +34,19 @@
 
 <details class="ce-fold mt">
   <summary>
-    <span class="ce-fold-t">{% icon 'users' 'sm' %} التشكيل والنصاب</span>
-    <span class="muted sm">{{ seats|length }} أعضاء · النصاب {{ committee.quorum_display }}</span>
+    <span class="ce-fold-t">{% icon 'users' 'sm' %} بيانات نوع اللجنة والتشكيل</span>
+    <span class="muted sm">{{ committee.sector.name|default:"كل القطاعات" }} · النصاب {{ committee.quorum_display }} · {{ seats|length }} أعضاء</span>
     <span class="ce-fold-i">{% icon 'chevd' 'sm' %}</span>
   </summary>
+  <div class="ce-type">
+    <div class="row gap-s wrap">
+      <span class="tag code">القطاع: {{ committee.sector.name|default:"كل القطاعات" }}</span>
+      <span class="tag code">السرية: {{ committee.confidentiality.name|default:"—" }}</span>
+      <span class="tag code">النصاب: {{ committee.quorum_display }}</span>
+      {% if can_manage %}<a class="btn sm ghost" href="{% url 'committee_engine:committee_detail' committee.id %}">{% icon 'cog' 'sm' %}تعديل بيانات النوع</a>{% endif %}
+    </div>
+    {% if committee.mandate %}<p class="sm" style="white-space:pre-line">{{ committee.mandate }}</p>{% endif %}
+  </div>
   <ul class="ce-seats">
     {% for s in seats %}<li><b>{{ s.user.get_full_name|default:s.user.username }}</b><span class="muted xs">{{ s.get_role_display }}</span></li>
     {% empty %}<li><span class="muted sm">لا يوجد تشكيل مسجَّل في الماستر.</span></li>{% endfor %}

@@ -3,7 +3,7 @@
 <a class="ox-apps-btn" href="{% url 'core:apps' %}" aria-label="كل التطبيقات" title="كل التطبيقات">{% icon 'grid' %}</a>
 <a class="ox-brand" href="{% url 'committee_engine:committee_list' %}"><span class="ox-brand-logo" aria-hidden="true"></span><span>اللجان</span></a>
 <nav class="ox-menus" id="od-main-nav" aria-label="قوائم تطبيق اللجان">
-  <a class="ox-menu-btn"{% if v == 'committee_engine:committee_list' or v == 'committee_engine:committee_detail' %} aria-current="page"{% endif %} href="{% url 'committee_engine:committee_list' %}">اللجان</a>
+  <a class="ox-menu-btn"{% if v == 'committee_engine:committee_list' or v == 'committee_engine:committee_detail' %} aria-current="page"{% endif %} href="{% url 'committee_engine:committee_list' %}">أنواع اللجان</a>
   <a class="ox-menu-btn"{% if v == 'committee_engine:session_list' or v == 'committee_engine:session_detail' or v == 'committee_engine:session_print' %} aria-current="page"{% endif %} href="{% url 'committee_engine:session_list' %}">الانعقادات</a>
   <a class="ox-menu-btn"{% if v == 'committee_engine:topic_list' or v == 'committee_engine:topic_detail' %} aria-current="page"{% endif %} href="{% url 'committee_engine:topic_list' %}">الموضوعات</a>
   {% if request.user.is_superuser or request.user.is_system_admin %}<a class="ox-menu-btn" href="{% url 'core:admin_home' %}">الإدارة</a>{% endif %}

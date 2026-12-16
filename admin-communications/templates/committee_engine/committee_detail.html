@@ -19,10 +19,10 @@
     <div class="row gap-s">
       <span class="pill {{ committee.status_pill }}">{% if committee.is_active %}نشطة{% else %}موقوفة{% endif %}</span>
       {% if committee.code %}<span class="tag code">{{ committee.code }}</span>{% endif %}
-      <span class="tag code">الماستر</span>
+      <span class="tag code">نوع لجنة</span>
     </div>
     <div class="row gap-s">
-      <a class="btn sm" href="{% url 'committee_engine:committee_list' %}">{% icon 'chevr' 'sm' %}اللجان</a>
+      <a class="btn sm" href="{% url 'committee_engine:committee_list' %}">{% icon 'chevr' 'sm' %}أنواع اللجان</a>
       {% if can_manage %}<button class="btn sm primary" data-open="new-session">{% icon 'calendar' 'sm' %}انعقاد جديد</button>{% endif %}
     </div>
   </div>
@@ -31,12 +31,12 @@
 
 <div class="layout-3 mt">
   <section style="min-width:0">
-    <div class="panel ce-master"><div class="panel-h"><h3>{% icon 'cog' %} بيانات اللجنة واختصاصاتها</h3></div>
+    <div class="panel ce-master"><div class="panel-h"><h3>{% icon 'cog' %} بيانات نوع اللجنة واختصاصاته</h3></div>
       <div class="panel-b">
       {% if can_manage %}
       <form method="post" class="col">{% csrf_token %}<input type="hidden" name="action" value="update_master">
         <div class="form">
-          <label class="fld"><span>اسم اللجنة</span><input class="in" name="name" value="{{ committee.name }}" required></label>
+          <label class="fld"><span>اسم نوع اللجنة</span><input class="in" name="name" value="{{ committee.name }}" required></label>
           <label class="fld w-code"><span>الكود</span><input class="in" name="code" value="{{ committee.code|default:'' }}"></label>
           <label class="fld"><span>القطاع المختص</span><select class="in" name="sector_id"><option value="">كل القطاعات</option>{% for s in sectors %}<option value="{{ s.id }}" {% if committee.sector_id == s.id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></label>
           <label class="fld"><span>السرية</span><select class="in" name="confidentiality_id"><option value="">بلا</option>{% for l in levels %}<option value="{{ l.id }}" {% if committee.confidentiality_id == l.id %}selected{% endif %}>{{ l.name }}</option>{% endfor %}</select></label>
@@ -97,6 +97,7 @@
 {% if can_manage %}
 <div class="overlay" id="new-session"><div class="modal"><div class="modal-h"><h3>انعقاد جديد (مفتوح)</h3><button class="iconbtn" data-close aria-label="إغلاق">{% icon 'x' %}</button></div>
 <form method="post">{% csrf_token %}<input type="hidden" name="action" value="create_session"><div class="modal-b form">
+<label class="fld full"><span>نوع اللجنة</span><select class="in" name="committee_id">{% for c in type_choices %}<option value="{{ c.id }}" {% if c.id == committee.id %}selected{% endif %}>{{ c.name }}{% if c.code %} — {{ c.code }}{% endif %}</option>{% endfor %}</select></label>
 <label class="fld w-num"><span>رقم الانعقاد (اختياري)</span><input class="in" name="number" inputmode="numeric" placeholder="يمكن إعطاؤه بعد الانعقاد"></label>
 <label class="fld w-num"><span>السنة (اختياري)</span><input class="in" name="year" inputmode="numeric" placeholder="{{ current_year }}"></label>
 <label class="fld w-date"><span>تاريخ الانعقاد (اختياري)</span><input class="in" type="date" name="date"></label>

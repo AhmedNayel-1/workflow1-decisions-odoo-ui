@@ -1,13 +1,13 @@
 {% extends "base.html" %}{% load ui_extras %}
-{% block title %}اللجان{% endblock %}
-{% block heading %}اللجان{% endblock %}
+{% block title %}أنواع اللجان{% endblock %}
+{% block heading %}أنواع اللجان{% endblock %}
 {% block extra_js %}<script>document.body.classList.add('odoo-ui');</script>{% endblock %}
 {% block content %}
 {% include "committee_engine/_styles.html" %}
 <div class="page-h od-list-heading">
-  <div><h2>اللجان</h2><p>لكل نوع لجنة بياناته واختصاصاته وتشكيله ونصابه، وتُسجَّل له انعقادات مرقّمة بالسنوات، وداخل كل انعقاد موضوعات بقراراتها.</p></div>
+  <div><h2>أنواع اللجان</h2><p>بيانات اللجنة تُسجَّل مرة واحدة هنا كإعداد: الاسم والكود والقطاع والسرية والنصاب والتشكيل والاختصاصات. تُنشأ منها انعقادات كل نوع برقمها وتاريخها، وداخل كل انعقاد موضوعات بقراراتها.</p></div>
   <div class="row gap-s">
-    {% if can_create %}<button class="btn primary" data-open="new-committee">{% icon 'plus' %}لجنة جديدة</button>{% endif %}
+    {% if can_create %}<button class="btn primary" data-open="new-committee">{% icon 'plus' %}نوع لجنة جديد</button>{% endif %}
   </div>
 </div>
 
@@ -22,7 +22,7 @@
   {% if committees %}
   <div class="tbl-wrap">
     <table class="tbl">
-      <thead><tr><th>اللجنة</th><th>القطاع</th><th>النصاب</th><th>التشكيل</th><th>الانعقادات</th><th>الحالة</th><th></th></tr></thead>
+      <thead><tr><th>نوع اللجنة</th><th>القطاع</th><th>النصاب</th><th>التشكيل</th><th>الانعقادات</th><th>الحالة</th><th></th></tr></thead>
       <tbody>
       {% for c in committees %}
         <tr>
@@ -41,20 +41,20 @@
   {% else %}
   <div class="empty">
     <div class="ico" aria-hidden="true">{% icon 'gavel' 'lg' %}</div>
-    <h4>{% if has_filters %}لا توجد لجان مطابقة{% else %}لا توجد لجان بعد{% endif %}</h4>
-    <p>{% if has_filters %}جرّب اسماً أو كوداً آخر، أو امسح الفلاتر.{% else %}ابدأ بلجنة جديدة: بياناتها واختصاصاتها وتشكيلها ونصابها، ثم انعقاداتها.{% endif %}</p>
+    <h4>{% if has_filters %}لا توجد أنواع مطابقة{% else %}لا توجد أنواع لجان بعد{% endif %}</h4>
+    <p>{% if has_filters %}جرّب اسماً أو كوداً آخر، أو امسح الفلاتر.{% else %}ابدأ بنوع لجنة جديد: بياناته واختصاصاته وتشكيله ونصابه، ثم انعقاداته.{% endif %}</p>
     <div class="row gap-s mt-s">
       {% if has_filters %}<a class="btn" href="{% url 'committee_engine:committee_list' %}">مسح الفلاتر</a>{% endif %}
-      {% if can_create %}<button class="btn primary" data-open="new-committee">{% icon 'plus' 'sm' %}لجنة جديدة</button>{% endif %}
+      {% if can_create %}<button class="btn primary" data-open="new-committee">{% icon 'plus' 'sm' %}نوع لجنة جديد</button>{% endif %}
     </div>
   </div>
   {% endif %}
 </section>
 
 {% if can_create %}
-<div class="overlay" id="new-committee"><div class="modal"><div class="modal-h"><h3>لجنة جديدة (ماستر)</h3><button class="iconbtn" data-close aria-label="إغلاق">{% icon 'x' %}</button></div>
+<div class="overlay" id="new-committee"><div class="modal"><div class="modal-h"><h3>نوع لجنة جديد</h3><button class="iconbtn" data-close aria-label="إغلاق">{% icon 'x' %}</button></div>
 <form method="post">{% csrf_token %}<div class="modal-b form">
-<label class="fld w-name"><span>اسم اللجنة</span><input class="in" name="name" required placeholder="مثال: لجنة شئون العاملين"></label>
+<label class="fld w-name"><span>اسم نوع اللجنة</span><input class="in" name="name" required placeholder="مثال: لجنة شئون العاملين"></label>
 <label class="fld w-code"><span>الكود (اختياري)</span><input class="in" name="code" placeholder="PERSONNEL"></label>
 <label class="fld"><span>القطاع المختص</span><select class="in" name="sector_id"><option value="">كل القطاعات</option>{% for s in sectors %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></label>
 <label class="fld"><span>السرية</span><select class="in" name="confidentiality_id"><option value="">بلا</option>{% for l in levels %}<option value="{{ l.id }}">{{ l.name }}</option>{% endfor %}</select></label>
@@ -63,6 +63,6 @@
 <label class="fld full"><span>الاختصاصات</span><textarea class="in" name="mandate" rows="3" placeholder="ما تختص به اللجنة"></textarea></label>
 <label class="fld full"><span>سياسة المشاهدة</span><select class="in" name="visibility"><option value="MEMBERS">أعضاء اللجنة فقط</option><option value="SECTOR">القطاع المختص</option><option value="NAMED">مستخدمون محددون</option></select></label>
 </div>
-<div class="modal-f"><button class="btn primary" type="submit">إنشاء اللجنة</button><button class="btn" type="button" data-close>إلغاء</button></div></form></div></div>
+<div class="modal-f"><button class="btn primary" type="submit">إنشاء نوع اللجنة</button><button class="btn" type="button" data-close>إلغاء</button></div></form></div></div>
 {% endif %}
 {% endblock %}

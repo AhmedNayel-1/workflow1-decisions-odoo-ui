@@ -6,7 +6,7 @@
   </div>
   <nav class="rail-scroll" aria-label="روابط تطبيق اللجان">
     <div data-cap="اللجان"><div class="nav-cap">اللجان</div>
-      <a class="nav {% if v == 'committee_engine:committee_list' or v == 'committee_engine:committee_detail' %}on{% endif %}" href="{% url 'committee_engine:committee_list' %}" data-label="اللجان">{% icon 'gavel' %}<span>اللجان</span></a>
+      <a class="nav {% if v == 'committee_engine:committee_list' or v == 'committee_engine:committee_detail' %}on{% endif %}" href="{% url 'committee_engine:committee_list' %}" data-label="أنواع اللجان">{% icon 'gavel' %}<span>أنواع اللجان</span></a>
       <a class="nav {% if v == 'committee_engine:session_list' or v == 'committee_engine:session_detail' or v == 'committee_engine:session_print' %}on{% endif %}" href="{% url 'committee_engine:session_list' %}" data-label="الانعقادات">{% icon 'calendar' %}<span>الانعقادات</span></a>
       <a class="nav {% if v == 'committee_engine:topic_list' or v == 'committee_engine:topic_detail' %}on{% endif %}" href="{% url 'committee_engine:topic_list' %}" data-label="موضوعات اللجان">{% icon 'list' %}<span>الموضوعات</span></a>
     </div>
