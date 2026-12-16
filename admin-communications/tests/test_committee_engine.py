@@ -670,3 +670,67 @@ class PresentationTests(CommitteeEngineBase):
             reverse("committee_engine:topic_detail", args=[self.topic.id])).content.decode()
         self.assertIn(self.full, html)
         self.assertIn(self.committee.name, html)
+
+
+class AppNavTests(CommitteeEngineBase):
+    """تطبيق اللجان له ترويسة وقائمة جانبية بقوائمه فقط، والتنقل بين التطبيقات من أيقونة التطبيقات."""
+
+    def setUp(self):
+        self.committee = self.make_master()
+        self.session = self.make_session(self.committee)
+        self.topic = self.make_topic(self.session, title="نقل موظف إلى فرع دمنهور")
+
+    def pages(self):
+        return (
+            reverse("committee_engine:committee_list"),
+            reverse("committee_engine:committee_detail", args=[self.committee.id]),
+            reverse("committee_engine:session_list"),
+            reverse("committee_engine:session_detail", args=[self.session.id]),
+            reverse("committee_engine:topic_list"),
+            reverse("committee_engine:topic_detail", args=[self.topic.id]),
+        )
+
+    def test_committees_pages_show_only_committees_tabs(self):
+        c = client("admin")
+        for url in self.pages():
+            html = c.get(url).content.decode()
+            self.assertIn("قوائم تطبيق اللجان", html, url)
+            self.assertIn("الانعقادات", html, url)
+            for admin_tab in ("صندوق الإحالات", "أرشيف القرارات", "البحث والتقارير",
+                              "سجل المستندات", "المهام التنفيذية"):
+                self.assertNotIn(admin_tab, html, url)
+            # مبدّل التطبيقات ما زال يعمل
+            self.assertIn(reverse("core:apps"), html, url)
+
+    def test_committees_rail_shows_only_committees_links(self):
+        html = client("admin").get(reverse("committee_engine:committee_list")).content.decode()
+        self.assertIn("قائمة تطبيق اللجان", html)
+        self.assertNotIn("جميع الموضوعات", html)
+        self.assertNotIn("سجل المستندات", html)
+
+    def test_admin_link_only_for_superuser(self):
+        admin_html = client("admin").get(reverse("committee_engine:committee_list")).content.decode()
+        self.assertIn(reverse("core:admin_home"), admin_html)
+
+        services.add_member(committee=self.committee, user=self.member, actor=self.admin,
+                            role=CommitteeMember.Role.CHAIR)
+        User.objects.filter(username="hr_sec").update(allowed_modules="committee_engine")
+        member_html = client("hr_sec").get(reverse("committee_engine:committee_list")).content.decode()
+        self.assertNotIn(reverse("core:admin_home"), member_html)
+
+    def test_other_apps_keep_their_own_navbars(self):
+        html = client("admin").get("/subjects/").content.decode()
+        self.assertIn("صندوق الإحالات", html)
+        self.assertIn("أرشيف القرارات", html)
+        self.assertNotIn("قوائم تطبيق اللجان", html)
+
+    def test_session_and_topic_lists_respect_visibility(self):
+        outsider = client("transfers_emp")
+        self.assertEqual(outsider.get(reverse("committee_engine:session_list")).status_code, 200)
+        self.assertNotIn(self.session.title_with_date,
+                         outsider.get(reverse("committee_engine:session_list")).content.decode())
+        html = client("admin").get(reverse("committee_engine:session_list")).content.decode()
+        self.assertIn(self.session.title_with_date, html)
+        html = client("admin").get(reverse("committee_engine:topic_list")).content.decode()
+        self.assertIn(self.topic.title, html)
+        self.assertIn(self.session.title_with_date, html)

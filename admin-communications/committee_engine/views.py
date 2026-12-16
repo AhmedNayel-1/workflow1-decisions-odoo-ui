@@ -97,6 +97,34 @@ def committee_list(request):
 
 
 @login_required
+def session_list(request):
+    """كل انعقادات اللجان التي يملك المستخدم مشاهدتها، بحالتها ومحددها الكامل."""
+    committees = services.visible_committees(request.user)
+    sessions = CommitteeSession.objects.filter(committee__in=committees).select_related(
+        "committee").annotate(topics_count=Count("topics")).order_by(
+            "committee__name", "-year", "-number", "-id")
+    status = (request.GET.get("status") or "").strip()
+    if status in dict(CommitteeSession.Status.choices):
+        sessions = sessions.filter(status=status)
+    return render(request, "committee_engine/session_list.html", {
+        "sessions": sessions,
+        "status": status,
+        "statuses": CommitteeSession.Status.choices,
+    })
+
+
+@login_required
+def topic_list(request):
+    """كل موضوعات اللجان التي يملك المستخدم مشاهدتها، بمحدد انعقادها وحالته."""
+    committees = services.visible_committees(request.user)
+    rows = SessionTopic.objects.filter(session__committee__in=committees).select_related(
+        "session__committee", "subject", "employee").order_by(
+            "session__committee__name", "-session__year", "-session__number", "created_at")
+    topics = [t for t in rows if services.can_view_topic(request.user, t)]
+    return render(request, "committee_engine/topic_list.html", {"topics": topics})
+
+
+@login_required
 def committee_detail(request, committee_id: int):
     """صفحة الماستر: البيانات والاختصاصات والتشكيل والنصاب وانعقادات اللجنة."""
     committee = get_object_or_404(

@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% load ui_extras %}
+{% block title %}الانعقادات{% endblock %}
+{% block heading %}الانعقادات{% endblock %}
+{% block extra_js %}<script>document.body.classList.add('odoo-ui');</script>{% endblock %}
+{% block content %}
+<div class="page-h od-list-heading">
+  <div><h2>الانعقادات</h2><p>انعقادات اللجان التي تملك مشاهدتها. الانعقاد يُفتح مفتوحاً بلا رقم، وتُجهَّز موضوعاته حتى تاريخ الانعقاد، ثم يُعطى رقمه وسنته وتاريخه، ثم يُقفل.</p></div>
+</div>
+
+<section class="panel">
+  <div class="panel-h"><h3>{% icon 'calendar' %} الانعقادات</h3>
+    <div class="row gap-s">
+      <a class="btn sm {% if not status %}primary{% endif %}" href="{% url 'committee_engine:session_list' %}">الكل</a>
+      {% for v, l in statuses %}<a class="btn sm {% if status == v %}primary{% endif %}" href="{% url 'committee_engine:session_list' %}?status={{ v }}">{{ l }}</a>{% endfor %}
+    </div>
+  </div>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <thead><tr><th>الانعقاد</th><th>اللجنة</th><th>التاريخ</th><th>الحالة</th><th></th></tr></thead>
+      <tbody>
+      {% for s in sessions %}
+        <tr>
+          <td><b class="num">{{ s.title_with_date }}</b></td>
+          <td>{{ s.committee.name }}</td>
+          <td class="num">{{ s.date|date:"Y-m-d"|default:"لم يُحدَّد" }}</td>
+          <td><span class="pill {{ s.status_pill }}">{{ s.get_status_display }}</span></td>
+          <td><a class="btn sm" href="{% url 'committee_engine:session_detail' s.id %}">فتح</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="muted sm">لا توجد انعقادات ضمن صلاحيتك.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

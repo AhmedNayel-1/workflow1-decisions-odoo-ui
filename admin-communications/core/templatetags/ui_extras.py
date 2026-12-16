@@ -224,6 +224,8 @@ def nav_app(context):
         return "full"
     if module_for_path(request.path) == "administration" or (m and m.view_name in _ADMIN_VIEWS):
         return "administration"
+    if module_for_path(request.path) == "committee_engine":
+        return "committees"
     return "full"
 
 

@@ -1,0 +1,32 @@
+{% load ui_extras static %}{% with v=request.resolver_match.view_name %}
+<aside class="rail" id="main-rail" aria-label="قائمة تطبيق اللجان">
+  <div class="rail-brand">
+    <span class="logo-chip"><img src="{% static 'img/wdepc-logo.png' %}" alt="شركة غرب الدلتا لإنتاج الكهرباء WDEPC"></span>
+    <div><b>اللجان</b><small>غرب الدلتا لإنتاج الكهرباء</small></div>
+  </div>
+  <nav class="rail-scroll" aria-label="روابط تطبيق اللجان">
+    <div data-cap="اللجان"><div class="nav-cap">اللجان</div>
+      <a class="nav {% if v == 'committee_engine:committee_list' or v == 'committee_engine:committee_detail' %}on{% endif %}" href="{% url 'committee_engine:committee_list' %}" data-label="اللجان">{% icon 'gavel' %}<span>اللجان</span></a>
+      <a class="nav {% if v == 'committee_engine:session_list' or v == 'committee_engine:session_detail' or v == 'committee_engine:session_print' %}on{% endif %}" href="{% url 'committee_engine:session_list' %}" data-label="الانعقادات">{% icon 'calendar' %}<span>الانعقادات</span></a>
+      <a class="nav {% if v == 'committee_engine:topic_list' or v == 'committee_engine:topic_detail' %}on{% endif %}" href="{% url 'committee_engine:topic_list' %}" data-label="موضوعات اللجان">{% icon 'list' %}<span>الموضوعات</span></a>
+    </div>
+    <div data-cap="التنقل"><div class="nav-cap">التنقل</div>
+      <a class="nav" href="{% url 'core:apps' %}" data-label="كل التطبيقات">{% icon 'grid' %}<span>كل التطبيقات</span></a>
+      {% if request.user.is_superuser or request.user.is_system_admin %}<a class="nav" href="{% url 'core:admin_home' %}" data-label="الإدارة">{% icon 'cog' %}<span>الإدارة</span></a>{% endif %}
+    </div>
+  </nav>
+
+  <div class="rail-foot" style="position:relative">
+    <button type="button" class="me" data-pop="me-pop" aria-haspopup="true">
+      <span class="avatar">{{ request.user.get_full_name|default:request.user.username|initials }}</span>
+      <div class="grow"><b class="trunc">{{ request.user.get_full_name|default:request.user.username }}</b><small class="trunc" style="display:block">{{ request.user.job_display_title|default:"مستخدم المنظومة" }}</small></div>
+      {% icon 'chevd' 'sm' %}
+    </button>
+    <div class="pop" id="me-pop" hidden style="bottom:70px;inset-inline-start:12px;inset-inline-end:12px">
+      <a href="{% url 'notifications:center' %}">{% icon 'bell' %}مركز الإشعارات</a>
+      <button type="button" data-theme-toggle>{% icon 'moon' %}تبديل المظهر (فاتح / داكن)</button>
+      <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit" style="color:var(--bad)">{% icon 'logout' %}تسجيل الخروج</button></form>
+    </div>
+  </div>
+</aside>
+{% endwith %}
