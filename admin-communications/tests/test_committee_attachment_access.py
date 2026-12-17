@@ -19,6 +19,7 @@ from django.urls import reverse
 from accounts.models import User
 from accounts.services import PermissionService
 from core.models import ConfidentialityLevel, PriorityLevel, TransactionType
+from organization.models import OrgUnit, Sector
 from subjects.models import Subject, SubjectAccessGrant
 
 from committee_engine import services
@@ -299,3 +300,73 @@ class AttachmentIsolationTests(TestCase):
         self.assertEqual(
             client("hr_sec").get(
                 reverse("documents:attachment_download", args=[attachment.id])).status_code, 200)
+
+
+@override_settings(
+    MEDIA_ROOT=tempfile.mkdtemp(prefix="committee-dec-media-"),
+    SECURE_STORAGE_ROOT=_pathlib.Path(tempfile.mkdtemp(prefix="committee-dec-vault-")),
+)
+class SubjectDecisionVisibilityTests(TestCase):
+    """قرار اللجنة يظهر على موضوع الاتصالات لكل من يرى الموضوع، حتى لو كان لا يرى اللجنة.
+
+    الأساس: الحالة ورقم اللجنة وسنتها وتاريخها. النص الكامل والنتيجة خلف مفتاح
+    COMMITTEE_DECISION_TEXT_ON_SUBJECT (مفتوح لحين قرار صاحب المنظومة).
+    """
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo_data", verbosity=0)
+        cls.admin = User.objects.get(username="admin")
+        cls.member = User.objects.get(username="hr_sec")
+        for name in ("admin", "hr_sec"):
+            User.objects.filter(username=name).update(allowed_modules="committee_engine,admin_comms")
+
+    def build(self):
+        committee = services.create_committee(
+            actor=self.admin, name="لجنة مقيدة", mandate="نظر الطلبات.", quorum_value=5,
+            visibility=Committee.Visibility.NAMED,
+        )
+        session = services.create_session(
+            committee=committee, actor=self.admin, number=1, year=2026, date=date(2026, 2, 2))
+        subject = Subject.objects.create(
+            internal_number="IN-2026-95001", title="طلب نقل عادي",
+            transaction_type=TransactionType.objects.first(),
+            sector=Sector.objects.get(code="HR"), org_unit=OrgUnit.objects.first(),
+            confidentiality=ConfidentialityLevel.objects.get(code="NORMAL"),
+            priority=PriorityLevel.objects.first(), current_owner=self.member, created_by=self.admin,
+        )
+        topic = services.create_topic(
+            session=session, actor=self.admin, title="نقل موظف عادي")
+        # الإحالة تُسجَّل بسطر نشاط على الموضوع، وهو ما يجب أن يبقى ظاهراً
+        services.link_topic_subject(topic=topic, actor=self.admin, subject=subject)
+        services.set_decision(
+            topic=topic, actor=self.admin, outcome=SessionTopic.Outcome.APPROVED,
+            decision="الموافقة على النقل اعتباراً من 2027-01-01 مع حفظ بدل الانتقال.")
+        services.hold_session(session=session, actor=self.admin)
+        return committee, session, subject, topic
+
+    def subject_html(self):
+        return client("hr_sec").get(
+            reverse("subjects:subject_detail", args=[self.subject.id])).content.decode()
+
+    def test_identifier_and_status_show_to_subject_owner_who_cannot_see_committee(self):
+        self.committee, self.session, self.subject, self.topic = self.build()
+        self.assertFalse(services.can_view_committee(self.member, self.committee))
+        html = self.subject_html()
+        self.assertIn("لجنة مقيدة", html)
+        self.assertIn("لجنة رقم 1 لسنة 2026 بتاريخ", html)
+        self.assertIn("منعقد", html)
+        self.assertIn("قرار مسجَّل في", html)
+        self.assertIn("موضوع اللجنة", html)
+
+    def test_decision_text_shown_in_full_by_default(self):
+        """قرار صاحب المنظومة: التفاصيل تظهر كاملة لأنه يستلمها ورقياً كذلك."""
+        self.committee, self.session, self.subject, self.topic = self.build()
+        html = self.subject_html()
+        self.assertIn("الموافقة على النقل اعتباراً من 2027-01-01 مع حفظ بدل الانتقال.", html)
+        self.assertIn("موافقة", html)
+
+    def test_referral_activity_line_kept_on_subject(self):
+        self.committee, self.session, self.subject, self.topic = self.build()
+        html = self.subject_html()
+        self.assertIn("عُرض الموضوع على", html)

@@ -943,6 +943,15 @@ def subject_detail(request, subject_id: int):
 
         return redirect("subjects:subject_detail", subject_id=subject.id)
 
+    # قرار اللجنة المرتبط بالموضوع: يظهر لكل من يرى الموضوع، ولو كان لا يرى اللجنة (قرار صاحب المنظومة)
+    from committee_engine.models import SessionTopic
+
+    committee_topics = list(
+        SessionTopic.objects.filter(subject=subject)
+        .select_related("session__committee")
+        .order_by("-session__year", "-session__number", "created_at")
+    )
+
     doc_links = list(
         SubjectDocumentLink.objects.filter(subject=subject)
         .select_related("document__doc_type", "document__confidentiality", "document__created_by")
@@ -1391,6 +1400,7 @@ def subject_detail(request, subject_id: int):
             "record": record,
             "subject": subject,
             "doc_links": doc_links,
+            "committee_topics": committee_topics,
             "all_doc_groups": all_doc_groups,
             "activity_logs_shown": activity_logs_shown,
             "filtered_doc_groups": filtered_doc_groups,

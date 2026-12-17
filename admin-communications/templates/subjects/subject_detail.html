@@ -6,6 +6,31 @@
 {% block record_crumb %}<a class="crumb" href="{% url 'subjects:subject_list' %}">الموضوعات</a><span class="crumb-sep" aria-hidden="true">/</span> <span class="num">{{ subject.internal_number }}</span>{% endblock %}
 {% block record_status %}{% include "subjects/_fd_head.html" %}{% endblock %}
 {% block record_pre %}{% with nxt=request.get_full_path %}
+  {% if committee_topics %}
+  <section class="panel mt" id="committee-decisions">
+    <div class="panel-h"><h3>{% icon 'gavel' %} قرار اللجنة</h3></div>
+    <div class="panel-b col">
+      {% for t in committee_topics %}
+      <div class="item" style="flex-direction:column;align-items:stretch">
+        <div class="row between wrap" style="width:100%">
+          <b>{{ t.session.committee.name }} — {{ t.session.title_with_date }}</b>
+          <span class="pill {{ t.session.status_pill }}">{{ t.session.get_status_display }}</span>
+        </div>
+        <span class="muted xs num">موضوع اللجنة {{ t.number }}</span>
+        {% if t.decided_at %}
+          <span class="muted xs">قرار مسجَّل في <bdi dir="ltr">{{ t.decided_at|date:"d-m-Y" }}</bdi></span>
+          <div class="row gap-s wrap"><span class="pill {{ t.outcome_pill }}">{{ t.get_outcome_display }}</span></div>
+          {% if t.decision %}<p class="sm" style="white-space:pre-line">{{ t.decision }}</p>{% endif %}
+          {% if t.admin_decision_number %}<span class="muted xs num">قرار إداري {{ t.admin_decision_number }}{% if t.admin_decision_date %} · <bdi dir="ltr">{{ t.admin_decision_date|date:"d-m-Y" }}</bdi>{% endif %}</span>{% endif %}
+        {% else %}
+          <span class="muted xs">لم يُسجَّل قرار في هذا الموضوع بعد.</span>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
   {% if is_specialist_acting %}
   <div class="specialist-action-launchers" hidden>
     {% if actionable_recipient %}{% if actionable_recipient.status == "PENDING" %}<a href="#action-specialist-receive" data-open-details data-specialist-launch="receive"></a>{% endif %}<a href="#action-specialist-return" data-open-details data-specialist-launch="return"></a>{% endif %}
