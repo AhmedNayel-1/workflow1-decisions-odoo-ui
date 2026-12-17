@@ -366,6 +366,57 @@ class SubjectDecisionVisibilityTests(TestCase):
         self.assertIn("الموافقة على النقل اعتباراً من 2027-01-01 مع حفظ بدل الانتقال.", html)
         self.assertIn("موافقة", html)
 
+    def test_subject_owner_sees_only_his_topic_and_decision_not_the_whole_committee(self):
+        """صاحب موضوع الاتصالات يرى بيانات اللجنة وقرار موضوعه فقط، لا موضوعات اللجنة الأخرى ولا مرفقاتها."""
+        committee = services.create_committee(
+            actor=self.admin, name="لجنة مقيدة", mandate="نظر الطلبات.", quorum_value=5,
+            visibility=Committee.Visibility.NAMED)
+        session = services.create_session(
+            committee=committee, actor=self.admin, number=1, year=2026, date=date(2026, 2, 2))
+        subject = Subject.objects.create(
+            internal_number="IN-2026-95002", title="طلب نقل عادي",
+            transaction_type=TransactionType.objects.first(),
+            sector=Sector.objects.get(code="HR"), org_unit=OrgUnit.objects.first(),
+            confidentiality=ConfidentialityLevel.objects.get(code="NORMAL"),
+            priority=PriorityLevel.objects.first(), current_owner=self.member, created_by=self.admin)
+        topic = services.create_topic(
+            session=session, actor=self.admin, title="نقل موظف عادي")
+        services.link_topic_subject(topic=topic, actor=self.admin, subject=subject)
+        other_topic = services.create_topic(
+            session=session, actor=self.admin, title="موضوع آخر لا يخصه")
+        services.set_decision(
+            topic=other_topic, actor=self.admin, outcome=SessionTopic.Outcome.REJECTED,
+            decision="رفض طلب آخر لا علاقة له بصاحب الموضوع.")
+        other_link = services.attach_topic_document(
+            topic=other_topic, actor=self.admin,
+            uploaded_file=pdf("مرفق-موضوع-آخر.pdf"), role=TopicAttachment.Role.TOPIC)
+        services.set_decision(
+            topic=topic, actor=self.admin, outcome=SessionTopic.Outcome.APPROVED,
+            decision="الموافقة على النقل اعتباراً من 2027-01-01 مع حفظ بدل الانتقال.")
+        services.hold_session(session=session, actor=self.admin)
+        self.committee, self.session, self.subject, self.topic = committee, session, subject, topic
+        self.assertFalse(services.can_view_committee(self.member, self.committee))
+
+        html = self.subject_html()
+        self.assertIn("الموافقة على النقل اعتباراً من 2027-01-01", html)
+        self.assertNotIn("موضوع آخر لا يخصه", html)
+        self.assertNotIn("رفض طلب آخر لا علاقة له", html)
+        self.assertNotIn("مرفق-موضوع-آخر.pdf", html)
+        self.assertEqual(
+            client("hr_sec").get(
+                reverse("committee_engine:topic_detail", args=[other_topic.id])).status_code, 403)
+        self.assertEqual(
+            client("hr_sec").get(
+                reverse("committee_engine:topic_attachment_download", args=[other_link.id])).status_code, 403)
+
+    def test_formation_member_sees_whole_committee(self):
+        self.committee, self.session, self.subject, self.topic = self.build()
+        services.add_member(committee=self.committee, user=self.member, actor=self.admin)
+        self.assertTrue(services.can_view_committee(self.member, self.committee))
+        html = client("hr_sec").get(
+            reverse("committee_engine:session_detail", args=[self.session.id])).content.decode()
+        self.assertIn("نقل موظف عادي", html)
+
     def test_referral_activity_line_kept_on_subject(self):
         self.committee, self.session, self.subject, self.topic = self.build()
         html = self.subject_html()

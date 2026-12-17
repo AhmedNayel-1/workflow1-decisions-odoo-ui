@@ -275,10 +275,13 @@ def committee_detail(request, committee_id: int):
     if not services.can_view_committee(request.user, committee):
         raise PermissionDenied("غير مصرح لك بالاطلاع على هذه اللجنة.")
     can_manage = services.can_manage_committee(request.user, committee)
+    can_edit_master = services.can_edit_master(request.user, committee)
 
     if request.method == "POST":
         _require_manager(request.user, committee)
         action = request.POST.get("action")
+        if action in {"update_master", "add_member", "remove_member"} and not can_edit_master:
+            raise PermissionDenied("تعديل بيانات نوع اللجنة والتشكيل يحتاج منح «تعديل».")
         try:
             if action == "update_master":
                 services.update_committee(
@@ -291,6 +294,7 @@ def committee_detail(request, committee_id: int):
                     quorum_kind=request.POST.get("quorum_kind") or Committee.QuorumKind.COUNT,
                     quorum_value=_int_or_none(request.POST.get("quorum_value")),
                     is_active=request.POST.get("is_active") == "on",
+                    visibility=(request.POST.get("visibility") or committee.visibility),
                 )
                 messages.success(request, "تم تحديث بيانات اللجنة. التعديل يسري على كل انعقاداتها.")
             elif action == "add_member":
@@ -336,6 +340,7 @@ def committee_detail(request, committee_id: int):
         "sectors": _sectors(),
         "quorum_kinds": Committee.QuorumKind.choices,
         "can_manage": can_manage,
+        "can_edit_master": can_edit_master,
         "current_year": timezone.localdate().year,
         "type_choices": [c for c in services.visible_committees(request.user)
                          if services.can_manage_committee(request.user, c)],

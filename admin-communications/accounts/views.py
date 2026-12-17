@@ -314,6 +314,32 @@ def users_list(request):
             )
             messages.success(request, f"تم تحديث التطبيقات المتاحة لـ {user_obj.username}.")
 
+        elif action == "grant_committee":
+            from committee_engine import services as committee_services
+            from committee_engine.models import Committee, CommitteeAccess
+
+            user_obj = get_object_or_404(User, id=request.POST.get("user_id"))
+            committee = get_object_or_404(Committee, id=request.POST.get("committee_id"))
+            try:
+                committee_services.grant_committee_access(
+                    committee=committee, user=user_obj, actor=request.user,
+                    level=request.POST.get("level") or CommitteeAccess.Level.VIEW,
+                    reason=request.POST.get("reason") or "",
+                )
+                messages.success(
+                    request,
+                    f"تم منح {user_obj.get_full_name() or user_obj.username} الوصول إلى {committee.name}.")
+            except ValueError as exc:
+                messages.error(request, str(exc))
+
+        elif action == "revoke_committee":
+            from committee_engine import services as committee_services
+            from committee_engine.models import CommitteeAccess
+
+            grant = get_object_or_404(CommitteeAccess, id=request.POST.get("grant_id"))
+            committee_services.revoke_committee_access(grant=grant, actor=request.user)
+            messages.success(request, f"تم سحب الوصول إلى {grant.committee.name}.")
+
         elif action == "assign_role":
             user_obj = get_object_or_404(User, id=request.POST.get("user_id"))
             role_obj = get_object_or_404(Role, id=request.POST.get("role_id"))
@@ -449,11 +475,31 @@ def users_list(request):
     for u in users:
         u.scope_info = PermissionService.describe_user_scope(u)
     employees = Employee.objects.all()
+    from committee_engine.models import Committee, CommitteeAccess
+
+    from django.conf import settings as dj_settings
+
+    label_scope = getattr(dj_settings, "COMMITTEE_GRANT_LABEL_SCOPE", "OCCURRENCE")
+    committee_choices = []
+    for committee in Committee.objects.order_by("name").prefetch_related("sessions"):
+        latest = committee.sessions.order_by("-year", "-number", "-id").first()
+        if label_scope == "TYPE" or latest is None:
+            label = committee.name
+        else:
+            label = f"{committee.name} — {latest.title_with_date}"
+        committee_choices.append({"id": committee.id, "label": label})
+    grants_by_user = {}
+    for grant in CommitteeAccess.objects.filter(user__isnull=False).select_related("committee"):
+        grants_by_user.setdefault(grant.user_id, []).append(grant)
     return render(
         request,
         "accounts/users.html",
         {
             "users": users,
+            "committee_choices": committee_choices,
+            "grant_levels": CommitteeAccess.Level.choices,
+            "level_hints": CommitteeAccess.LEVEL_HINTS,
+            "grants_by_user": grants_by_user,
             "roles": roles,
             "sectors": sectors,
             "org_units": org_units,

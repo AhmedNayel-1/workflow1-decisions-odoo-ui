@@ -129,8 +129,15 @@ class CommitteeAccess(models.Model):
     """منح مشاهدة بالاسم (تُستخدم مع سياسة NAMED فقط)."""
 
     class Level(models.TextChoices):
-        VIEW = "VIEW", "مشاهدة"
-        EDIT = "EDIT", "مشاهدة وتحرير"
+        VIEW = "VIEW", "اطلاع"
+        EDIT = "EDIT", "تحرير"
+        MANAGE = "MANAGE", "تعديل"
+
+    LEVEL_HINTS = {
+        "VIEW": "يرى اللجنة وموضوعاتها وقراراتها فقط",
+        "EDIT": "يضيف ويعدّل الموضوعات والقرارات",
+        "MANAGE": "تحرير + بيانات نوع اللجنة والتشكيل والنصاب",
+    }
 
     committee = models.ForeignKey(Committee, on_delete=models.CASCADE, related_name="access_grants", verbose_name="اللجنة")
     user = models.ForeignKey(
@@ -156,6 +163,11 @@ class CommitteeAccess(models.Model):
 
     def __str__(self):
         return f"{self.committee} → {self.user or self.role}"
+
+    @property
+    def level_hint(self) -> str:
+        """سطر قصير يوضح الفرق بين المستويات الثلاثة في الواجهة."""
+        return self.LEVEL_HINTS.get(self.level, "")
 
 
 class CommitteeSession(models.Model):

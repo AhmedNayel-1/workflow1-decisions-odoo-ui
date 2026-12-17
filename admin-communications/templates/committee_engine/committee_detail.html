@@ -33,7 +33,7 @@
   <section style="min-width:0">
     <div class="panel ce-master"><div class="panel-h"><h3>{% icon 'cog' %} بيانات نوع اللجنة واختصاصاته</h3></div>
       <div class="panel-b">
-      {% if can_manage %}
+      {% if can_edit_master %}
       <form method="post" class="col">{% csrf_token %}<input type="hidden" name="action" value="update_master">
         <div class="form">
           <label class="fld"><span>اسم نوع اللجنة</span><input class="in" name="name" value="{{ committee.name }}" required></label>
@@ -42,6 +42,11 @@
           <label class="fld"><span>السرية</span><select class="in" name="confidentiality_id"><option value="">بلا</option>{% for l in levels %}<option value="{{ l.id }}" {% if committee.confidentiality_id == l.id %}selected{% endif %}>{{ l.name }}</option>{% endfor %}</select></label>
           <label class="fld"><span>نوع النصاب</span><select class="in" name="quorum_kind">{% for v,l in quorum_kinds %}<option value="{{ v }}" {% if committee.quorum_kind == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
           <label class="fld w-num"><span>قيمة النصاب</span><input class="in" name="quorum_value" inputmode="numeric" value="{{ committee.quorum_value|default_if_none:'' }}"></label>
+          <label class="fld"><span>سياسة المشاهدة</span><select class="in" name="visibility">
+            <option value="MEMBERS" {% if committee.visibility == 'MEMBERS' %}selected{% endif %}>أعضاء اللجنة فقط</option>
+            <option value="SECTOR" {% if committee.visibility == 'SECTOR' %}selected{% endif %}>القطاع المختص</option>
+            <option value="NAMED" {% if committee.visibility == 'NAMED' %}selected{% endif %}>مستخدمون محددون</option>
+          </select></label>
         </div>
         <label class="fld"><span>الاختصاصات</span><textarea class="in" name="mandate" rows="3">{{ committee.mandate }}</textarea></label>
         <label class="fld ce-active"><input type="checkbox" name="is_active" {% if committee.is_active %}checked{% endif %}><span>اللجنة نشطة</span></label>
@@ -82,12 +87,12 @@
 
   <section>
     <div class="panel"><div class="panel-h"><h3>{% icon 'users' %} التشكيل</h3>
-      {% if can_manage %}<button class="btn sm" data-open="add-member">{% icon 'plus' 'sm' %}إضافة</button>{% endif %}</div>
+      {% if can_edit_master %}<button class="btn sm" data-open="add-member">{% icon 'plus' 'sm' %}إضافة</button>{% endif %}</div>
       <div class="panel-b">
       {% for s in seats %}
         <div class="item"><div class="grow"><h5>{{ s.user.get_full_name|default:s.user.username }}</h5>
           <span class="muted xs">{{ s.get_role_display }}{% if s.note %} · {{ s.note }}{% endif %}</span></div>
-          {% if can_manage %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="remove_member"><input type="hidden" name="member_id" value="{{ s.id }}"><button class="btn sm ghost" type="submit" aria-label="حذف العضو">{% icon 'x' 'sm' %}</button></form>{% endif %}
+          {% if can_edit_master %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="remove_member"><input type="hidden" name="member_id" value="{{ s.id }}"><button class="btn sm ghost" type="submit" aria-label="حذف العضو">{% icon 'x' 'sm' %}</button></form>{% endif %}
         </div>
       {% empty %}<p class="muted sm">لا يوجد أعضاء. الإضافة اختيارية، والتشكيل يُقرأ من هنا في كل انعقاد.</p>{% endfor %}
       </div></div>

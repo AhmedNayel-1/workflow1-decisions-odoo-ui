@@ -288,6 +288,10 @@ SECURE_STORAGE_ROOT = (
 )
 SECURE_STORAGE_ROOT.mkdir(parents=True, exist_ok=True)
 
+# شكل اختيار اللجنة في «منح اللجان» بإعدادات المستخدم: OCCURRENCE يعرض رقم الانعقاد وسنته وتاريخه
+# مع اسم اللجنة، وTYPE يعرض اسم النوع فقط. المنح نفسه يُخزَّن على اللجنة (النوع) في الحالتين.
+COMMITTEE_GRANT_LABEL_SCOPE = os.environ.get("COMMITTEE_GRANT_LABEL_SCOPE", "OCCURRENCE").upper()
+
 MAX_UPLOAD_SIZE_MB = int(os.environ.get("MAX_UPLOAD_SIZE_MB", "25"))
 ALLOWED_UPLOAD_EXTENSIONS = {
     ".pdf",

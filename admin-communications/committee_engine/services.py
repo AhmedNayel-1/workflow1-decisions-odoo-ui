@@ -83,7 +83,22 @@ def can_manage_committee(user, committee) -> bool:
         return True
     if committee.members.filter(user_id=user.id, role__in=MANAGER_ROLES).exists():
         return True
-    if committee.access_grants.filter(user=user, level=CommitteeAccess.Level.EDIT).exists():
+    if committee.access_grants.filter(
+        user=user, level__in=(CommitteeAccess.Level.EDIT, CommitteeAccess.Level.MANAGE)
+    ).exists():
+        return True
+    return PermissionService.user_has_permission(user, "COMMITTEE_MANAGE", sector=committee.sector)
+
+
+def can_edit_master(user, committee) -> bool:
+    """بيانات نوع اللجنة والتشكيل والنصاب: منح «تعديل» أو إدارة اللجنة، لا منح «تحرير»."""
+    if not getattr(user, "is_authenticated", False):
+        return False
+    if _is_admin(user) or PermissionService.is_org_wide_manager(user):
+        return True
+    if committee.members.filter(user_id=user.id, role__in=MANAGER_ROLES).exists():
+        return True
+    if committee.access_grants.filter(user=user, level=CommitteeAccess.Level.MANAGE).exists():
         return True
     return PermissionService.user_has_permission(user, "COMMITTEE_MANAGE", sector=committee.sector)
 
@@ -609,3 +624,38 @@ def detach_topic_document(*, link: TopicAttachment, actor) -> SessionTopic:
                     pass
         document.delete()
     return topic
+
+
+# ------------------------------------------------- منح مشاهدة اللجان (إعدادات المستخدم)
+def grant_committee_access(*, committee: Committee, user, actor, level: str = CommitteeAccess.Level.VIEW,
+                           reason: str = "") -> CommitteeAccess:
+    """منح مستخدم رؤية لجنة (سياسة NAMED) بمستوى اطلاع أو تحرير، من شاشة إعدادات المستخدم."""
+    if level not in dict(CommitteeAccess.Level.choices):
+        raise ValueError("مستوى المنح غير معروف.")
+    if user is None:
+        raise ValueError("اختر المستخدم.")
+    grant, created = CommitteeAccess.objects.get_or_create(
+        committee=committee, user=user,
+        defaults={"level": level, "reason": (reason or "").strip()[:255], "granted_by": actor},
+    )
+    if not created and grant.level != level:
+        grant.level = level
+        grant.granted_by = actor
+        grant.save(update_fields=["level", "granted_by"])
+    AuditService.log_audit(
+        actor=actor, action="COMMITTEE_ACCESS_GRANTED" if created else "COMMITTEE_ACCESS_UPDATED",
+        model_name="committee_engine.CommitteeAccess", object_id=grant.id,
+        after_state={"committee": committee.name, "user": str(user), "level": grant.level},
+    )
+    return grant
+
+
+@transaction.atomic
+def revoke_committee_access(*, grant: CommitteeAccess, actor) -> None:
+    """سحب منح مشاهدة لجنة."""
+    AuditService.log_audit(
+        actor=actor, action="COMMITTEE_ACCESS_REVOKED",
+        model_name="committee_engine.CommitteeAccess", object_id=grant.id,
+        before_state={"committee": grant.committee.name, "user": str(grant.user), "level": grant.level},
+    )
+    grant.delete()
