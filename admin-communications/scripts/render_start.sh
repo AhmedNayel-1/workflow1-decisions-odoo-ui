@@ -1,8 +1,17 @@
 #!/usr/bin/env bash
-# أمر التشغيل على Render: هجرة القاعدة، ثم بيانات العرض إن كانت فارغة، ثم الخادم.
+# أمر التشغيل على Render.
+# الخادم يفتح البورت أولاً، وتجهيز القاعدة (هجرة + بيانات العرض) يجري في الخلفية:
+# هجرة قاعدة SQLite من الصفر على الخطة المجانية بتاخد وقتاً متغيراً (5–19 دقيقة)، وكان Render
+# يوقف النشر بـ Timeout قبل أن يفتح الخادم البورت. الآن يُفتح البورت فوراً، ويستخدم Render
+# مسار الفحص /healthz (لا يلمس القاعدة)، وأثناء التجهيز تظهر صفحة انتظار قصيرة بدل أخطاء 500.
 set -e
 # مبدّل حسابات العرض: مفعّل لهذه المعاينة التجريبية فقط (حسابات العرض المسماة، انظر config/settings.py). للإيقاف: DEMO_ACCOUNT_SWITCHER=0
 export DEMO_ACCOUNT_SWITCHER="${DEMO_ACCOUNT_SWITCHER:-1}"
+export STARTUP_BACKGROUND=1
+export DB_READY_MARKER="${DB_READY_MARKER:-/tmp/.db_ready}"
+rm -f "$DB_READY_MARKER"
+
+prepare_database() {
 if [ -n "$DATABASE_URL" ]; then
   # PostgreSQL: جداول الأرشيف غير المُدارة لازم تنشأ قبل هجرة docmanag 0008 (في قاعدة جديدة فقط، بدون رجوع للخلف)
   if ! python manage.py shell -c "import sys; from django.db import connection as c; sys.exit(0 if 'docmanag_qararkinds' in c.introspection.table_names() else 1)"; then
@@ -58,4 +67,15 @@ with c.cursor() as cur:
 "
 python manage.py shell -c "from docmanag.classification import ensure_rows; ensure_rows(); print('classification rows ok')"
 python manage.py bootstrap_demo
+}
+
+(
+  if prepare_database; then
+    touch "$DB_READY_MARKER"
+    echo "startup: database ready"
+  else
+    echo "startup: database setup FAILED"
+  fi
+) &
+
 exec waitress-serve --port="${PORT:-10000}" --threads=8 config.wsgi:application

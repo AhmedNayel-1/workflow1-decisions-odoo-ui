@@ -1,10 +1,12 @@
 from django.urls import path
 from . import views
 from . import unified_search
+from .startup import healthz
 
 app_name = "core"
 
 urlpatterns = [
+    path("healthz", healthz, name="healthz"),
     path("", views.dashboard, name="dashboard"),
     path("apps/", views.apps_home, name="apps"),
     path("apps/background/", views.apps_background_save, name="apps_background"),
