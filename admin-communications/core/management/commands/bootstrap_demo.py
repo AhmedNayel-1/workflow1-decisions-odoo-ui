@@ -23,6 +23,8 @@ class Command(BaseCommand):
             call_command("seed_demo_data")
         call_command("seed_org_excel")
         call_command("seed_org_step2")
+        # لجان تجريبية ثابتة: أنواع وانعقادات وموضوعات وقرارات ومرفق صغير (آمن للتكرار)
+        call_command("seed_committee_demo")
         # بيانات أرشيف القرارات التجريبية (وهمية بالكامل، تُعاد عند كل تشغيل على SQLite)
         if os.environ.get("REAL_DATA") == "1":
             # وضع البيانات الحقيقية: لا نزرع مستخدمي الأرشيف الوهميين لأنهم يتعارضون مع الأرقام الحقيقية.
