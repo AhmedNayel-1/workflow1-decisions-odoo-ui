@@ -26,6 +26,14 @@
 .ce-fold>summary .ce-fold-t{font-weight:700}
 .ce-fold>summary .ce-fold-i{margin-inline-start:auto;color:var(--soft);transition:transform .15s}
 .ce-fold[open]>summary .ce-fold-i{transform:rotate(180deg)}
+.ce-topic{border:1px solid var(--line);border-radius:14px;background:var(--panel);margin-bottom:10px}
+.ce-topic>summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;cursor:pointer;list-style:none}
+.ce-topic>summary::-webkit-details-marker{display:none}
+.ce-topic>summary .ce-topic-t{font-weight:700;flex:1 1 240px;min-width:0}
+.ce-topic>summary .ce-fold-i{margin-inline-start:auto;color:var(--soft);transition:transform .15s}
+.ce-topic[open]>summary .ce-fold-i{transform:rotate(180deg)}
+.ce-topic-b{padding:0 14px 14px;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line)}
+.ce-topic-form{gap:10px}
 .ce-type{padding:2px 16px 12px;display:flex;flex-direction:column;gap:8px}
 .ce-seats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 26px;margin:0;padding:0 16px 12px;list-style:none}
 .ce-seats li{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
@@ -49,6 +57,26 @@
 /* فوتر النافذة: الأساسي في بداية السطر (يمين) */
 .modal-f{justify-content:flex-start}
 @media(max-width:820px){.ce-seats{grid-template-columns:minmax(0,1fr)}}
+
+.ce-pop .modal{width:min(740px,96vw);max-height:92vh}
+.ce-pop .modal-b.form{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px 16px}
+.ce-pop .fld{grid-column:span 3}
+.ce-pop .fld.w-third{grid-column:span 2}
+.ce-pop .fld.full{grid-column:1/-1}
+.ce-pop .fld .in{max-width:none;width:100%}
+.ce-pop textarea.in{resize:vertical;min-height:76px}
+.ce-pop .ce-file-name{flex:1}
+.ce-pop .modal-f{padding:14px 22px;border-top:1px solid var(--line)}
+
+.ce-trow{display:grid;grid-template-columns:minmax(0,1fr) 168px;gap:16px;align-items:start;padding:14px 16px}
+.ce-tmain{min-width:0;display:flex;flex-direction:column;gap:7px}
+.ce-thead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.ce-thead h5{margin:0}
+.ce-tside{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.ce-tacts{display:flex;flex-direction:column;gap:6px;width:100%}
+.ce-tacts .btn{justify-content:center;width:100%}
+.ce-decision{margin:0;color:var(--ink-2)}
+@media (max-width:820px){.ce-trow{grid-template-columns:1fr}.ce-tacts{flex-direction:row;flex-wrap:wrap}.ce-tacts .btn{width:auto}}
 </style>
 <script>
 (function () {

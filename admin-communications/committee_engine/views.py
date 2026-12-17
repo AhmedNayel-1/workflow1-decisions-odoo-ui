@@ -415,7 +415,7 @@ def session_detail(request, session_id: int):
                     else:
                         messages.success(request, "تم رفع صورة القرار الإداري.")
             elif action == "save_topic":
-                # نموذج تعديل واحد للموضوع: القرار + القرار الإداري + صورته، بدل ثلاثة نماذج ظاهرة في الكرت
+                # نموذج الموضوع داخل قائمة الانعقاد: القرار والقرار الإداري وصورته والمرفق والربط
                 topic = get_object_or_404(SessionTopic, id=request.POST.get("topic_id"), session=session)
                 services.set_decision(
                     topic=topic, actor=request.user,
@@ -432,7 +432,33 @@ def session_detail(request, session_id: int):
                     error = _store_admin_image(request, topic)
                     if error:
                         messages.error(request, error)
+                subject_id = (request.POST.get("subject_id") or "").strip()
+                memo_id = (request.POST.get("memo_id") or "").strip()
+                if subject_id or memo_id:
+                    subject = Subject.objects.filter(id=subject_id).first() if subject_id else None
+                    memo = Memo.objects.filter(id=memo_id).first() if memo_id else None
+                    if subject is not None and not PermissionService.can_view_subject(request.user, subject):
+                        raise PermissionDenied("غير مصرح لك بربط هذا الموضوع.")
+                    if memo is not None and not PermissionService.can_view_subject(request.user, memo.subject):
+                        raise PermissionDenied("غير مصرح لك بربط هذه المذكرة.")
+                    if subject is not None or memo is not None:
+                        services.link_topic_subject(
+                            topic=topic, actor=request.user, subject=subject, memo=memo)
+                upload = request.FILES.get("doc_file") or request.FILES.get("doc_scan")
+                if upload is not None:
+                    try:
+                        services.attach_topic_document(
+                            topic=topic, actor=request.user, uploaded_file=upload,
+                            role=TopicAttachment.Role.TOPIC,
+                            note=request.POST.get("doc_note") or "",
+                        )
+                    except ValidationError as exc:
+                        messages.error(request, " ".join(exc.messages))
+                    except ValueError as exc:
+                        messages.error(request, str(exc))
                 messages.success(request, f"تم حفظ موضوع {topic.number}.")
+                return redirect(f"{reverse('committee_engine:session_detail', args=[session.id])}"
+                                f"?open={topic.id}")
             elif action == "remove_admin_image":
                 topic = get_object_or_404(SessionTopic, id=request.POST.get("topic_id"), session=session)
                 services.clear_admin_decision_image(topic=topic, actor=request.user)
@@ -477,6 +503,11 @@ def session_detail(request, session_id: int):
         "editable": can_manage and not session.is_closed,
         "topics_editable": can_manage and session.is_open,
         "decided_count": sum(1 for t in topics if t.outcome != SessionTopic.Outcome.PENDING),
+        "open_topic_id": _int_or_none(request.GET.get("open")),
+        "visible_subjects": PermissionService.filter_visible_subjects(
+            Subject.objects.select_related("confidentiality"), request.user
+        ).order_by("-id")[:100],
+        "visible_memos": Memo.objects.select_related("subject").order_by("-id")[:100],
         "checklist": services.close_checklist(session),
         "missing_checklist": [item for item in services.close_checklist(session) if not item["ok"]],
     })

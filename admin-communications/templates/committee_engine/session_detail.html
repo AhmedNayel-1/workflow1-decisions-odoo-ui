@@ -1,5 +1,6 @@
 {% extends "base.html" %}{% load ui_extras %}
-{% block title %}{{ session.title_with_date }}{% endblock %}
+{% block title %}{{ session.title_with_date }}
+{% endblock %}
 {% block heading %}<a class="crumb" href="{% url 'committee_engine:committee_detail' committee.id %}">{{ committee.name }}</a> / {{ session.title_with_date }}{% endblock %}
 {% block extra_js %}<script>document.body.classList.add('odoo-ui','odoo-pg');</script>{% endblock %}
 {% block content %}
@@ -68,31 +69,27 @@
     </div>{% endif %}{% endif %}</div>
   <div class="panel-b">
   {% for t in topics %}
-    <div class="item" style="flex-direction:column">
-      <div class="row between wrap" style="width:100%">
-        <div class="grow"><h5><a href="{% url 'committee_engine:topic_detail' t.id %}">{{ t.title }}</a></h5>
-          <span class="muted xs num">{{ t.number }} · {{ t.get_kind_display }}{% if t.requester_display %} · {{ t.requester_display }}{% endif %}{% if t.subject %} · مرتبط بموضوع {{ t.subject.internal_number }}{% endif %}</span></div>
-        <span class="pill {{ t.outcome_pill }}">{{ t.get_outcome_display }}</span>
-      </div>
-      {% if t.decision %}<p class="sm ce-decision" style="width:100%">{{ t.decision }}</p>{% endif %}
-      {% if t.attachments.all %}
-      <div class="row gap-s wrap" style="width:100%">
-        {% for a in t.attachments.all %}<a class="tag code" href="{% url 'committee_engine:topic_attachment_download' a.id %}" target="_blank" rel="noopener">{% icon 'file' 'sm' %} <bdi>{{ a.filename }}</bdi> · {{ a.get_role_display }}</a>{% endfor %}
-      </div>
-      {% endif %}
-      {% if t.is_approved %}
-        <div class="row gap-s wrap" style="width:100%">
-          <span class="tag code">قرار إداري: {{ t.admin_decision_number|default:"لم يُسجَّل" }}</span>
-          {% if t.admin_decision_date %}<span class="tag code">{{ t.admin_decision_date|date:"Y-m-d" }}</span>{% endif %}
-          {% if t.admin_decision_image %}<a class="tag code" href="{% url 'committee_engine:admin_decision_image' t.id %}" target="_blank" rel="noopener">صورة القرار مرفقة</a>{% endif %}
+    <div class="item ce-trow">
+      <div class="ce-tmain">
+        <div class="ce-thead">
+          <h5>{{ t.title }}</h5>
+          <span class="muted xs num">{{ t.number }} · {{ t.get_kind_display }}{% if t.requester_display %} · {{ t.requester_display }}{% endif %}{% if t.subject %} · مرتبط بموضوع {{ t.subject.internal_number }}{% endif %}</span>
         </div>
-      {% endif %}
-      {% if editable %}
-      <div class="row gap-s wrap ce-topic-files" style="width:100%">
-        <button class="btn sm ghost" data-open="edit-topic-{{ t.id }}">{% icon 'edit' 'sm' %}تعديل</button>
-        <a class="btn sm ghost" href="{% url 'committee_engine:topic_detail' t.id %}">{% icon 'clip' 'sm' %}المستندات{% if t.attachments.all %} ({{ t.attachments.all|length }}){% endif %}</a>
+        {% if t.decision %}<p class="sm ce-decision">{{ t.decision }}</p>{% endif %}
+        <div class="row gap-s wrap">
+          {% if t.admin_decision_number %}<span class="tag code num">قرار إداري {{ t.admin_decision_number }}</span>{% endif %}
+          {% if t.attachments.all %}<span class="tag code">{% icon 'file' 'sm' %} مرفقات {{ t.attachments.all|length }}</span>{% endif %}
+          {% if t.admin_decision_image %}<span class="tag code">صورة القرار مرفقة</span>{% endif %}
+          {% for a in t.attachments.all %}<a class="tag code" href="{% url 'committee_engine:topic_attachment_download' a.id %}" target="_blank" rel="noopener">{% icon 'file' 'sm' %} <bdi>{{ a.filename }}</bdi> · {{ a.get_role_display }}</a>{% endfor %}
+        </div>
       </div>
-      {% endif %}
+      <div class="ce-tside">
+        <span class="pill {{ t.outcome_pill }}">{{ t.get_outcome_display }}</span>
+        <div class="ce-tacts">
+          {% if editable %}<button class="btn sm primary" data-open="topic-form-{{ t.id }}">{% icon 'edit' 'sm' %}تسجيل القرار</button>{% endif %}
+          <a class="btn sm ghost" href="{% url 'committee_engine:topic_detail' t.id %}">{% icon 'clip' 'sm' %}عرض وطباعة</a>
+        </div>
+      </div>
     </div>
   {% empty %}
     <div class="empty">
@@ -158,21 +155,32 @@
 
 {% if editable %}
 {% for t in topics %}
-<div class="overlay" id="edit-topic-{{ t.id }}"><div class="modal"><div class="modal-h"><h3>تعديل موضوع {{ t.number }}</h3><button class="iconbtn" data-close aria-label="إغلاق">{% icon 'x' %}</button></div>
+<div class="overlay{% if open_topic_id == t.id %} open{% endif %}" id="topic-form-{{ t.id }}"><div class="modal ce-pop"><div class="modal-h"><h3>تسجيل قرار اللجنة — موضوع {{ t.number }}</h3><button class="iconbtn" data-close aria-label="إغلاق">{% icon 'x' %}</button></div>
 <form method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="action" value="save_topic"><input type="hidden" name="topic_id" value="{{ t.id }}">
 <div class="modal-b form">
-  <label class="fld w-sel"><span>نتيجة الموضوع</span><select class="in" name="outcome">{% for v,l in outcomes %}<option value="{{ v }}" {% if t.outcome == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
-  <label class="fld full"><span>قرار اللجنة</span><textarea class="in" name="decision" rows="4">{{ t.decision }}</textarea></label>
-  {% if t.is_approved %}
-  <label class="fld w-name"><span>رقم القرار الإداري</span><input class="in" name="admin_decision_number" value="{{ t.admin_decision_number }}"></label>
-  <label class="fld w-date"><span>تاريخ القرار الإداري</span><input class="in" type="date" name="admin_decision_date" value="{{ t.admin_decision_date|date:'Y-m-d' }}"></label>
+  <label class="fld w-third"><span>النتيجة</span><select class="in" name="outcome">{% for v,l in outcomes %}<option value="{{ v }}" {% if t.outcome == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+  <label class="fld w-third"><span>رقم القرار الإداري</span><input class="in" name="admin_decision_number" value="{{ t.admin_decision_number }}" placeholder="مثال 412/2026"></label>
+  <label class="fld w-third"><span>تاريخ القرار الإداري</span><input class="in" type="date" name="admin_decision_date" value="{{ t.admin_decision_date|date:'Y-m-d' }}"></label>
+  <label class="fld full"><span>نص قرار اللجنة</span><textarea class="in" name="decision" rows="3" placeholder="نص القرار كما ورد في محضر اللجنة">{{ t.decision }}</textarea></label>
+  <label class="fld full ce-file"><span>مستند الموضوع (ملف أو PDF)</span>
+    <input class="ce-file-input" type="file" name="doc_file">
+    <span class="ce-file-ui"><span class="btn sm">{% icon 'upload' 'sm' %}اختيار ملف</span><span class="ce-file-name">لم يُختَر ملف</span></span>
+  </label>
+  <label class="fld full ce-file"><span>أو صورة من السكانر</span>
+    <input class="ce-file-input" type="file" name="doc_scan" accept="image/*" capture="environment">
+    <span class="ce-file-ui"><span class="btn sm">{% icon 'upload' 'sm' %}تصوير أو اختيار صورة</span><span class="ce-file-name">لم تُختَر صورة</span></span>
+  </label>
+  <label class="fld full"><span>وصف المرفق (اختياري)</span><input class="in" name="doc_note" placeholder="مثال: كتاب النقل المرفق بالمحضر"></label>
   <label class="fld full ce-file"><span>صورة القرار</span>
     <input class="ce-file-input" type="file" name="admin_decision_image" accept="image/*">
-    <span class="ce-file-ui"><span class="btn sm">{% icon 'upload' 'sm' %}اختيار ملف</span><span class="ce-file-name" dir="auto">{% if t.admin_decision_image %}{{ t.admin_decision_image_name }}{% else %}لم يُختر ملف{% endif %}</span></span>
+    <span class="ce-file-ui"><span class="btn sm">{% icon 'upload' 'sm' %}اختيار صورة</span><span class="ce-file-name">{% if t.admin_decision_image %}صورة مرفقة بالفعل — اختر صورة للاستبدال{% else %}لم تُختَر صورة{% endif %}</span></span>
   </label>
-  {% endif %}
+  <label class="fld half"><span>موضوع الاتصالات</span><select class="in" name="subject_id"><option value="">— بلا ربط —</option>{% for s in visible_subjects %}<option value="{{ s.id }}" {% if t.subject_id == s.id %}selected{% endif %}>{{ s.internal_number }} — {{ s.title|short:45 }}</option>{% endfor %}</select></label>
+  <label class="fld half"><span>المذكرة</span><select class="in" name="memo_id"><option value="">—</option>{% for m in visible_memos %}<option value="{{ m.id }}" {% if t.memo_id == m.id %}selected{% endif %}>{{ m.memo_number }} — {{ m.title|short:40 }}</option>{% endfor %}</select></label>
 </div>
-<div class="modal-f"><button class="btn primary" type="submit">{% icon 'check' 'sm' %}حفظ</button><button class="btn" type="button" data-close>إلغاء</button></div></form></div></div>
+<div class="modal-f"><span class="grow"></span><button class="btn" type="button" data-close>إلغاء</button><button class="btn primary" type="submit">{% icon 'check' 'sm' %}تسجيل القرار</button></div>
+</form>
+</div></div>
 {% endfor %}
 {% endif %}
 {% endblock %}
