@@ -650,6 +650,31 @@ class CorrespondenceAccessPolicy:
         return queryset.filter(cls.get_visible_subjects_q(user)).distinct()
 
     @classmethod
+    def passes_committee_restriction(cls, user, doc) -> bool:
+        """هل يمر المستند من قيد اللجان؟
+
+        المستند الذي أُنشئ مرفقاً لموضوع لجنة (committee_engine.TopicAttachment) تابع للجنة،
+        لا لموضوع الاتصالات الذي جاء منه الملف: لا يُرى ولا يُنزَّل إلا لمن يرى إحدى لجانه.
+        المستندات العادية (بلا مرفق لجنة) تمر كما هي، فلا يتغير أي سلوك قائم.
+        """
+        if doc is None or not getattr(doc, "pk", None):
+            return True
+        TopicAttachment = apps.get_model("committee_engine", "TopicAttachment")
+        committee_ids = set(
+            TopicAttachment.objects.filter(document=doc).values_list(
+                "topic__session__committee_id", flat=True)
+        )
+        if not committee_ids:
+            return True
+        Committee = apps.get_model("committee_engine", "Committee")
+        from committee_engine import services as committee_services
+
+        for committee in Committee.objects.filter(id__in=committee_ids).select_related("sector"):
+            if committee_services.can_view_committee(user, committee):
+                return True
+        return False
+
+    @classmethod
     def can_view_document(cls, user, doc) -> bool:
         """
         التحقق المركزي من صلاحية الاطلاع على المستند مع تأمين المستندات السرية
@@ -659,6 +684,9 @@ class CorrespondenceAccessPolicy:
             return False
         if getattr(user, "is_superuser", False):
             return True
+        # مرفق اللجنة تابع للجنة نفسها: لا يُرى إلا لمن يرى اللجنة (قرار أحمد: اللجنة وصلاحياتها تحكم)
+        if not cls.passes_committee_restriction(user, doc):
+            return False
 
         SubjectDocumentLink = apps.get_model("documents", "SubjectDocumentLink")
         if hasattr(doc, "_prefetched_objects_cache") and "subjectdocumentlink_set" in doc._prefetched_objects_cache:

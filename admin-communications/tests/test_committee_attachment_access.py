@@ -56,7 +56,8 @@ class AttachmentIsolationTests(TestCase):
         cls.member = User.objects.get(username="hr_sec")     # عضو لجنة لكنه ممنوع من الموضوع السري
         cls.outsider = User.objects.get(username="transfers_emp")
         for name in ("admin", "hr_sec", "transfers_emp"):
-            User.objects.filter(username=name).update(allowed_modules="committee_engine")
+            # التطبيقان معاً: فحص ناحية اللجان وناحية الاتصالات في نفس الاختبارات
+            User.objects.filter(username=name).update(allowed_modules="committee_engine,admin_comms")
 
     # ---------------------------------------------------------------- أدوات
     def make_committee(self, **kw):
@@ -226,3 +227,75 @@ class AttachmentIsolationTests(TestCase):
         from documents.models import Document
         self.assertFalse(Document.objects.filter(id=document_id).exists())
         self.assertFalse(TopicAttachment.objects.filter(document_id=document_id).exists())
+
+    # ------------------- (4) ناحية الاتصالات: المرفق تابع للجنة لا للموضوع
+    def test_correspondence_side_hides_committee_attachment_until_committee_is_visible(self):
+        """قرار أحمد: اللجنة وصلاحياتها تحكم. مرفق اللجنة لا يظهر ولا يُنزَّل في الاتصالات
+        إلا لمن يرى اللجنة، حتى لو كان المستند مربوطاً بموضوع يراه المستخدم."""
+        committee = self.make_committee(name="لجنة مقيدة", visibility=Committee.Visibility.NAMED)
+        session = self.make_session(committee)
+        normal = self.make_subject(
+            title="طلب نقل عادي", confidentiality_code="NORMAL", number="IN-2026-93004",
+            owner=self.member)
+        topic = services.create_topic(
+            session=session, actor=self.admin, title="نقل موظف عادي", subject=normal)
+        link = self.attach(topic)
+        document, attachment = link.document, link.attachment
+        download_url = reverse("documents:attachment_download", args=[attachment.id])
+
+        # يرى الموضوع ولا يرى اللجنة
+        self.assertTrue(PermissionService.can_view_subject(self.member, normal))
+        self.assertFalse(services.can_view_committee(self.member, committee))
+        self.assertFalse(PermissionService.can_view_document(self.member, document))
+
+        subject_html = client("hr_sec").get(
+            reverse("subjects:subject_detail", args=[normal.id])).content.decode()
+        self.assertNotIn(document.title, subject_html)
+        self.assertNotIn(FILE_NAME, subject_html)
+        self.assertNotIn(download_url, subject_html)
+
+        listing = client("hr_sec").get(reverse("documents:document_list")).content.decode()
+        self.assertNotIn(document.internal_number, listing)
+
+        self.assertEqual(client("hr_sec").get(download_url).status_code, 403)
+        self.assertEqual(
+            client("hr_sec").get(
+                reverse("documents:attachment_preview", args=[attachment.id])).status_code, 403)
+        self.assertEqual(
+            client("hr_sec").get(
+                reverse("documents:document_detail", args=[document.id])).status_code, 403)
+        self.assertEqual(
+            client("hr_sec").get(
+                reverse("documents:document_export_pdf", args=[document.id])).status_code, 403)
+
+        # بعد منحه مشاهدة اللجنة يظهر المستند ويُنزَّل
+        CommitteeAccess.objects.create(committee=committee, user=self.member, granted_by=self.admin)
+        granted_html = client("hr_sec").get(
+            reverse("subjects:subject_detail", args=[normal.id])).content.decode()
+        self.assertIn(FILE_NAME, granted_html)
+        self.assertEqual(client("hr_sec").get(download_url).status_code, 200)
+        self.assertEqual(
+            client("hr_sec").get(
+                reverse("documents:document_detail", args=[document.id])).status_code, 200)
+
+    def test_ordinary_subject_document_stays_visible(self):
+        """المستند العادي غير التابع للجان لا يتأثر بالقيد."""
+        from documents.services import DocumentService
+        from core.models import DocumentType
+
+        normal = self.make_subject(
+            title="طلب نقل عادي", confidentiality_code="NORMAL", number="IN-2026-93005",
+            owner=self.member)
+        document = DocumentService.register_document(
+            title="مستند عادي على الموضوع", doc_type=DocumentType.objects.first(),
+            confidentiality=normal.confidentiality, created_by=self.admin,
+            subject=normal, uploaded_file=pdf("مستند-عادي.pdf"),
+        )
+        attachment = document.versions.first().attachments.first()
+        self.assertTrue(PermissionService.can_view_document(self.member, document))
+        subject_html = client("hr_sec").get(
+            reverse("subjects:subject_detail", args=[normal.id])).content.decode()
+        self.assertIn("مستند-عادي.pdf", subject_html)
+        self.assertEqual(
+            client("hr_sec").get(
+                reverse("documents:attachment_download", args=[attachment.id])).status_code, 200)

@@ -562,12 +562,15 @@ def attach_topic_document(*, topic: SessionTopic, actor, uploaded_file,
         source_type=Document.SourceType.INTERNAL,
         summary=(f"{label} لموضوع اللجنة {topic.number} — {topic.session.committee.name} / "
                  f"{topic.session.title_with_date}")[:400],
-        subject=topic.subject,
-        is_primary_subject=False,
-        relation_type=SubjectDocumentLink.RelationType.SUPPORTING,
+        subject=None,  # الربط يُنشأ هنا صراحةً: سطر النشاط التلقائي في صفحة الموضوع يذكر عنوان المستند لكل من يرى الموضوع
         uploaded_file=uploaded_file,
         attachment_description=(note or "")[:255],
     )
+    if topic.subject_id:
+        SubjectDocumentLink.objects.create(
+            subject=topic.subject, document=document, is_primary_subject=False,
+            relation_type=SubjectDocumentLink.RelationType.SUPPORTING, linked_by=actor,
+        )
     link = TopicAttachment.objects.create(
         topic=topic, document=document, role=role, note=(note or "").strip()[:255], linked_by=actor,
     )
@@ -577,13 +580,8 @@ def attach_topic_document(*, topic: SessionTopic, actor, uploaded_file,
         after_state={"topic": topic.number, "document": document.internal_number, "role": role,
                      "file": link.filename},
     )
-    if topic.subject_id:
-        AuditService.record_activity(
-            subject=topic.subject, action_type="COMMITTEE_ATTACHMENT_ADDED", actor_user=actor,
-            description=(f"أُرفق مستند بموضوع اللجنة رقم {topic.number} ({label}): {link.filename}"),
-            metadata={"committee": topic.session.committee.name, "session": topic.session.title,
-                      "topic": topic.number, "role": role},
-        )
+    # لا سطر نشاط في صفحة موضوع الاتصالات: المرفق تابع للجنة، وسطر النشاط يظهر لكل من يرى الموضوع.
+    # الأثر يبقى في سجل التدقيق (log_audit أعلاه).
     return link
 
 
