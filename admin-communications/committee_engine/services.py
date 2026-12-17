@@ -332,10 +332,7 @@ def close_checklist(session: CommitteeSession) -> list:
     add(session.topics.exists(), "موضوعات الانعقاد مسجلة", "لا توجد موضوعات في الانعقاد.")
     add(session.pending_topics_count == 0, "قرار لكل موضوع",
         f"{session.pending_topics_count} موضوعاً بلا قرار." if session.pending_topics_count else "")
-    approved_without = [t for t in session.topics.filter(outcome=SessionTopic.Outcome.APPROVED)
-                        if not t.admin_decision_number]
-    add(not approved_without, "قرار إداري للموضوعات الموافق عليها",
-        f"{len(approved_without)} موضوعاً موافقاً عليه بلا رقم قرار إداري." if approved_without else "")
+    # القرار الإداري مستقل واختياري: لا يُحسب نقصاً قبل الإقفال ولا يمنع الإقفال.
     return items
 
 
@@ -436,9 +433,14 @@ def set_decision(*, topic: SessionTopic, actor, outcome: str, decision: str = ""
     fields = ["outcome", "decision", "decided_at", "decided_by"]
     if outcome != SessionTopic.Outcome.APPROVED:
         # القرار الإداري لا معنى له بغير موافقة اللجنة
+        if topic.admin_decision_file:
+            topic.admin_decision_file.delete(save=False)
         topic.admin_decision_number = ""
         topic.admin_decision_date = None
-        fields += ["admin_decision_number", "admin_decision_date"]
+        topic.admin_decision_file = None
+        topic.admin_decision_note = ""
+        fields += ["admin_decision_number", "admin_decision_date",
+                   "admin_decision_file", "admin_decision_note"]
     topic.save(update_fields=fields)
     AuditService.log_audit(
         actor=actor, action="COMMITTEE_TOPIC_DECIDED", model_name="committee_engine.SessionTopic",
@@ -457,49 +459,100 @@ def set_decision(*, topic: SessionTopic, actor, outcome: str, decision: str = ""
 
 
 @transaction.atomic
-def set_admin_decision(*, topic: SessionTopic, actor, number: str = "", date=None) -> SessionTopic:
-    """القرار الإداري الصادر بناءً على قرار اللجنة — للموضوعات الموافق عليها فقط."""
+def set_admin_decision(*, topic: SessionTopic, actor, number: str = "", date=None,
+                       note: str = "") -> SessionTopic:
+    """القرار الإداري الصادر بناءً على قرار اللجنة — تسجيل مستقل واختياري.
+
+    لا يُشترط أن يصدر: الموضوع يُسجَّل بقرار اللجنة وحده ويبقى القرار الإداري «لم يصدر»
+    حتى يُسجَّل هنا. ولا يُسجَّل إلا للموضوعات التي وافقت عليها اللجنة.
+    """
     assert_session_content_editable(topic.session)
     if topic.outcome != SessionTopic.Outcome.APPROVED:
         raise ValueError("القرار الإداري يُسجَّل للموضوعات التي وافقت عليها اللجنة فقط.")
-    before = {"number": topic.admin_decision_number, "date": str(topic.admin_decision_date or "")}
+    before = {"number": topic.admin_decision_number, "date": str(topic.admin_decision_date or ""),
+              "note": topic.admin_decision_note}
     topic.admin_decision_number = (number or "").strip()[:80]
     topic.admin_decision_date = date
-    topic.save(update_fields=["admin_decision_number", "admin_decision_date"])
+    topic.admin_decision_note = (note or "").strip()[:255]
+    topic.save(update_fields=["admin_decision_number", "admin_decision_date", "admin_decision_note"])
     AuditService.log_audit(
         actor=actor, action="COMMITTEE_ADMIN_DECISION_SAVED", model_name="committee_engine.SessionTopic",
         object_id=topic.id, before_state=before,
         after_state={"number": topic.admin_decision_number,
-                     "date": str(topic.admin_decision_date or "")},
+                     "date": str(topic.admin_decision_date or ""),
+                     "note": topic.admin_decision_note},
     )
     return topic
 
 
 @transaction.atomic
-def save_admin_decision_image(*, topic: SessionTopic, actor, image) -> SessionTopic:
+def save_decision_image(*, topic: SessionTopic, actor, image) -> SessionTopic:
+    """صورة قرار اللجنة (لا القرار الإداري)."""
+    assert_session_content_editable(topic.session)
+    topic.decision_image = image
+    topic.save(update_fields=["decision_image"])
+    AuditService.log_audit(
+        actor=actor, action="COMMITTEE_DECISION_IMAGE_SAVED",
+        model_name="committee_engine.SessionTopic", object_id=topic.id,
+        after_state={"file": topic.decision_image.name},
+    )
+    return topic
+
+
+@transaction.atomic
+def clear_decision_image(*, topic: SessionTopic, actor) -> SessionTopic:
+    assert_session_content_editable(topic.session)
+    name = topic.decision_image.name
+    topic.decision_image.delete(save=False)
+    topic.decision_image = None
+    topic.save(update_fields=["decision_image"])
+    AuditService.log_audit(
+        actor=actor, action="COMMITTEE_DECISION_IMAGE_REMOVED",
+        model_name="committee_engine.SessionTopic", object_id=topic.id, before_state={"file": name},
+    )
+    return topic
+
+
+@transaction.atomic
+def save_admin_decision_file(*, topic: SessionTopic, actor, uploaded_file) -> SessionTopic:
+    """مرفق القرار الإداري (صادر بشكل منفصل عن قرار اللجنة)."""
     assert_session_content_editable(topic.session)
     if topic.outcome != SessionTopic.Outcome.APPROVED:
-        raise ValueError("صورة القرار تُرفع للموضوعات التي وافقت عليها اللجنة فقط.")
-    topic.admin_decision_image = image
-    topic.save(update_fields=["admin_decision_image"])
+        raise ValueError("مرفق القرار الإداري يُرفع للموضوعات التي وافقت عليها اللجنة فقط.")
+    if uploaded_file is None or not getattr(uploaded_file, "name", ""):
+        raise ValueError("اختر ملف القرار الإداري.")
+    if topic.admin_decision_file:
+        topic.admin_decision_file.delete(save=False)
+    topic.admin_decision_file = uploaded_file
+    topic.save(update_fields=["admin_decision_file"])
     AuditService.log_audit(
-        actor=actor, action="COMMITTEE_ADMIN_DECISION_IMAGE_SAVED",
+        actor=actor, action="COMMITTEE_ADMIN_DECISION_FILE_SAVED",
         model_name="committee_engine.SessionTopic", object_id=topic.id,
-        after_state={"file": topic.admin_decision_image.name},
+        after_state={"file": topic.admin_decision_file.name},
     )
     return topic
 
 
 @transaction.atomic
-def clear_admin_decision_image(*, topic: SessionTopic, actor) -> SessionTopic:
+def clear_admin_decision(*, topic: SessionTopic, actor) -> SessionTopic:
+    """إرجاع القرار الإداري إلى «لم يصدر» — مستقل تماماً عن قرار اللجنة."""
     assert_session_content_editable(topic.session)
-    name = topic.admin_decision_image.name
-    topic.admin_decision_image.delete(save=False)
-    topic.admin_decision_image = None
-    topic.save(update_fields=["admin_decision_image"])
+    before = {"number": topic.admin_decision_number,
+              "date": str(topic.admin_decision_date or ""),
+              "note": topic.admin_decision_note,
+              "file": topic.admin_decision_file.name if topic.admin_decision_file else ""}
+    if topic.admin_decision_file:
+        topic.admin_decision_file.delete(save=False)
+    topic.admin_decision_number = ""
+    topic.admin_decision_date = None
+    topic.admin_decision_file = None
+    topic.admin_decision_note = ""
+    topic.save(update_fields=["admin_decision_number", "admin_decision_date",
+                              "admin_decision_file", "admin_decision_note"])
     AuditService.log_audit(
-        actor=actor, action="COMMITTEE_ADMIN_DECISION_IMAGE_REMOVED",
-        model_name="committee_engine.SessionTopic", object_id=topic.id, before_state={"file": name},
+        actor=actor, action="COMMITTEE_ADMIN_DECISION_CLEARED",
+        model_name="committee_engine.SessionTopic", object_id=topic.id, before_state=before,
+        after_state={"state": "لم يصدر"},
     )
     return topic
 

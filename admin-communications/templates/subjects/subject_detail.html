@@ -21,7 +21,7 @@
           <span class="muted xs">قرار مسجَّل في <bdi dir="ltr">{{ t.decided_at|date:"d-m-Y" }}</bdi></span>
           <div class="row gap-s wrap"><span class="pill {{ t.outcome_pill }}">{{ t.get_outcome_display }}</span></div>
           {% if t.decision %}<p class="sm" style="white-space:pre-line">{{ t.decision }}</p>{% endif %}
-          {% if t.admin_decision_number %}<span class="muted xs num">قرار إداري {{ t.admin_decision_number }}{% if t.admin_decision_date %} · <bdi dir="ltr">{{ t.admin_decision_date|date:"d-m-Y" }}</bdi>{% endif %}</span>{% endif %}
+          {% if t.has_admin_decision %}<div class="row gap-s wrap"><span class="pill info">القرار الإداري</span><span class="muted xs num">{{ t.admin_decision_state }}{% if t.admin_decision_note %} · {{ t.admin_decision_note }}{% endif %}</span></div>{% endif %}
         {% else %}
           <span class="muted xs">لم يُسجَّل قرار في هذا الموضوع بعد.</span>
         {% endif %}

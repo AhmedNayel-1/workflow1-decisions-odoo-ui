@@ -23,16 +23,27 @@ from .models import Committee, CommitteeMember, CommitteeSession, SessionTopic, 
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
 
 
-def _store_admin_image(request, topic):
-    """رفع صورة القرار الإداري من أي نموذج: يتحقق من النوع والحجم ثم يحفظ، ويعيد رسالة النتيجة."""
-    upload = request.FILES.get("admin_decision_image")
+def _store_decision_image(request, topic):
+    """رفع صورة قرار اللجنة من أي نموذج: يتحقق من النوع والحجم ثم يحفظ، ويعيد رسالة النتيجة."""
+    upload = request.FILES.get("decision_image") or request.FILES.get("admin_decision_image")
     if upload is None:
         return None
     if not (upload.content_type or "").startswith("image/"):
         return "الملف يجب أن يكون صورة."
     if upload.size > MAX_IMAGE_BYTES:
         return "حجم الصورة يتجاوز 8 ميجابايت."
-    services.save_admin_decision_image(topic=topic, actor=request.user, image=upload)
+    services.save_decision_image(topic=topic, actor=request.user, image=upload)
+    return ""
+
+
+def _store_admin_decision_file(request, topic):
+    """مرفق القرار الإداري (مستقل عن قرار اللجنة وصورته)."""
+    upload = request.FILES.get("admin_decision_file")
+    if upload is None:
+        return None
+    if upload.size > MAX_IMAGE_BYTES * 3:
+        return "حجم ملف القرار الإداري يتجاوز 24 ميجابايت."
+    services.save_admin_decision_file(topic=topic, actor=request.user, uploaded_file=upload)
     return ""
 
 
@@ -396,24 +407,37 @@ def session_detail(request, session_id: int):
                     decision=request.POST.get("decision") or "",
                 )
                 messages.success(request, f"تم تسجيل قرار الموضوع {topic.number}.")
-            elif action == "set_admin_decision":
+            elif action == "save_admin_decision":
+                # القرار الإداري تسجيل مستقل واختياري، لا علاقة له بنموذج قرار اللجنة
                 topic = get_object_or_404(SessionTopic, id=request.POST.get("topic_id"), session=session)
                 services.set_admin_decision(
                     topic=topic, actor=request.user,
                     number=request.POST.get("admin_decision_number") or "",
                     date=parse_date(request.POST.get("admin_decision_date") or "") or None,
+                    note=request.POST.get("admin_decision_note") or "",
                 )
-                messages.success(request, "تم تسجيل القرار الإداري الصادر.")
-            elif action == "upload_admin_image":
+                error = _store_admin_decision_file(request, topic)
+                if error:
+                    messages.error(request, error)
+                messages.success(request, f"تم تسجيل القرار الإداري للموضوع {topic.number}.")
+                return redirect(f"{reverse('committee_engine:session_detail', args=[session.id])}"
+                                f"?open_admin={topic.id}")
+            elif action == "clear_admin_decision":
                 topic = get_object_or_404(SessionTopic, id=request.POST.get("topic_id"), session=session)
-                if request.FILES.get("admin_decision_image") is None:
+                services.clear_admin_decision(topic=topic, actor=request.user)
+                messages.success(request, f"أصبح القرار الإداري للموضوع {topic.number}: لم يصدر.")
+                return redirect(f"{reverse('committee_engine:session_detail', args=[session.id])}"
+                                f"?open_admin={topic.id}")
+            elif action == "upload_decision_image":
+                topic = get_object_or_404(SessionTopic, id=request.POST.get("topic_id"), session=session)
+                if request.FILES.get("decision_image") is None and request.FILES.get("admin_decision_image") is None:
                     messages.error(request, "اختر صورة القرار أولاً.")
                 else:
-                    error = _store_admin_image(request, topic)
+                    error = _store_decision_image(request, topic)
                     if error:
                         messages.error(request, error)
                     else:
-                        messages.success(request, "تم رفع صورة القرار الإداري.")
+                        messages.success(request, "تم رفع صورة قرار اللجنة.")
             elif action == "save_topic":
                 # نموذج الموضوع داخل قائمة الانعقاد: القرار والقرار الإداري وصورته والمرفق والربط
                 topic = get_object_or_404(SessionTopic, id=request.POST.get("topic_id"), session=session)
@@ -423,13 +447,8 @@ def session_detail(request, session_id: int):
                     decision=request.POST.get("decision") or "",
                 )
                 topic.refresh_from_db()
-                if topic.is_approved:
-                    services.set_admin_decision(
-                        topic=topic, actor=request.user,
-                        number=request.POST.get("admin_decision_number") or "",
-                        date=parse_date(request.POST.get("admin_decision_date") or "") or None,
-                    )
-                    error = _store_admin_image(request, topic)
+                if request.FILES.get("decision_image") is not None:
+                    error = _store_decision_image(request, topic)
                     if error:
                         messages.error(request, error)
                 subject_id = (request.POST.get("subject_id") or "").strip()
@@ -459,10 +478,10 @@ def session_detail(request, session_id: int):
                 messages.success(request, f"تم حفظ موضوع {topic.number}.")
                 return redirect(f"{reverse('committee_engine:session_detail', args=[session.id])}"
                                 f"?open={topic.id}")
-            elif action == "remove_admin_image":
+            elif action == "remove_decision_image":
                 topic = get_object_or_404(SessionTopic, id=request.POST.get("topic_id"), session=session)
-                services.clear_admin_decision_image(topic=topic, actor=request.user)
-                messages.success(request, "تم حذف صورة القرار.")
+                services.clear_decision_image(topic=topic, actor=request.user)
+                messages.success(request, "تم حذف صورة قرار اللجنة.")
             elif action == "hold":
                 services.hold_session(session=session, actor=request.user)
                 messages.success(request, "تم تسجيل انعقاد اللجنة. سجّل القرارات ثم أقفل الانعقاد.")
@@ -504,6 +523,7 @@ def session_detail(request, session_id: int):
         "topics_editable": can_manage and session.is_open,
         "decided_count": sum(1 for t in topics if t.outcome != SessionTopic.Outcome.PENDING),
         "open_topic_id": _int_or_none(request.GET.get("open")),
+        "open_admin_id": _int_or_none(request.GET.get("open_admin")),
         "visible_subjects": PermissionService.filter_visible_subjects(
             Subject.objects.select_related("confidentiality"), request.user
         ).order_by("-id")[:100],
@@ -600,13 +620,31 @@ def topic_detail(request, topic_id: int):
                     decision=request.POST.get("decision") or "",
                 )
                 messages.success(request, "تم تسجيل قرار اللجنة.")
-            elif action == "set_admin_decision":
+            elif action == "save_admin_decision":
                 services.set_admin_decision(
                     topic=topic, actor=request.user,
                     number=request.POST.get("admin_decision_number") or "",
                     date=parse_date(request.POST.get("admin_decision_date") or "") or None,
+                    note=request.POST.get("admin_decision_note") or "",
                 )
+                error = _store_admin_decision_file(request, topic)
+                if error:
+                    messages.error(request, error)
                 messages.success(request, "تم تسجيل القرار الإداري الصادر.")
+            elif action == "clear_admin_decision":
+                services.clear_admin_decision(topic=topic, actor=request.user)
+                messages.success(request, "أصبح القرار الإداري: لم يصدر.")
+            elif action == "upload_decision_image":
+                error = _store_decision_image(request, topic)
+                if error:
+                    messages.error(request, error)
+                elif error is None:
+                    messages.error(request, "اختر صورة القرار أولاً.")
+                else:
+                    messages.success(request, "تم رفع صورة قرار اللجنة.")
+            elif action == "remove_decision_image":
+                services.clear_decision_image(topic=topic, actor=request.user)
+                messages.success(request, "تم حذف صورة قرار اللجنة.")
         except ValueError as exc:
             messages.error(request, str(exc))
         return redirect("committee_engine:topic_detail", topic_id=topic.id)
@@ -637,14 +675,25 @@ def topic_detail(request, topic_id: int):
 
 
 @login_required
-def admin_decision_image(request, topic_id: int):
-    """صورة القرار الإداري: تُقدَّم بعد التحقق من مشاهدة اللجنة، لا عبر مسار عام."""
+def decision_image(request, topic_id: int):
+    """صورة قرار اللجنة: تُقدَّم بعد التحقق من مشاهدة اللجنة، لا عبر مسار عام."""
     topic = get_object_or_404(SessionTopic.objects.select_related("session__committee"), id=topic_id)
     if not services.can_view_topic(request.user, topic):
         raise PermissionDenied("غير مصرح لك بالاطلاع على صورة قرار هذا الموضوع.")
-    if not topic.admin_decision_image:
+    if not topic.decision_image:
         raise Http404("لا توجد صورة قرار لهذا الموضوع.")
-    return FileResponse(topic.admin_decision_image.open("rb"), as_attachment=False)
+    return FileResponse(topic.decision_image.open("rb"), as_attachment=False)
+
+
+@login_required
+def admin_decision_file(request, topic_id: int):
+    """مرفق القرار الإداري: بعد التحقق من مشاهدة اللجنة، لا عبر مسار عام."""
+    topic = get_object_or_404(SessionTopic.objects.select_related("session__committee"), id=topic_id)
+    if not services.can_view_topic(request.user, topic):
+        raise PermissionDenied("غير مصرح لك بالاطلاع على القرار الإداري لهذا الموضوع.")
+    if not topic.admin_decision_file:
+        raise Http404("لا يوجد مرفق قرار إداري لهذا الموضوع.")
+    return FileResponse(topic.admin_decision_file.open("rb"), as_attachment=False)
 
 
 @login_required

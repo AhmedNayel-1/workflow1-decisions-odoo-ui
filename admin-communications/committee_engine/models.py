@@ -316,12 +316,17 @@ class SessionTopic(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True,
         related_name="committee_topics_decided", verbose_name="سجّل القرار",
     )
+    decision_image = models.FileField(
+        "صورة القرار", upload_to="committee_decisions/%Y/%m/", null=True, blank=True,
+        help_text="اختياري: صورة من قرار اللجنة الموقَّع.",
+    )
     admin_decision_number = models.CharField("رقم القرار الإداري", max_length=80, blank=True)
     admin_decision_date = models.DateField("تاريخ القرار الإداري", null=True, blank=True)
-    admin_decision_image = models.FileField(
-        "صورة القرار الإداري", upload_to="committee_decisions/%Y/%m/", null=True, blank=True,
-        help_text="اختياري: صورة من القرار الإداري الصادر بناءً على قرار اللجنة.",
+    admin_decision_file = models.FileField(
+        "مرفق القرار الإداري", upload_to="committee_admin_decisions/%Y/%m/", null=True, blank=True,
+        help_text="اختياري: ملف القرار الإداري الصادر بناءً على قرار اللجنة.",
     )
+    admin_decision_note = models.CharField("ملاحظة القرار الإداري", max_length=255, blank=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="committee_topics_created",
         verbose_name="أنشأه",
@@ -360,13 +365,32 @@ class SessionTopic(models.Model):
 
     @property
     def has_admin_decision(self) -> bool:
-        return bool(self.admin_decision_number or self.admin_decision_date or self.admin_decision_image)
+        """القرار الإداري مستقل عن قرار اللجنة: قد يصدر وقد لا يصدر."""
+        return bool(self.admin_decision_number or self.admin_decision_date
+                    or self.admin_decision_file or self.admin_decision_note)
 
     @property
-    def admin_decision_image_name(self) -> str:
+    def admin_decision_state(self) -> str:
+        """حالة القرار الإداري كما تُعرض في القائمة: صادر برقمه أو «لم يصدر»."""
+        if not self.has_admin_decision:
+            return "لم يصدر"
+        parts = [self.admin_decision_number or "صادر"]
+        if self.admin_decision_date:
+            # التاريخ داخل سطر عربي يحتاج عزلاً باتجاه LTR وإلا انقلبت أجزاؤه
+            parts.append("\u2066" + self.admin_decision_date.strftime("%d-%m-%Y") + "\u2069")
+        return " — ".join(parts)
+
+    @property
+    def decision_image_name(self) -> str:
         import os
 
-        return os.path.basename(self.admin_decision_image.name) if self.admin_decision_image else ""
+        return os.path.basename(self.decision_image.name) if self.decision_image else ""
+
+    @property
+    def admin_decision_file_name(self) -> str:
+        import os
+
+        return os.path.basename(self.admin_decision_file.name) if self.admin_decision_file else ""
 
     @property
     def topic_documents(self):

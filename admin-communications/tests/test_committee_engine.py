@@ -350,13 +350,13 @@ class TopicTests(CommitteeEngineBase):
         topic.refresh_from_db()
         self.assertEqual(topic.admin_decision_number, "")
 
-    def test_admin_decision_image_upload_and_access(self):
+    def test_decision_image_upload_and_access(self):
         topic = self.make_topic(self.session)
         services.set_decision(topic=topic, actor=self.admin,
                               outcome=SessionTopic.Outcome.APPROVED, decision="الموافقة.")
-        services.save_admin_decision_image(topic=topic, actor=self.admin, image=image_file())
+        services.save_decision_image(topic=topic, actor=self.admin, image=image_file())
         services.add_member(committee=self.committee, user=self.member, actor=self.admin)
-        url = reverse("committee_engine:admin_decision_image", args=[topic.id])
+        url = reverse("committee_engine:decision_image", args=[topic.id])
         self.assertEqual(client("hr_sec").get(url).status_code, 200)
         self.assertEqual(client("transfers_emp").get(url).status_code, 403)
 
@@ -369,7 +369,7 @@ class TopicTests(CommitteeEngineBase):
         with self.assertRaises(services.ClosedSessionError):
             services.set_admin_decision(topic=topic, actor=self.admin, number="99/2026")
         with self.assertRaises(services.ClosedSessionError):
-            services.save_admin_decision_image(topic=topic, actor=self.admin, image=image_file())
+            services.save_decision_image(topic=topic, actor=self.admin, image=image_file())
 
 
 class ScreenTests(CommitteeEngineBase):

@@ -32,9 +32,18 @@ class TopicPopupFormTests(CommitteeEngineBase):
         self.assertIn(f'id="topic-form-{self.topic.id}"', html)
         self.assertIn("تسجيل القرار", html)
         # الحقول المطلوبة كلها داخل النافذة، ولا صفحة تسجيل منفصلة
-        for name in ("outcome", "decision", "admin_decision_number", "doc_file", "doc_scan",
-                     "admin_decision_image", "subject_id", "memo_id"):
+        for name in ("outcome", "decision", "doc_file", "doc_scan",
+                     "decision_image", "subject_id", "memo_id"):
             self.assertIn(f'name="{name}"', html)
+        # القرار الإداري ليس جزءاً من نموذج قرار اللجنة: له نافذة مستقلة
+        committee_popup = html.split(f'id="topic-form-{self.topic.id}"')[1].split(
+            f'id="topic-admin-{self.topic.id}"')[0]
+        self.assertNotIn('name="admin_decision_number"', committee_popup)
+        self.assertNotIn('name="admin_decision_date"', committee_popup)
+        admin_popup = html.split(f'id="topic-admin-{self.topic.id}"')[1].split("</div></div>")[0]
+        self.assertIn('name="admin_decision_number"', admin_popup)
+        self.assertIn('name="admin_decision_file"', admin_popup)
+        self.assertIn("تسجيل القرار الإداري", admin_popup)
 
     def test_popup_opens_on_request_and_after_save(self):
         url = f"{self.session_url()}?open={self.topic.id}"
@@ -60,7 +69,8 @@ class TopicPopupFormTests(CommitteeEngineBase):
 
         self.topic.refresh_from_db()
         self.assertEqual(self.topic.outcome, SessionTopic.Outcome.APPROVED)
-        self.assertEqual(self.topic.admin_decision_number, "412/2026")
+        # نموذج قرار اللجنة لا يكتب القرار الإداري: يبقى «لم يصدر»
+        self.assertFalse(self.topic.has_admin_decision)
         self.assertEqual(self.topic.subject_id, subject.id)
         attachment = TopicAttachment.objects.get(topic=self.topic)
         self.assertEqual(attachment.role, TopicAttachment.Role.TOPIC)
