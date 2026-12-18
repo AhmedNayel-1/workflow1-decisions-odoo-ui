@@ -20,6 +20,7 @@
 
 ## الفروع (ما هو ما)
 
-- `merge-archive`: الفرع الوحيد للعمل. المعاينة تُنشر منه.
+- `merge-archive`: الفرع الأساسي للعمل. المعاينة `admin-communications-merge-preview` تُنشر منه.
+- `committees/v1-simple`: تطبيق اللجان المستقل. معاينته `committees-v1-simple` تُنشر منه، ومش مدموج في `merge-archive`.
 - `rebuilt-look-backup`: نسخة احتياطية من الشكل المعاد بناؤه. لا يُعدَّل.
 - `main`: لا يُلمس.
