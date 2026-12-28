@@ -1,0 +1,77 @@
+{
+  "name": "admin-communications-desktop",
+  "productName": "الاتصالات الإدارية",
+  "version": "1.0.0",
+  "description": "نسخة سطح المكتب (Electron) لمنظومة الاتصالات الإدارية — تعمل على الشبكة المحلية للمكتب",
+  "main": "src/main/main.js",
+  "author": "Ahmed Nayel",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win portable --x64",
+    "dist:win:nsis": "electron-builder --win nsis --x64",
+    "dist:linux": "electron-builder --linux dir --x64"
+  },
+  "devDependencies": {
+    "electron": "33.2.0",
+    "electron-builder": "25.1.8",
+    "resedit": "^3.1.1"
+  },
+  "build": {
+    "appId": "com.ahmednayel.admincommunications",
+    "productName": "الاتصالات الإدارية",
+    "copyright": "© 2026 Ahmed Nayel",
+    "asar": true,
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json",
+      "!**/*.map"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "executableName": "Administrative-Communications",
+      "artifactName": "Administrative-Communications-${version}-portable.exe",
+      "legalTrademarks": "",
+      "requestedExecutionLevel": "asInvoker",
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "Administrative-Communications-${version}-portable.exe",
+      "unicode": true
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "الاتصالات الإدارية",
+      "artifactName": "Administrative-Communications-Setup-${version}.exe"
+    },
+    "linux": {
+      "target": [
+        "dir"
+      ],
+      "icon": "build/icon.png",
+      "category": "Office"
+    },
+    "afterPack": "scripts/after-pack.js",
+    "electronLanguages": [
+      "ar",
+      "en-US"
+    ]
+  }
+}

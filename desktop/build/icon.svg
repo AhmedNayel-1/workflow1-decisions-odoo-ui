@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b4479"/>
+      <stop offset="0.55" stop-color="#12305c"/>
+      <stop offset="1" stop-color="#0a1730"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffd98a"/>
+      <stop offset="1" stop-color="#d9a441"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="1024" height="1024" rx="224" fill="url(#bg)"/>
+
+  <!-- ورقة مراسلة -->
+  <rect x="236" y="176" width="552" height="672" rx="60" fill="#f7fbff"/>
+  <rect x="318" y="300" width="388" height="40" rx="20" fill="#12305c" opacity="0.9"/>
+  <rect x="318" y="404" width="300" height="34" rx="17" fill="#12305c" opacity="0.55"/>
+  <rect x="318" y="486" width="352" height="34" rx="17" fill="#12305c" opacity="0.4"/>
+  <rect x="318" y="568" width="256" height="34" rx="17" fill="#12305c" opacity="0.28"/>
+
+  <!-- خاتم اعتماد -->
+  <circle cx="746" cy="752" r="152" fill="url(#gold)" stroke="#0a1730" stroke-width="18"/>
+  <path d="M674 752 l50 52 100 -110" fill="none" stroke="#0a1730" stroke-width="38"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'"
+    />
+    <title>الاتصالات الإدارية</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="page" data-page="error">
+    <div class="card">
+      <img class="logo" src="../assets/icon.png" alt="" />
+      <h2 id="title">تعذّر الاتصال بالسيرفر</h2>
+      <p id="message" class="muted"></p>
+      <p class="address" id="address">—</p>
+      <div class="hint" id="hint"></div>
+      <div class="actions">
+        <button class="primary" id="retry">إعادة المحاولة</button>
+        <button id="change">تغيير العنوان</button>
+        <button id="browser">فتح في المتصفح</button>
+      </div>
+      <div class="brand">نسخة سطح المكتب</div>
+    </div>
+    <script src="app.js"></script>
+  </body>
+</html>
