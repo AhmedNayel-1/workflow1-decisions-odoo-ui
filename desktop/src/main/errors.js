@@ -136,7 +136,8 @@ function describeNetworkError(err) {
   if (/ECONNREFUSED/i.test(raw)) return MESSAGES.ERR_CONNECTION_REFUSED.title + ' — ' + MESSAGES.ERR_CONNECTION_REFUSED.message;
   if (/ENOTFOUND|EAI_AGAIN/i.test(raw)) return MESSAGES.ERR_NAME_NOT_RESOLVED.title + ' — ' + MESSAGES.ERR_NAME_NOT_RESOLVED.message;
   if (/ETIMEDOUT|timed out/i.test(raw)) return MESSAGES.ERR_TIMED_OUT.title + ' — ' + MESSAGES.ERR_TIMED_OUT.message;
-  return 'تعذّر الاتصال بالسيرفر.';
+  // رسالة عامة مع كود الخطأ التقني بين قوسين لتسهيل التشخيص
+  return 'تعذّر الاتصال بالسيرفر.' + (raw ? ' (' + raw + ')' : '');
 }
 
 module.exports = { mapLoadError, describeNetworkError, MESSAGES };

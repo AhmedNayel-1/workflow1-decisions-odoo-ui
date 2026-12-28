@@ -258,15 +258,18 @@ function testConnection(rawUrl) {
     };
     let request;
     const timer = setTimeout(() => {
+      // نسجّل النتيجة أولًا ثم نُلغي الطلب، حتى لا يظهر خطأ الإلغاء مكان رسالة المهلة
+      finish({ ok: false, message: errors.MESSAGES.ERR_TIMED_OUT.title + ' — ' + errors.MESSAGES.ERR_TIMED_OUT.message });
       try {
         if (request) request.abort();
       } catch (err) {
         /* تجاهل */
       }
-      finish({ ok: false, message: errors.MESSAGES.ERR_TIMED_OUT.title + ' — ' + errors.MESSAGES.ERR_TIMED_OUT.message });
-    }, 8000);
+    }, 15000);
     try {
-      request = net.request({ method: 'GET', url, redirect: 'manual' });
+      // redirect: follow ضروري — السيرفر يعيد التوجيه إلى صفحة الدخول (302)،
+      // و'manual' كان يُلغي التحويل ويُظهر فشلًا وهميًا رغم أن السيرفر يعمل.
+      request = net.request({ method: 'GET', url, redirect: 'follow' });
     } catch (err) {
       finish({ ok: false, message: 'العنوان غير صالح: ' + err.message });
       return;
